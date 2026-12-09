@@ -6111,4 +6111,490 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
         <tag>技术解析</tag>
       </tags>
   </entry>
+  <entry>
+    <title>PagedAttention 深度解析：从虚拟内存到 vLLM 的 KV Cache 管理</title>
+    <url>/2026/12/10/pagedattention-deep-dive/</url>
+    <content><![CDATA[<h2 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h2><p>我在《深度解析 vLLM》里用一节篇幅介绍过 PagedAttention 的基本思想：把 KV Cache 切分成固定大小的 Block，用页表把”逻辑连续”映射到”物理离散”，从而把显存浪费从 60%+ 压到 5% 以内。</p>
+<p>但那一节是<strong>概念介绍</strong>。真正读 vLLM 源码时会卡在几个具体问题上：</p>
+<ul>
+<li><code>block_size</code> 到底是多大？为什么改它会影响吞吐？</li>
+<li>页表（<code>block_table</code>）在 GPU 上是什么形状，谁在维护？</li>
+<li>块内碎片明明存在，为什么说浪费 &lt; 5%？边界在哪？</li>
+<li>前缀缓存（Prefix Caching）和 PagedAttention 是什么关系？为什么 vLLM 默认开启它？</li>
+<li>请求被抢占（preempt）时，KV Cache 是换出到 CPU 还是丢弃重算？</li>
+</ul>
+<p>这篇文章基于 <strong>vLLM 当前主干源码</strong>（<code>d8f358c</code>，2026-12）逐条回答，并纠正几个流传已久、但已经过时的说法。</p>
+<blockquote>
+<p>本文所有代码引用均来自 vLLM 仓库，路径标注在代码块上方。<code>docs/design/paged_attention.md</code> 里那份 kernel 走读<strong>是历史文档</strong>，vLLM 官方已明确标注 “no longer describes the code used in vLLM today”，不要拿它当现状。</p>
+</blockquote>
+<h2 id="一、问题的本质：KV-Cache-的”预留”困境"><a href="#一、问题的本质：KV-Cache-的”预留”困境" class="headerlink" title="一、问题的本质：KV Cache 的”预留”困境"></a>一、问题的本质：KV Cache 的”预留”困境</h2><p>先说清楚为什么需要这套机制。不自回归生成时，每一步都要把历史所有 token 的 K、V 向量读一遍。缓存下来避免重复计算，代价是显存占用随序列长度线性增长：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">KV 大小 = 2 × num_layers × num_kv_heads × head_dim × seq_len × dtype_bytes</span><br></pre></td></tr></table></figure>
+
+<p>以 Llama-3-8B（32 层、8 个 KV head、head_dim&#x3D;128、FP16）为例，<strong>每个 token 的 KV 约 128 KB</strong>：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">2 × 32 × 8 × 128 × 2 = 131,072 bytes ≈ 128 KB/token</span><br></pre></td></tr></table></figure>
+
+<p>8000 token 的上下文就是 <strong>1 GB</strong>。一张 80GB 的 H100 装下 70B 参数（FP16 约 140GB）根本不可能，即使 8B 模型，权重占 16GB，剩下 60GB 显存也就够 480 个满长 8K 的会话——而这还是<strong>理论值</strong>。</p>
+<p><strong>理论值和实际值之间的差距，就是 PagedAttention 要吃掉的部分。</strong></p>
+<p>传统做法是给每条序列预留 <code>max_model_len</code> 大小的连续显存。论文（SOSP’23）测出的实际利用率只有 <strong>20.4% – 38.2%</strong>，浪费来自三块：</p>
+<table>
+<thead>
+<tr>
+<th>浪费类型</th>
+<th>来源</th>
+<th>占比</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>预留浪费（reservation）</td>
+<td>按最大长度预留，实际生成远短于上限</td>
+<td>~60%</td>
+</tr>
+<tr>
+<td>内部碎片（internal fragmentation）</td>
+<td>预分配上限与实际长度之差</td>
+<td>~15%</td>
+</tr>
+<tr>
+<td>外部碎片（external fragmentation）</td>
+<td>变长连续块把显存切碎，无法合并</td>
+<td>~25%</td>
+</tr>
+</tbody></table>
+<p>关键点在于：<strong>自回归生成本质上无法预知输出长度</strong>。你不知道用户会让模型写 50 个字还是 5000 个字，所以只能按最坏情况预留。</p>
+<h3 id="为什么不能”按需-malloc”"><a href="#为什么不能”按需-malloc”" class="headerlink" title="为什么不能”按需 malloc”"></a>为什么不能”按需 malloc”</h3><p>直觉方案是每生成一个 token 就申请一点显存。三个原因否掉了它：</p>
+<ol>
+<li><strong>CUDA 分配器开销</strong>：每次 <code>cudaMalloc</code> 都是同步操作，毫秒级，落在 decode 的关键路径上就是灾难。</li>
+<li><strong>碎片化</strong>：频繁 malloc&#x2F;free 变长块，长时间运行后显存会被切成无数无法利用的小洞。</li>
+<li><strong>注意力计算需要连续内存</strong>：传统 kernel 假设 KV 是一个 <code>[seq_len, num_heads, head_dim]</code> 的连续张量，随时增长意味着随时 <code>realloc</code> + 拷贝。</li>
+</ol>
+<p>PagedAttention 的解法，是把操作系统解决同一问题的手段搬过来：<strong>分页 + 间接寻址</strong>。</p>
+<h2 id="二、核心设计：三个数据结构"><a href="#二、核心设计：三个数据结构" class="headerlink" title="二、核心设计：三个数据结构"></a>二、核心设计：三个数据结构</h2><p>PagedAttention 全部的结构创新可以归纳为三个东西：</p>
+<ol>
+<li><strong>固定大小的 Block</strong>：KV Cache 的最小分配单位</li>
+<li><strong>Block Table（页表）</strong>：<code>逻辑块号 → 物理块号</code> 的映射，每条序列一张</li>
+<li><strong>Slot Mapping</strong>：<code>token 位置 → 物理槽位</code> 的展开映射，每步重新计算</li>
+</ol>
+<h3 id="2-1-Block-里到底存什么"><a href="#2-1-Block-里到底存什么" class="headerlink" title="2.1 Block 里到底存什么"></a>2.1 Block 里到底存什么</h3><p>vLLM v1 的 KV Cache 张量布局是：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">k_cache: [num_blocks, num_kv_heads, head_size/x, block_size, x]   # x = 16 // elem_size</span><br><span class="line">v_cache: [num_blocks, num_kv_heads, head_size, block_size]</span><br></pre></td></tr></table></figure>
+
+<p>对照源码 <code>vllm/v1/attention/ops/paged_attn.py</code>：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/attention/ops/paged_attn.py</span></span><br><span class="line"><span class="meta">@staticmethod</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">split_kv_cache</span>(<span class="params">kv_cache, num_kv_heads, head_size</span>):</span><br><span class="line">    x = <span class="number">16</span> // kv_cache.element_size()</span><br><span class="line">    num_blocks = kv_cache.shape[<span class="number">1</span>]</span><br><span class="line"></span><br><span class="line">    key_cache = kv_cache[<span class="number">0</span>]</span><br><span class="line">    <span class="comment"># [num_blocks, num_kv_heads, head_size // x, block_size, x]</span></span><br><span class="line">    key_cache = key_cache.view(num_blocks, num_kv_heads, head_size // x, -<span class="number">1</span>, x)</span><br><span class="line">    value_cache = kv_cache[<span class="number">1</span>]</span><br><span class="line">    value_cache = value_cache.view(num_blocks, num_kv_heads, head_size, -<span class="number">1</span>)</span><br><span class="line">    <span class="keyword">return</span> key_cache, value_cache</span><br></pre></td></tr></table></figure>
+
+<p>注意 K 的维度里那个奇怪的 <code>x</code>：<code>x = 16 // element_size</code>，FP16 下等于 8。这是为了<strong>让同一线程读取的 head_dim 片段在内存中连续</strong>，一次 <code>ld.global.v4</code> 就能取到 16 字节，避免跨步访问。这是从原始 kernel 继承下来的 memory layout 技巧，至今仍在。</p>
+<p><strong>一个 block 并不存”一条序列的一段 KV”，而是存”若干 token 在一个 KV head 上的 KV”。</strong> 所有序列共享同一个大的 block 池（<code>num_blocks</code> 在启动时就固定了），块按需分配给任意序列——这正是分页的核心。</p>
+<h3 id="2-2-Block-Table：每条序列一张页表"><a href="#2-2-Block-Table：每条序列一张页表" class="headerlink" title="2.2 Block Table：每条序列一张页表"></a>2.2 Block Table：每条序列一张页表</h3><p>页表放在 GPU 上，形状是 <code>[max_num_reqs, max_num_blocks_per_req]</code>，<code>int32</code>：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/worker/gpu/block_table.py（数据结构示意）</span></span><br><span class="line"><span class="variable language_">self</span>.block_tables: <span class="built_in">list</span>[StagedWriteTensor] = []</span><br><span class="line"><span class="comment"># 每条请求一行：行内是它依次占用的物理 block_id</span></span><br><span class="line"><span class="comment"># 追加式写入（append_block_ids），CUDA graph 下可以原地更新</span></span><br></pre></td></tr></table></figure>
+
+<p>它由 worker 侧的 <code>BlockTables</code> 管理，调度器侧只把 <code>KVCacheBlocks</code> 传下来。<code>append_block_ids</code> 是<strong>追加</strong>语义——一条正在运行的请求，它的 block table 只会变长，从不重写。这个约束后面会直接影响 CoW 的实现。</p>
+<h3 id="2-3-Slot-Mapping：从-token-位置算出物理槽位"><a href="#2-3-Slot-Mapping：从-token-位置算出物理槽位" class="headerlink" title="2.3 Slot Mapping：从 token 位置算出物理槽位"></a>2.3 Slot Mapping：从 token 位置算出物理槽位</h3><p>光有页表还不够。写 KV 的时候，kernel 拿到的是”当前批次的 <code>num_tokens</code> 个 token”，需要知道每个 token 的 KV 该写到哪。这就要把 <code>(请求, 位置)</code> 展开成扁平的 <code>slot_id</code>：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/worker/gpu/block_table.py :: _compute_slot_mappings_kernel</span></span><br><span class="line">block_indices = local_positions // kv_block_size</span><br><span class="line">block_offsets = local_positions % kv_block_size</span><br><span class="line">block_numbers = tl.load(</span><br><span class="line">    block_table_ptr + req_state_idx * block_table_stride + block_indices,</span><br><span class="line">    mask=is_local &amp; is_real_req,</span><br><span class="line">    other=<span class="number">0</span>,</span><br><span class="line">)</span><br><span class="line">slot_ids = block_numbers * kv_block_size + block_offsets</span><br></pre></td></tr></table></figure>
+
+<p>用公式写就是：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">slot_id = block_table[req][pos // block_size] * block_size + (pos % block_size)</span><br></pre></td></tr></table></figure>
+
+<p>两层索引：<strong>先查页表拿到物理块号，再用块内偏移定位到槽</strong>。这就是操作系统的”页号 → 页框号 + 页内偏移”。</p>
+<p>拿到 <code>slot_id</code> 后，写缓存就是一次 scatter：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/attention/ops/paged_attn.py</span></span><br><span class="line"><span class="meta">@staticmethod</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">write_to_paged_cache</span>(<span class="params">key, value, key_cache, value_cache,</span></span><br><span class="line"><span class="params">                         slot_mapping, kv_cache_dtype, k_scale, v_scale,</span></span><br><span class="line"><span class="params">                         interleaved_v</span>):</span><br><span class="line">    ops.reshape_and_cache(</span><br><span class="line">        key, value, key_cache, value_cache,</span><br><span class="line">        slot_mapping.flatten(),     <span class="comment"># 每个新 token 一个 slot</span></span><br><span class="line">        kv_cache_dtype, k_scale, v_scale, interleaved_v,</span><br><span class="line">    )</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p><strong>PAD_ID &#x3D; -1</strong>：mask 掉的槽位写入 -1，kernel 见到 -1 就跳过。这是为了 CUDA graph 对齐——批次里可能有 padding token。</p>
+</blockquote>
+<h2 id="三、Attention-怎么读非连续的-KV"><a href="#三、Attention-怎么读非连续的-KV" class="headerlink" title="三、Attention 怎么读非连续的 KV"></a>三、Attention 怎么读非连续的 KV</h2><p>写进去简单，读出来才是真正改 kernel 的地方。标准 attention 是 <code>softmax(QK^T/√d)V</code>，对一个 query 来说要遍历所有历史 K。分页后，历史 K 分散在若干物理块中。</p>
+<p>kernel 的循环结构变成：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">for each query (某条序列的当前 token):</span><br><span class="line">    for logical_block in 0 .. ceil(seq_len / block_size):</span><br><span class="line">        phys = block_table[req][logical_block]      # 页表间接寻址</span><br><span class="line">        for t in 0..block_size:</span><br><span class="line">            if logical_block * block_size + t &gt;= seq_len: break   # 屏蔽块内越界</span><br><span class="line">            acc += q · k_cache[phys][t]</span><br><span class="line">    out = softmax(acc)</span><br></pre></td></tr></table></figure>
+
+<p>纯 kernel 可能有几百行，核心是<strong>三层循环里多了一层页表查找</strong>，以及<strong>最后那个越界判断</strong>——最后一个块通常只填了一部分，块尾是垃圾数据，必须屏蔽。</p>
+<p>这种间接寻址对性能的代价很小，因为：</p>
+<ul>
+<li>页表只有几十个 int32，常驻 L2&#x2F;共享内存</li>
+<li>块内仍然完全连续，访存可以 vectorize</li>
+<li>页表查找在循环外做（每块一次），不是每 token 一次</li>
+</ul>
+<p><strong>实测代价</strong>：论文给出的数据是 PagedAttention 相比最优的连续访存实现，吞吐只下降 <strong>0–3%</strong>，换来 2–4 倍的并发容量。这个 trade-off 是整个方案的成立基础。</p>
+<h3 id="3-1-一个已经消失的文件"><a href="#3-1-一个已经消失的文件" class="headerlink" title="3.1 一个已经消失的文件"></a>3.1 一个已经消失的文件</h3><p>如果你搜索旧资料，会看到 <code>csrc/attention/attention_kernels.cu</code> 里那个手工写的 <code>paged_attention_kernel</code>。<strong>这个文件已经不存在了。</strong></p>
+<p>现在 PagedAttention 不是一个独立的 kernel，而是<strong>融合进各个 attention backend</strong>：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/attention/ops/paged_attn.py 现在只负责两件事</span></span><br><span class="line"><span class="comment">#   1. split_kv_cache —— KV cache 的布局切分</span></span><br><span class="line"><span class="comment">#   2. write_to_paged_cache —— 写缓存的 scatter</span></span><br><span class="line"><span class="comment"># 真正的 attention 计算在 backend 里：</span></span><br><span class="line"><span class="comment">#   TritonAttentionImpl (vllm/v1/attention/backends/triton_attn.py)</span></span><br><span class="line"><span class="comment">#   FlashAttention-based backend</span></span><br><span class="line"><span class="comment">#   ...</span></span><br></pre></td></tr></table></figure>
+
+<p>原因很直接：FlashAttention、FlashInfer、FlashMLA 这些库自己就有高效的 kernel，vLLM 只需要把 <code>block_table</code> 传进去即可——它们原生支持 paged KV。自己再写一遍手写 kernel 是重复劳动，而且追不上这些库的优化速度。</p>
+<blockquote>
+<p>这个演进说明一个判断：<strong>PagedAttention 的价值在设计（页表 + 按需分配），而不在某个具体 kernel。</strong> 机制一旦被主流 kernel 库吸收，它就从”vLLM 的独门技术”变成了”推理框架的基础设施”。</p>
+</blockquote>
+<h2 id="四、显存与碎片：-5-是怎么来的"><a href="#四、显存与碎片：-5-是怎么来的" class="headerlink" title="四、显存与碎片：&lt; 5% 是怎么来的"></a>四、显存与碎片：&lt; 5% 是怎么来的</h2><p>这是最需要算清楚的一段，因为网上很多说法把数字搞混了。</p>
+<h3 id="4-1-只有块内碎片，没有块间碎片"><a href="#4-1-只有块内碎片，没有块间碎片" class="headerlink" title="4.1 只有块内碎片，没有块间碎片"></a>4.1 只有块内碎片，没有块间碎片</h3><p>分页之后，<strong>外部碎片彻底消失</strong>：所有块等长，满了就再要一块，任何大小的请求都能拼进池子。</p>
+<p>剩下的只有<strong>内部碎片</strong>：最后一个块可能只用了几个槽，其余浪费。设块大小 <code>B</code>、序列长度 <code>L</code>：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">块内浪费 = ceil(L/B) × B − L        # 取值范围 [0, B-1]</span><br><span class="line">平均浪费 ≈ B/2</span><br><span class="line">相对浪费 ≈ B / (2L)</span><br></pre></td></tr></table></figure>
+
+<p>代入具体数字：</p>
+<table>
+<thead>
+<tr>
+<th>块大小 B</th>
+<th>平均浪费</th>
+<th>L&#x3D;512 时相对浪费</th>
+<th>L&#x3D;4096 时相对浪费</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>16</td>
+<td>8 个槽</td>
+<td>1.6%</td>
+<td>0.2%</td>
+</tr>
+<tr>
+<td>32</td>
+<td>16 个槽</td>
+<td>3.1%</td>
+<td>0.4%</td>
+</tr>
+<tr>
+<td>64</td>
+<td>32 个槽</td>
+<td>6.3%</td>
+<td>0.8%</td>
+</tr>
+</tbody></table>
+<p><strong>结论：所谓”&lt; 5% 浪费”只在长序列下成立。</strong> 对于短请求（比如 L&#x3D;128 的客服问答），B&#x3D;64 时块内碎片的相对浪费可以到 25%。</p>
+<p>所以真实生产里要做的是<strong>按负载选块大小</strong>：</p>
+<ul>
+<li>长上下文、大批量：块大一点（64）减少页表长度和 kernel 循环次数</li>
+<li>短请求居多、延迟敏感：块小一点（16）减少块内浪费</li>
+</ul>
+<h3 id="4-2-注意：默认块大小已经变了"><a href="#4-2-注意：默认块大小已经变了" class="headerlink" title="4.2 注意：默认块大小已经变了"></a>4.2 注意：默认块大小已经变了</h3><p><strong>这是一个必须纠正的过时知识点。</strong> 很多教程（包括我早前的文章）写的是 <code>block_size</code> 默认 16。当前源码里是 <strong>64</strong>：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/config/cache.py</span></span><br><span class="line"><span class="meta">@config</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">CacheConfig</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;Configuration for the KV cache.&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    DEFAULT_BLOCK_SIZE: ClassVar[<span class="built_in">int</span>] = <span class="number">64</span></span><br><span class="line">    DEFAULT_GPU_MEMORY_UTILIZATION: ClassVar[<span class="built_in">float</span>] = <span class="number">0.92</span></span><br></pre></td></tr></table></figure>
+
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/config/cache.py :: _apply_block_size_default</span></span><br><span class="line"><span class="keyword">if</span> <span class="variable language_">self</span>.block_size <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">    <span class="variable language_">self</span>.block_size = <span class="variable language_">self</span>.DEFAULT_BLOCK_SIZE   <span class="comment"># 64</span></span><br><span class="line"><span class="keyword">else</span>:</span><br><span class="line">    <span class="variable language_">self</span>.user_specified_block_size = <span class="literal">True</span></span><br></pre></td></tr></table></figure>
+
+<p>启动日志里可以确认实际生效值（<code>Setting attention block size to ...</code>）。选 64 的理由是：现代 kernel（尤其 FlashAttention 系）在大块上的循环开销更低，而块内碎片的绝对值虽然大了，但在长上下文场景下占比仍很小。</p>
+<p><strong>可调，但别瞎调。</strong> <code>--block-size</code> 不是随便填的整数：后端 kernel 普遍对块大小有对齐要求（Triton 路径下能看到 <code>block_size % TRITON_BLOCK_SIZE == 0</code> 之类的断言），不同 attention backend 和混合架构（Mamba &#x2F; SWA）还可能各有各的块大小约束。<strong>官方从来没有承诺过任意值都合法</strong>——启动日志会打印实际生效值，配置不合法会在启动时直接失败。</p>
+<p>这也解释了为什么我在这里不给”推荐值”：块大小是后端能力、模型结构、负载分布三者的交集，只有实测能定。</p>
+<h2 id="五、块生命周期：引用计数-双重队列"><a href="#五、块生命周期：引用计数-双重队列" class="headerlink" title="五、块生命周期：引用计数 + 双重队列"></a>五、块生命周期：引用计数 + 双重队列</h2><p>块池的管理在 <code>vllm/v1/core/block_pool.py</code>，核心是每个块的元数据：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/kv_cache_utils.py</span></span><br><span class="line"><span class="meta">@dataclass(<span class="params">slots=<span class="literal">True</span></span>)</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">KVCacheBlock</span>:</span><br><span class="line">    block_id: <span class="built_in">int</span>                    <span class="comment"># 0 .. num_gpu_blocks-1</span></span><br><span class="line">    ref_cnt: <span class="built_in">int</span> = <span class="number">0</span>                 <span class="comment"># 引用计数</span></span><br><span class="line">    block_hash: BlockHashWithGroupId | <span class="literal">None</span> = <span class="literal">None</span>      <span class="comment"># 满块且有内容时的哈希</span></span><br><span class="line">    block_hash_num_tokens: <span class="built_in">int</span> | <span class="literal">None</span> = <span class="literal">None</span></span><br><span class="line">    prev_free_block: <span class="string">&quot;KVCacheBlock | None&quot;</span> = <span class="literal">None</span>       <span class="comment"># 空闲链表</span></span><br><span class="line">    next_free_block: <span class="string">&quot;KVCacheBlock | None&quot;</span> = <span class="literal">None</span></span><br><span class="line">    is_null: <span class="built_in">bool</span> = <span class="literal">False</span>            <span class="comment"># null 块，永不缓存</span></span><br></pre></td></tr></table></figure>
+
+<p><code>ref_cnt</code> 的语义和操作系统里的页引用计数一模一样：</p>
+<table>
+<thead>
+<tr>
+<th>ref_cnt</th>
+<th>状态</th>
+<th>是否可被复用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>空闲，在空闲队列中</td>
+<td>可以（先被驱逐哈希）</td>
+</tr>
+<tr>
+<td>&gt;0</td>
+<td>被某条序列持有</td>
+<td>不可以</td>
+</tr>
+<tr>
+<td>&gt;1</td>
+<td>被多条序列共享（前缀相同）</td>
+<td>不可以，只读</td>
+</tr>
+</tbody></table>
+<h3 id="5-1-空闲队列不是简单的-FIFO"><a href="#5-1-空闲队列不是简单的-FIFO" class="headerlink" title="5.1 空闲队列不是简单的 FIFO"></a>5.1 空闲队列不是简单的 FIFO</h3><p><code>FreeKVCacheBlockQueue</code> 是一个<strong>双向链表</strong>（用块自身的两个指针字段实现，避免额外分配 Python 对象），并且被切成两段语义：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/block_pool.py :: free_blocks</span></span><br><span class="line">block.ref_cnt -= <span class="number">1</span></span><br><span class="line"><span class="keyword">if</span> block.ref_cnt == <span class="number">0</span>:</span><br><span class="line">    <span class="keyword">if</span> block.block_hash <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">or</span> <span class="keyword">not</span> <span class="variable language_">self</span>.enable_caching <span class="keyword">or</span> evict_first:</span><br><span class="line">        blocks_to_evict_first.append(block)     <span class="comment"># 无哈希 → 前置，立刻复用</span></span><br><span class="line">    <span class="keyword">else</span>:</span><br><span class="line">        blocks_to_evict_last.append(block)      <span class="comment"># 有哈希 → 后置，LRU 候补</span></span><br><span class="line"></span><br><span class="line"><span class="variable language_">self</span>.free_block_queue.prepend_n(blocks_to_evict_first)</span><br><span class="line"><span class="variable language_">self</span>.free_block_queue.append_n(blocks_to_evict_last)</span><br></pre></td></tr></table></figure>
+
+<p>这段代码是理解前缀缓存的关键：</p>
+<ul>
+<li><strong>无哈希的块（从没完整填满、或前缀缓存关闭）</strong>：放到队首，下次分配立刻复用。注释说这是 <strong>LIFO</strong>，目的是”better GPU locality”——刚用完的块大概率还在 L2。</li>
+<li><strong>有哈希的块（曾经完整填满、内容被索引了）</strong>：放到队尾，按 LRU 顺序等待。<strong>它虽然 ref_cnt&#x3D;0，但数据仍然有效，随时可能被另一个请求命中。</strong></li>
+</ul>
+<p>所以一个块有<strong>两种”空闲”</strong>：物理上可以被覆盖（在队列里），但逻辑上仍然是缓存的候选（有哈希）。只有真正被分配出去时才擦除哈希：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/block_pool.py :: get_new_blocks</span></span><br><span class="line">ret = <span class="variable language_">self</span>.free_block_queue.popleft_n(num_blocks)</span><br><span class="line"><span class="keyword">for</span> block <span class="keyword">in</span> ret:</span><br><span class="line">    <span class="keyword">if</span> block.block_hash <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br><span class="line">        <span class="variable language_">self</span>._maybe_evict_cached_block(block)   <span class="comment"># 驱逐哈希，数据失效</span></span><br><span class="line">    block.ref_cnt = <span class="number">1</span></span><br></pre></td></tr></table></figure>
+
+<p>这就是”驱逐”发生的确切位置——<strong>分配时驱逐，而不是释放时驱逐</strong>。释放不丢数据，分配才覆盖。这个设计让 <code>ref_cnt=0</code> 的缓存块得以存活到被真正需要为止。</p>
+<h3 id="5-2-touch：前缀命中的引用"><a href="#5-2-touch：前缀命中的引用" class="headerlink" title="5.2 touch：前缀命中的引用"></a>5.2 touch：前缀命中的引用</h3><p>当一条新请求命中已有的块，<code>touch()</code> 把它从空闲队列摘出来并 <code>ref_cnt += 1</code>：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/block_pool.py :: touch</span></span><br><span class="line"><span class="keyword">if</span> block.ref_cnt == <span class="number">0</span>:</span><br><span class="line">    <span class="variable language_">self</span>.free_block_queue.remove(block)   <span class="comment"># 从空闲队列移除</span></span><br><span class="line">block.ref_cnt += <span class="number">1</span></span><br></pre></td></tr></table></figure>
+
+<p><code>remove</code> 是 O(1) 的——这就是为什么不用内置 <code>deque</code> 而手写双向链表，注释里写得很明白。</p>
+<p><strong>共享块的只读性由谁保证？</strong> 靠 <code>block_hash</code>：块只要能被共享，就一定已经哈希过，而<strong>有哈希的块不会被原地追加</strong>（新 token 会分配新块）。所以共享块天然只读，不需要额外锁。</p>
+<h2 id="六、Prefix-Caching：PagedAttention-的”副产品”"><a href="#六、Prefix-Caching：PagedAttention-的”副产品”" class="headerlink" title="六、Prefix Caching：PagedAttention 的”副产品”"></a>六、Prefix Caching：PagedAttention 的”副产品”</h2><p>前缀缓存不是 PagedAttention 的附加功能，而是<strong>分页结构的必然结果</strong>。因为块是独立的、可按块号共享的，那么”两条请求前缀相同”就等于”它们可以共用同一批块”。</p>
+<h3 id="6-1-链式哈希：每块覆盖它之前的全部-token"><a href="#6-1-链式哈希：每块覆盖它之前的全部-token" class="headerlink" title="6.1 链式哈希：每块覆盖它之前的全部 token"></a>6.1 链式哈希：每块覆盖它之前的全部 token</h3><p>vLLM 的哈希是<strong>链式</strong>的，这是整个机制的精髓：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/kv_cache_utils.py :: hash_block_tokens</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">hash_block_tokens</span>(<span class="params">hash_function, parent_block_hash,</span></span><br><span class="line"><span class="params">                      curr_block_token_ids, extra_keys=<span class="literal">None</span></span>):</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> parent_block_hash:</span><br><span class="line">        parent_block_hash = NONE_HASH</span><br><span class="line"></span><br><span class="line">    curr_block_token_ids_tuple = <span class="built_in">tuple</span>(curr_block_token_ids)</span><br><span class="line">    <span class="keyword">return</span> BlockHash(</span><br><span class="line">        hash_function((parent_block_hash, curr_block_token_ids_tuple, extra_keys))</span><br><span class="line">    )</span><br></pre></td></tr></table></figure>
+
+<p>每个块的哈希 &#x3D; <code>H(父块哈希, 本块 token, 额外键)</code>。</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">Block 0: H(NONE,               [A gentle breeze stirred])</span><br><span class="line">Block 1: H(hash(Block 0),      [the leaves as children])</span><br><span class="line">Block 2: H(hash(Block 1),      [laughed in the distance])</span><br></pre></td></tr></table></figure>
+
+<p><strong>含义：一个块的哈希唯一标识”从序列开头到本块结尾”的完整前缀。</strong> 因此只要第 i 块的哈希匹配，前 i 块一定全部匹配，不需要逐块比对。</p>
+<p><strong>代价也很直接</strong>：prompt 里<strong>任何一个 token 变化，从它所在块开始的所有块都失效</strong>。改一个错别字，后面几千 token 全要重算。vLLM 官方文档说得很明确：</p>
+<blockquote>
+<p>Each block’s hash covers every token before it, so a prompt that differs at one token recomputes that block and every block after it, even if the later text is identical.</p>
+</blockquote>
+<p>这也是为什么工程上要<strong>把系统提示词放在最前面</strong>：它是最稳定的部分，只要它不变，后面的变化只影响尾部。反过来，如果把时间戳、用户名、请求 ID 拼在 prompt 开头，等于全量禁用缓存。</p>
+<p><code>extra_keys</code> 里还有 LoRA ID、多模态输入哈希、租户隔离盐值——保证不同租户、不同 LoRA 的缓存不会串。</p>
+<h3 id="6-2-只缓存满块"><a href="#6-2-只缓存满块" class="headerlink" title="6.2 只缓存满块"></a>6.2 只缓存满块</h3><p>一条请求运行中，最后一个块通常是填不满的（几个 token 到几十个 token）。这个块<strong>不参与前缀缓存</strong>：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/block_pool.py :: cache_full_blocks</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">cache_full_blocks</span>(<span class="params">self, request, blocks, num_cached_blocks,</span></span><br><span class="line"><span class="params">                      num_full_blocks, block_size, kv_cache_group_id,</span></span><br><span class="line"><span class="params">                      block_mask=<span class="literal">None</span></span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;Cache a list of full blocks for prefix caching.&quot;&quot;&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>原因：不满的块哈希不唯一（内容还会追加），无法作为稳定的缓存键。所以前缀命中的粒度<strong>必然是块对齐的</strong>——最多能命中 <code>floor(prompt_len / block_size) × block_size</code> 个 token。</p>
+<p>这就是 4.1 里说的块内碎片的另一半影响：<strong>它不只是显存浪费，还是命中精度的损失。</strong></p>
+<h3 id="6-3-一个例外：sub-block-命中与-CoW"><a href="#6-3-一个例外：sub-block-命中与-CoW" class="headerlink" title="6.3 一个例外：sub-block 命中与 CoW"></a>6.3 一个例外：sub-block 命中与 CoW</h3><p>上面说”只有满块能缓存”，但有一个更新的例外——<strong>部分命中（partial hit）</strong>。当本地的 <code>prefix_match_unit</code> 比物理块小（比如 32 vs 1024 的混合模型），命中可能落在块中间。这时共享块尾部不能直接往后续写，需要一份私有副本：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/single_type_kv_cache_manager.py :: _apply_cow</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">_apply_cow</span>(<span class="params">self, request_id, block_idx, source_block, cow_block</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;Redirect a partial prefix-cache hit to a private CoW block.</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    Both copy endpoints stay retained until the copy has run on the worker,</span></span><br><span class="line"><span class="string">    so a same-step free cannot recycle them: `source_block` keeps its</span></span><br><span class="line"><span class="string">    hit-ref, `cow_block` takes an extra ref beyond the one handed to the</span></span><br><span class="line"><span class="string">    request.</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    req_blocks = <span class="variable language_">self</span>.req_to_blocks[request_id]</span><br><span class="line">    req_blocks[block_idx] = cow_block</span><br><span class="line">    <span class="variable language_">self</span>._pending_cow_copies.append((source_block, cow_block))</span><br><span class="line">    cow_block.ref_cnt += <span class="number">1</span></span><br></pre></td></tr></table></figure>
+
+<p>注意两端都持有引用：源块（防被回收）和目标块（防拷贝前被复用）。还有一个更细的约束——<strong>运行中请求的 block table 是只追加的</strong>，所以当请求已经在跑时，不能改它的页表，只能把哈希条目从源块挪到 CoW 块：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/single_type_kv_cache_manager.py</span></span><br><span class="line"><span class="keyword">if</span> blocks_allocated:</span><br><span class="line">    <span class="comment"># The worker block table of a running request is</span></span><br><span class="line">    <span class="comment"># append-only, so the request must stay on</span></span><br><span class="line">    <span class="comment"># source_block. Move the cache entry to cow_block</span></span><br><span class="line">    <span class="comment"># instead; the queued copy fills it before forward</span></span><br><span class="line">    <span class="comment"># overwrites source_block.</span></span><br><span class="line">    <span class="variable language_">self</span>.block_pool.move_block_hashes(source_block, cow_block)</span><br></pre></td></tr></table></figure>
+
+<p>这个细节很能说明工程复杂度：<strong>一个看似简单的”共享”设计，一旦加上并发和 CUDA graph，就要用 CoW + 延迟拷贝来兜底。</strong></p>
+<h3 id="6-4-默认开启"><a href="#6-4-默认开启" class="headerlink" title="6.4 默认开启"></a>6.4 默认开启</h3><p>一个容易忽略的事实：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/config/cache.py</span></span><br><span class="line">enable_prefix_caching: <span class="built_in">bool</span> = <span class="literal">True</span>      <span class="comment"># 默认 True</span></span><br></pre></td></tr></table></figure>
+
+<p><strong>vLLM v1 默认开启前缀缓存</strong>（旧版本需要手动 <code>enable_prefix_caching=True</code>）。理由官方说得很直白——几乎零成本，且不改变模型输出。但要注意它不改变输出的前提是<strong>哈希不碰撞</strong>；如 6.6 会讲，这对多租户场景有安全含义。</p>
+<h3 id="6-5-哈希算法与跨实例共享"><a href="#6-5-哈希算法与跨实例共享" class="headerlink" title="6.5 哈希算法与跨实例共享"></a>6.5 哈希算法与跨实例共享</h3><p>旧版本的哈希是 Python 内置 <code>hash()</code>，进程间不可复现，所以没法跨实例共享缓存。现在默认是 <code>sha256</code>：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/kv_cache_utils.py</span></span><br><span class="line">_NON_CRYPTO_HASH_FUNCTIONS = <span class="built_in">frozenset</span>(&#123;xxhash, xxhash_cbor&#125;)</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">resolve_none_hash_seed</span>(<span class="params">hash_fn</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;PYTHONHASHSEED wins if set. Otherwise cryptographic algorithms get the</span></span><br><span class="line"><span class="string">    fixed default (shareable across processes) and non-cryptographic ones get</span></span><br><span class="line"><span class="string">    fresh random bytes, keeping the seed unpredictable where collision</span></span><br><span class="line"><span class="string">    resistance depends on it.&quot;&quot;&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>可选项：</p>
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>序列化</th>
+<th>跨进程可复现</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sha256</code>（默认）</td>
+<td>pickle</td>
+<td>取决于 Python&#x2F;vLLM 版本</td>
+<td>单实例、通用</td>
+</tr>
+<tr>
+<td><code>sha256_cbor</code></td>
+<td>CBOR</td>
+<td>✅ 跨语言可复现</td>
+<td><strong>多实例共享缓存必选</strong></td>
+</tr>
+<tr>
+<td><code>xxhash</code></td>
+<td>pickle</td>
+<td>❌ 每进程随机种子</td>
+<td>追求速度、可接受风险</td>
+</tr>
+<tr>
+<td><code>xxhash_cbor</code></td>
+<td>CBOR</td>
+<td>✅</td>
+<td>速度 + 可复现</td>
+</tr>
+</tbody></table>
+<p><strong>多副本部署要做跨实例 KV 缓存共享（如 LMCache、Mooncake、NIXL），必须用 <code>sha256_cbor</code> 并显式设置 <code>PYTHONHASHSEED</code>。</strong> 否则每个进程哈希不同，缓存命中率接近零——这是排查”部署了 KV 池但没效果”时最常见的坑。</p>
+<h3 id="6-6-碰撞-安全问题"><a href="#6-6-碰撞-安全问题" class="headerlink" title="6.6 碰撞 &#x3D; 安全问题"></a>6.6 碰撞 &#x3D; 安全问题</h3><p>用非加密哈希（<code>xxhash</code>）时，碰撞意味着<strong>返回错误内容</strong>。在多租户环境里，A 租户的 prompt 哈希撞上 B 租户的缓存块，就会把 B 的数据读出来。源码里对此有明确警告，官方文档也强调这一点。</p>
+<p>这不是理论风险：哈希只有 64 位时，生日悖论下几百万条请求就可能有碰撞。所以<strong>多租户必须用 sha256 系列，并用 <code>extra_keys</code> 加租户盐</strong>。</p>
+<h2 id="七、抢占：v1-不做-swap，做重算"><a href="#七、抢占：v1-不做-swap，做重算" class="headerlink" title="七、抢占：v1 不做 swap，做重算"></a>七、抢占：v1 不做 swap，做重算</h2><p>旧版本的 vLLM 会把不活跃的序列 swap 出到 CPU 内存（<code>swap_out</code> &#x2F; <code>swap_in</code>），我在原来那篇文章里也写过这段代码。<strong>v1 已经不用这套路径了。</strong></p>
+<p>当前实现是纯重算（recompute）：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/sched/scheduler.py :: _preempt_request</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">_preempt_request</span>(<span class="params">self, request, timestamp, drop_stale_output=<span class="literal">False</span></span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;Preempt a request and put it back to the waiting queue.&quot;&quot;&quot;</span></span><br><span class="line">    <span class="variable language_">self</span>._free_request_blocks(request)</span><br><span class="line">    <span class="variable language_">self</span>.encoder_cache_manager.free(request)</span><br><span class="line">    request.status = RequestStatus.PREEMPTED</span><br><span class="line">    request.num_computed_tokens = <span class="number">0</span>          <span class="comment"># 进度直接清零</span></span><br><span class="line">    request.num_preemptions += <span class="number">1</span></span><br><span class="line">    <span class="variable language_">self</span>.waiting.prepend_request(request)     <span class="comment"># 插回等待队列队首</span></span><br></pre></td></tr></table></figure>
+
+<p>官方文档 <code>docs/design/arch_overview.md</code> 写得很清楚：</p>
+<blockquote>
+<p>When re-admitted, it is recomputed rather than swapped back from CPU memory. Prefix caching or a KV connector can restore part of its progress immediately.</p>
+</blockquote>
+<p><strong>为什么放弃 swap？</strong> 三个原因：</p>
+<ol>
+<li><strong>CPU-GPU 拷贝带宽是瓶颈</strong>：PCIe 上考 25GB&#x2F;s 量级，一块 80GB 显存里的 KV 交换出去要秒级；而重算 prefill 虽然费算力，但 H100 上算力充裕。</li>
+<li><strong>重算天然受益于前缀缓存</strong>：被抢占的请求前缀已经进过缓存，重新调度时大部分块直接命中——实际重算量可能只有几个块。</li>
+<li><strong>一致性</strong>：swap 引入了一种新的”半持久状态”，v1 的块池可以保持纯 GPU 驻留的简洁不变式。</li>
+</ol>
+<p><strong>什么时候重算才是真的亏？</strong> 请求很长（16K+）、且前缀缓存因容量不足而被驱逐。这种情况下的正确做法是<strong>加 KV 卸载层</strong>（<code>--kv-transfer-config</code> 配 CPU offload connector、LMCache 等），把冷块推到 CPU&#x2F;远端，而不是让引擎频繁抢占。</p>
+<h3 id="7-1-抢占策略"><a href="#7-1-抢占策略" class="headerlink" title="7.1 抢占策略"></a>7.1 抢占策略</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/sched/scheduler.py</span></span><br><span class="line"><span class="comment"># FCFS（默认）：KV 耗尽时抢占&quot;最后一个被接纳&quot;的运行中请求</span></span><br><span class="line"><span class="comment"># Priority：抢占 priority 值最大（即优先级最低）、且最晚到达的请求</span></span><br></pre></td></tr></table></figure>
+
+<p>配置项 <code>--scheduling-policy &#123;fcfs,priority&#125;</code>。对交互式服务用 priority 能保证短请求不被长任务卡住。</p>
+<p><strong>观察抢占的指标</strong>：<code>vllm:num_preemptions_total</code>。持续非零说明 KV 池太小或并发设太高。</p>
+<h2 id="八、关键配置项与选型建议"><a href="#八、关键配置项与选型建议" class="headerlink" title="八、关键配置项与选型建议"></a>八、关键配置项与选型建议</h2><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>默认</th>
+<th>说明</th>
+<th>调整时机</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--block-size</code></td>
+<td>64</td>
+<td>块 token 数，必须 16 的倍数</td>
+<td>短请求多 → 16；长上下文 → 64&#x2F;128</td>
+</tr>
+<tr>
+<td><code>--gpu-memory-utilization</code></td>
+<td>0.92</td>
+<td>KV 池大小的主要杠杆</td>
+<td>有并发压力时逐步上调至 0.95</td>
+</tr>
+<tr>
+<td><code>--enable-prefix-caching</code></td>
+<td>True</td>
+<td>默认开</td>
+<td>多租户敏感场景评估碰撞风险</td>
+</tr>
+<tr>
+<td><code>--scheduling-policy</code></td>
+<td>fcfs</td>
+<td>抢占策略</td>
+<td>交互式服务用 priority</td>
+</tr>
+<tr>
+<td><code>--prefix-caching-hash-algo</code></td>
+<td>sha256</td>
+<td>哈希算法</td>
+<td>跨实例共享必须 <code>sha256_cbor</code></td>
+</tr>
+<tr>
+<td><code>--max-model-len</code></td>
+<td>模型上限</td>
+<td>单序列上限（<strong>不是显存旋钮</strong>，见 8.1）</td>
+<td>按业务真实上限设</td>
+</tr>
+<tr>
+<td><code>--kv-cache-dtype</code></td>
+<td>模型 dtype</td>
+<td>KV 量化类型，fp8 直接让容量翻倍</td>
+<td>显存紧张且能接受精度损失</td>
+</tr>
+</tbody></table>
+<h3 id="8-1-关于-max-model-len"><a href="#8-1-关于-max-model-len" class="headerlink" title="8.1 关于 --max-model-len"></a>8.1 关于 <code>--max-model-len</code></h3><p>PagedAttention 让”预留浪费”消失，所以 <code>max-model-len</code> <strong>不再决定显存分配</strong>——不用的块不会被占用。很多人以为调小它能显著省显存，其实不会。</p>
+<p>算一下就清楚了。页表是 <code>[max_num_reqs, max_num_blocks_per_req]</code> 的 int32，其中 <code>max_num_blocks_per_req = ceil(max_model_len / block_size)</code>：</p>
+<table>
+<thead>
+<tr>
+<th><code>max_model_len</code></th>
+<th><code>block_size</code></th>
+<th>每请求块数</th>
+<th>1000 条请求的页表</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>8K</td>
+<td>64</td>
+<td>128</td>
+<td>0.5 MiB</td>
+</tr>
+<tr>
+<td>8K</td>
+<td>16</td>
+<td>512</td>
+<td>2.0 MiB</td>
+</tr>
+<tr>
+<td>32K</td>
+<td>64</td>
+<td>512</td>
+<td>2.0 MiB</td>
+</tr>
+</tbody></table>
+<p><strong>页表开销是 MiB 级，而一个 8K 上下文的 KV Cache 是 1 GiB 级（Llama-3-8B）</strong>，差三个数量级。所以：</p>
+<ul>
+<li><strong>为了省页表内存去调小 <code>max-model-len</code>：没有意义。</strong></li>
+<li><strong>为了省显存去调小它：只有一个间接收益</strong>——调小后，单条请求占用的块数上限变低，调度器在高并发时更容易凑出可接纳的请求。但这本质上是”限制了单请求规模”，而不是”减少了浪费”。</li>
+</ul>
+<p>真正该调小 <code>max-model-len</code> 的理由是<strong>它限制不了的东西</strong>：超长请求会直接报错。所以按业务上限设，别当成显存旋钮。</p>
+<p><strong>显存旋钮是谁？</strong> <code>--gpu-memory-utilization</code>（决定块池大小）和 <code>--kv-cache-dtype</code>（决定每块多贵）。这两个才是。一个 B&#x3D;64 的块在 Llama-3-8B 上占 <strong>8 MiB</strong>，改 <code>kv-cache-dtype</code> 到 fp8 直接让块池容量翻倍，效果比任何长度调整都直接。</p>
+<h3 id="8-2-一个反直觉的结论"><a href="#8-2-一个反直觉的结论" class="headerlink" title="8.2 一个反直觉的结论"></a>8.2 一个反直觉的结论</h3><p><strong>块大小调大，吞吐可能升高也可能降低，方向取决于请求长度分布。</strong> 因为：</p>
+<ul>
+<li>块内浪费 ↑（每序列平均浪费 B&#x2F;2 个槽）</li>
+<li>页表变短、kernel 循环次数 ↓</li>
+<li>前缀缓存命中粒度变粗（只缓存满块，B 越大，尾部不缓存的比例越高）</li>
+</ul>
+<p>没有普适最优值。<strong>用真实流量压测</strong>，看 <code>vllm:gpu_cache_usage_perc</code> 和 <code>vllm:prefix_cache_hits</code> &#x2F; <code>prefix_cache_queries</code> 两个指标再决定。</p>
+<h2 id="九、实验：验证块大小的影响"><a href="#九、实验：验证块大小的影响" class="headerlink" title="九、实验：验证块大小的影响"></a>九、实验：验证块大小的影响</h2><p>不需要 GPU 也能复现核心结论。下面这个脚本模拟分配过程，对比”传统预留”与”分页按需”：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="string">&quot;&quot;&quot;模拟 KV Cache 分配：预留 vs 分页&quot;&quot;&quot;</span></span><br><span class="line"><span class="keyword">import</span> math</span><br><span class="line"><span class="keyword">import</span> random</span><br><span class="line"></span><br><span class="line">MAX_LEN = <span class="number">4096</span>            <span class="comment"># max_model_len</span></span><br><span class="line">TOTAL_BLOCKS = <span class="number">20000</span>      <span class="comment"># 假设总显存能放下这么多 block 等价容量</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">sequential_waste</span>(<span class="params">lengths, max_len=MAX_LEN</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;传统方式：每条序列预留 max_len 个 token 的空间&quot;&quot;&quot;</span></span><br><span class="line">    reserved = <span class="built_in">sum</span>(max_len <span class="keyword">for</span> _ <span class="keyword">in</span> lengths)</span><br><span class="line">    used = <span class="built_in">sum</span>(lengths)</span><br><span class="line">    <span class="keyword">return</span> reserved, used, used / reserved</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">paged_usage</span>(<span class="params">lengths, block_size, total_tokens</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;分页方式：按 ceil(L/B) 个块分配；返回(占用 token 槽位, 外部碎片)&quot;&quot;&quot;</span></span><br><span class="line">    blocks = <span class="built_in">sum</span>(math.ceil(l / block_size) <span class="keyword">for</span> l <span class="keyword">in</span> lengths)</span><br><span class="line">    allocated = blocks * block_size</span><br><span class="line">    <span class="comment"># 剩余空间若能再塞下一条请求，则算一个&quot;可接纳序列数&quot;</span></span><br><span class="line">    <span class="keyword">return</span> allocated, allocated / total_tokens</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">max_concurrency</span>(<span class="params">lengths, block_size, total_tokens, max_len=MAX_LEN</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;在给定块大小下，能同时容纳多少条真实长度序列&quot;&quot;&quot;</span></span><br><span class="line">    avail = total_tokens</span><br><span class="line">    n = <span class="number">0</span></span><br><span class="line">    <span class="keyword">for</span> l <span class="keyword">in</span> <span class="built_in">sorted</span>(lengths):</span><br><span class="line">        need = math.ceil(l / block_size) * block_size</span><br><span class="line">        <span class="keyword">if</span> need &gt; avail:</span><br><span class="line">            <span class="keyword">break</span></span><br><span class="line">        avail -= need</span><br><span class="line">        n += <span class="number">1</span></span><br><span class="line">    <span class="keyword">return</span> n</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&quot;__main__&quot;</span>:</span><br><span class="line">    random.seed(<span class="number">0</span>)</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 场景 A：长短混合（模拟真实业务）</span></span><br><span class="line">    mixed = [random.randint(<span class="number">80</span>, <span class="number">3200</span>) <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">200</span>)]</span><br><span class="line">    <span class="comment"># 场景 B：短请求为主</span></span><br><span class="line">    short = [random.randint(<span class="number">50</span>, <span class="number">400</span>) <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">500</span>)]</span><br><span class="line"></span><br><span class="line">    <span class="keyword">for</span> name, lengths <span class="keyword">in</span> [(<span class="string">&quot;长短混合&quot;</span>, mixed), (<span class="string">&quot;短请求为主&quot;</span>, short)]:</span><br><span class="line">        reserved, used, ratio = sequential_waste(lengths)</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;\n=== <span class="subst">&#123;name&#125;</span>（<span class="subst">&#123;<span class="built_in">len</span>(lengths)&#125;</span> 条）===&quot;</span>)</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;传统预留: 预留 <span class="subst">&#123;reserved:,&#125;</span> tok，实际用 <span class="subst">&#123;used:,&#125;</span> tok，利用率 <span class="subst">&#123;ratio:<span class="number">.1</span>%&#125;</span>&quot;</span>)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">for</span> bs <span class="keyword">in</span> (<span class="number">16</span>, <span class="number">32</span>, <span class="number">64</span>, <span class="number">128</span>):</span><br><span class="line">            alloc, frac = paged_usage(lengths, bs, TOTAL_BLOCKS * bs)</span><br><span class="line">            conc = max_concurrency(lengths, bs, TOTAL_BLOCKS * bs)</span><br><span class="line">            internal = alloc - used</span><br><span class="line">            <span class="built_in">print</span>(</span><br><span class="line">                <span class="string">f&quot;  块大小 <span class="subst">&#123;bs:&gt;<span class="number">3</span>&#125;</span>: 占用 <span class="subst">&#123;alloc:&gt;<span class="number">8</span>,&#125;</span> tok，&quot;</span></span><br><span class="line">                <span class="string">f&quot;块内碎片 <span class="subst">&#123;internal:&gt;<span class="number">6</span>,&#125;</span> tok (<span class="subst">&#123;internal/alloc:<span class="number">.1</span>%&#125;</span>)，&quot;</span></span><br><span class="line">                <span class="string">f&quot;可并发 <span class="subst">&#123;conc:&gt;<span class="number">3</span>&#125;</span> 条&quot;</span></span><br><span class="line">            )</span><br></pre></td></tr></table></figure>
+
+<p>运行结果（<code>random.seed(0)</code>，可复现）：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">=== 长短混合（200 条）===</span><br><span class="line">传统预留: 预留 819,200 tok，实际用 323,756 tok，利用率 39.5%</span><br><span class="line">  块大小  16: 占用  325,312 tok，块内碎片  1,556 tok (0.5%)，可并发 198 条</span><br><span class="line">  块大小  32: 占用  326,880 tok，块内碎片  3,124 tok (1.0%)，可并发 200 条</span><br><span class="line">  块大小  64: 占用  329,792 tok，块内碎片  6,036 tok (1.8%)，可并发 200 条</span><br><span class="line">  块大小 128: 占用  336,000 tok，块内碎片 12,244 tok (3.6%)，可并发 200 条</span><br><span class="line"></span><br><span class="line">=== 短请求为主（500 条）===</span><br><span class="line">传统预留: 预留 2,048,000 tok，实际用 110,638 tok，利用率 5.4%</span><br><span class="line">  块大小  16: 占用  114,544 tok，块内碎片  3,906 tok (3.4%)，可并发 500 条</span><br><span class="line">  块大小  32: 占用  118,592 tok，块内碎片  7,954 tok (6.7%)，可并发 500 条</span><br><span class="line">  块大小  64: 占用  126,592 tok，块内碎片 15,954 tok (12.6%)，可并发 500 条</span><br><span class="line">  块大小 128: 占用  140,288 tok，块内碎片 29,650 tok (21.1%)，可并发 500 条</span><br></pre></td></tr></table></figure>
+
+<p><strong>从数据里能读出三件事：</strong></p>
+<ol>
+<li><strong>传统预留的利用率完全取决于请求有多短。</strong> 长短混合时 39.5%，与论文给出的 20.4%–38.2% 区间吻合；短请求为主时只有 <strong>5.4%</strong>——一个 50 token 的请求照样占掉 4096 token 的空间。PagedAttention 在这个场景下收益最大，因为<strong>浪费的根源不是长度本身，而是长度不可预测</strong>。</li>
+<li><strong>块内碎片的相对值由”块大小 &#x2F; 平均序列长度”决定</strong>，而不是论文里那个笼统的 5%。长短混合（平均约 1600 token）时 B&#x3D;64 只有 1.8%；短请求场景（平均约 220 token）时 B&#x3D;64 达到 <strong>12.6%</strong>，B&#x3D;128 更是 21.1%。<strong>“浪费 &lt; 5%”这个说法只在序列足够长时成立。</strong></li>
+<li><strong>并发容量基本不受块大小影响</strong>（长短混合 198–200 条）。因为总槽位是固定的，块大只是让每条请求多占一点尾巴。真正被块大小影响的是<strong>碎片率和 kernel 效率</strong>——后者这个脚本测不出来。</li>
+</ol>
+<blockquote>
+<p>注意：这不代表”块越小越好”。脚本没模拟页表内存和 kernel 循环开销——真实 GPU 上，B&#x3D;16 会让页表长度变成 4 倍，kernel 循环次数也是 4 倍，吞吐反而可能下降。<strong>仿真给的是边界，实测才能定值。</strong></p>
+</blockquote>
+<h2 id="十、常见误区纠正"><a href="#十、常见误区纠正" class="headerlink" title="十、常见误区纠正"></a>十、常见误区纠正</h2><table>
+<thead>
+<tr>
+<th>误区</th>
+<th>实际情况</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>“PagedAttention 默认 block_size&#x3D;16”</td>
+<td>当前是 <strong>64</strong>（<code>CacheConfig.DEFAULT_BLOCK_SIZE</code>）</td>
+</tr>
+<tr>
+<td>“PagedAttention 是 vLLM 自己写的 CUDA kernel”</td>
+<td><code>csrc/attention/attention_kernels.cu</code> <strong>已删除</strong>，现由各 backend（Triton &#x2F; FA &#x2F; FlashInfer &#x2F; FlashMLA）实现</td>
+</tr>
+<tr>
+<td>“显存浪费 &lt; 5% 是普遍成立的”</td>
+<td>只在长序列下成立。B&#x3D;64 时：平均 1600 token 的混合负载约 1.8%，平均 220 token 的短请求负载达 12.6%</td>
+</tr>
+<tr>
+<td>“前缀缓存需要手动开启”</td>
+<td>v1 默认 <code>enable_prefix_caching=True</code></td>
+</tr>
+<tr>
+<td>“抢占会把 KV 换出到 CPU”</td>
+<td>v1 <strong>纯重算</strong>，只有配了 KV connector 才会真正 offload</td>
+</tr>
+<tr>
+<td>“PagedAttention 支持 copy-on-write 共享”</td>
+<td>共享已改为<strong>前缀缓存命中</strong>；CoW 只在 sub-block 部分命中时用于私有化尾部</td>
+</tr>
+<tr>
+<td>“block 永远物理连续”</td>
+<td>单个块内连续，块之间任意离散——这正是设计目标</td>
+</tr>
+<tr>
+<td>“改一个 token 只影响所在块”</td>
+<td>链式哈希：<strong>从该块起其后所有块全部失效</strong></td>
+</tr>
+</tbody></table>
+<h2 id="十一、PagedAttention-之后：vLLM-的-KV-Cache-演进"><a href="#十一、PagedAttention-之后：vLLM-的-KV-Cache-演进" class="headerlink" title="十一、PagedAttention 之后：vLLM 的 KV Cache 演进"></a>十一、PagedAttention 之后：vLLM 的 KV Cache 演进</h2><p>PagedAttention 解决了”怎么分配”，后续的演进都在解决”怎么用得更狠”：</p>
+<p><strong>1. KV 量化</strong><br><code>--kv-cache-dtype fp8</code> 直接把每个 token 的 128KB 砍到 64KB，等于容量翻倍。代价是精度损失，长上下文下需要评估。代码里 <code>k_scale</code> &#x2F; <code>v_scale</code> 就是干这个的。</p>
+<p><strong>2. 稀疏注意力与混合架构</strong><br><code>docs/design/hybrid_kv_cache_manager.md</code> 引入 <code>KVCacheGroup</code> 概念——不再假设所有层的 KV 结构一致。滑动窗口注意力（SWA）、Mamba 状态、稀疏 MLA 可以各有各的块大小和淘汰策略。代码里 <code>is_null</code> 块、<code>block_mask</code> 参数都是为这个服务的。</p>
+<p><strong>3. Prefix Caching 的精细化</strong><br><code>--prefix-match-unit</code> 允许命中粒度细于物理块（32 vs 1024），配合 CoW 处理块中间的命中边界。</p>
+<p><strong>4. KV 卸载与跨实例共享</strong><br><code>--kv-transfer-config</code> 接入 LMCache、Mooncake、NIXL、MooncakeStore 等，把冷块推到 CPU 内存、本地 SSD 或远端节点。这是当前推理基础设施最活跃的方向之一——<strong>单机显存已经不再是唯一的选择瓶颈</strong>。</p>
+<p><strong>5. Disaggregated Prefill&#x2F;Decode</strong><br>把 prefill 和 decode 拆到不同 GPU 组，KV Cache 通过 RDMA 传递。PagedAttention 的块结构让这种传递非常自然：<strong>按块传，不需要传整条序列</strong>，可以流式传递，prefill 算完一块就推一块。</p>
+<p>这个演进方向本身就证明了 PagedAttention 的抽象是对的：<strong>一旦 KV Cache 变成了（块号, 页表）的形式，所有后续优化——量化、共享、卸载、分离——都有了统一的发力点。</strong></p>
+<h2 id="十二、结语"><a href="#十二、结语" class="headerlink" title="十二、结语"></a>十二、结语</h2><p>回头看，PagedAttention 的设计其实没有多复杂。核心就是三句话：</p>
+<ol>
+<li><strong>固定大小的块</strong>消去变长分配，顺带消去外部碎片</li>
+<li><strong>页表间接寻址</strong>消去连续内存约束</li>
+<li><strong>引用计数 + 哈希</strong>让块可以安全地被共享和复用</li>
+</ol>
+<p>它的精妙之处不在于把某个数字提高了多少倍，而在于<strong>把一次”系统层面的内存管理问题”正确地识别出来并解决了</strong>。60% 的显存浪费不是因为 kernel 不够快，而是因为分配策略太粗放。看对层级，比优化内核更有效。</p>
+<p>而读源码时会发现最难的部分从来不是原理，而是<strong>演进得太快</strong>：默认块大小变了、kernel 文件删了、swap 路径没了、前缀缓存默认开了。所以这篇文章里我尽量把每条结论标注到当前源码位置——<strong>下次再看到任何一篇讲 PagedAttention 的文章，先让它给出 <code>git commit</code>。</strong></p>
+<h2 id="参考文献"><a href="#参考文献" class="headerlink" title="参考文献"></a>参考文献</h2><ol>
+<li>Kwon et al., <em>Efficient Memory Management for Large Language Model Serving with PagedAttention</em>, SOSP 2023. <a href="https://arxiv.org/abs/2309.06180">arXiv:2309.06180</a></li>
+<li>vLLM 源码摘录，commit <code>d8f358c6</code>（2026-12-09）<ul>
+<li><code>vllm/config/cache.py</code> —— <code>CacheConfig</code>、默认块大小</li>
+<li><code>vllm/v1/core/block_pool.py</code> —— 块池、驱逐、空闲队列</li>
+<li><code>vllm/v1/core/kv_cache_utils.py</code> —— <code>KVCacheBlock</code>、链式哈希</li>
+<li><code>vllm/v1/core/kv_cache_manager.py</code> —— 调度器侧接口</li>
+<li><code>vllm/v1/core/single_type_kv_cache_manager.py</code> —— 分组管理、CoW</li>
+<li><code>vllm/v1/core/sched/scheduler.py</code> —— 抢占</li>
+<li><code>vllm/v1/attention/ops/paged_attn.py</code> —— KV 布局</li>
+<li><code>vllm/v1/worker/gpu/block_table.py</code> —— slot mapping</li>
+</ul>
+</li>
+<li>vLLM 设计文档 <code>docs/design/prefix_caching.md</code>、<code>docs/design/arch_overview.md</code></li>
+<li>vLLM 官方文档 <code>docs/features/automatic_prefix_caching.md</code></li>
+<li>vLLM 历史文档 <code>docs/design/paged_attention.md</code>（kernel 走读，<strong>已过时</strong>，仅供理解原始设计）</li>
+</ol>
+]]></content>
+      <categories>
+        <category>Technology</category>
+      </categories>
+      <tags>
+        <tag>vLLM</tag>
+        <tag>大模型推理</tag>
+        <tag>PagedAttention</tag>
+        <tag>KV Cache</tag>
+        <tag>Prefix Caching</tag>
+      </tags>
+  </entry>
 </search>
