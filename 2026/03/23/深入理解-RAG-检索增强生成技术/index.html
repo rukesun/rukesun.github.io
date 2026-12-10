@@ -110,23 +110,23 @@
 
 
 
-  <meta name="description" content="检索增强生成（Retrieval-Augmented Generation，RAG）是大模型时代最具突破性的技术架构之一。本文将带你从原理到实战，全面掌握 RAG 技术的核心要点，包含完整的代码示例和工程实践建议。">
+  <meta name="description" content="从原理到实战完整讲解 RAG：整体工作流程与架构设计、文档加载与分块、向量嵌入与存储、重排序模块，并给出可运行的完整代码示例与工程实践建议。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="深入理解 RAG 检索增强生成技术：从原理到实战">
-<meta property="og:url" content="http://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/index.html">
+<meta property="og:url" content="https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/">
 <meta property="og:site_name" content="Noah Sun&#39;s Home">
-<meta property="og:description" content="检索增强生成（Retrieval-Augmented Generation，RAG）是大模型时代最具突破性的技术架构之一。本文将带你从原理到实战，全面掌握 RAG 技术的核心要点，包含完整的代码示例和工程实践建议。">
+<meta property="og:description" content="从原理到实战完整讲解 RAG：整体工作流程与架构设计、文档加载与分块、向量嵌入与存储、重排序模块，并给出可运行的完整代码示例与工程实践建议。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-03-23T12:00:00.000Z">
 <meta property="article:modified_time" content="2026-03-23T12:00:00.000Z">
 <meta property="article:author" content="Noah Sun">
-<meta property="article:tag" content="LangChain">
-<meta property="article:tag" content="大模型">
 <meta property="article:tag" content="AI">
 <meta property="article:tag" content="向量数据库">
 <meta property="article:tag" content="LLM">
 <meta property="article:tag" content="RAG">
+<meta property="article:tag" content="大模型">
 <meta property="article:tag" content="检索技术">
+<meta property="article:tag" content="LangChain">
 <meta name="twitter:card" content="summary">
 
 
@@ -134,7 +134,7 @@
 
 
 
-  <link rel="canonical" href="http://blog.noahsun.top/2026/03/23/深入理解-RAG-检索增强生成技术/"/>
+  <link rel="canonical" href="https://blog.noahsun.top/2026/03/23/深入理解-RAG-检索增强生成技术/"/>
 
 
 
@@ -143,6 +143,24 @@
     sidebar: "",
   };
 </script>
+
+  
+
+  
+  
+    <meta name="keywords" content="RAG,检索增强生成,向量嵌入,Embedding,重排序,Rerank,LangChain,大模型应用" />
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/"},"headline":"深入理解 RAG 检索增强生成技术：从原理到实战","description":"从原理到实战完整讲解 RAG：整体工作流程与架构设计、文档加载与分块、向量嵌入与存储、重排序模块，并给出可运行的完整代码示例与工程实践建议。","datePublished":"2026-03-23T12:00:00.000Z","dateModified":"2026-03-23T12:00:00.000Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/","inLanguage":"zh-CN","keywords":["RAG","检索增强生成","向量嵌入","Embedding","重排序","Rerank","LangChain","大模型应用"],"articleSection":"人工智能, RAG 与检索"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"深入理解 RAG 检索增强生成技术：从原理到实战","item":"https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/"}]}
+  </script>
+
 
   <title>深入理解 RAG 检索增强生成技术：从原理到实战 | Noah Sun's Home</title>
   
@@ -227,6 +245,10 @@
         <span class="logo-line-after"><i></i></span>
       </a>
     </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
     
   </div>
 
@@ -365,11 +387,11 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -425,14 +447,14 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E6%8A%80%E6%9C%AF%E6%96%87%E7%AB%A0/" itemprop="url" rel="index"><span itemprop="name">技术文章</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
 
                 
                 
                   ，
                 
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E6%8A%80%E6%9C%AF%E6%96%87%E7%AB%A0/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/" itemprop="url" rel="index"><span itemprop="name">RAG 与检索</span></a></span>
 
                 
                 
@@ -448,7 +470,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -472,6 +494,8 @@
 
           
 
+          
+              <div class="post-description">从原理到实战完整讲解 RAG：整体工作流程与架构设计、文档加载与分块、向量嵌入与存储、重排序模块，并给出可运行的完整代码示例与工程实践建议。</div>
           
 
         </div>
@@ -757,7 +781,7 @@
     <strong>本文作者： </strong>Noah Sun</li>
   <li class="post-copyright-link">
     <strong>本文链接：</strong>
-    <a href="http://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/" title="深入理解 RAG 检索增强生成技术：从原理到实战">http://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/</a>
+    <a href="https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/" title="深入理解 RAG 检索增强生成技术：从原理到实战">https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/</a>
   </li>
   <li class="post-copyright-license">
     <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
@@ -770,10 +794,6 @@
       
         <div class="post-tags">
           
-            <a href="/tags/LangChain/" rel="tag"># LangChain</a>
-          
-            <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" rel="tag"># 大模型</a>
-          
             <a href="/tags/AI/" rel="tag"># AI</a>
           
             <a href="/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/" rel="tag"># 向量数据库</a>
@@ -782,7 +802,11 @@
           
             <a href="/tags/RAG/" rel="tag"># RAG</a>
           
+            <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" rel="tag"># 大模型</a>
+          
             <a href="/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/" rel="tag"># 检索技术</a>
+          
+            <a href="/tags/LangChain/" rel="tag"># LangChain</a>
           
         </div>
       
@@ -805,7 +829,7 @@
 
           <div class="post-nav-prev post-nav-item">
             
-              <a href="/2026/03/23/LangGraph%20%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B%EF%BC%9A%E6%9E%84%E5%BB%BA%20AI%20Agent%20%E5%B7%A5%E4%BD%9C%E6%B5%81/" rel="prev" title="LangGraph 入门教程：构建 AI Agent 工作流">
+              <a href="/2026/03/23/langgraph-tutorial-ai-agent-workflow/" rel="prev" title="LangGraph 入门教程：构建 AI Agent 工作流">
                 LangGraph 入门教程：构建 AI Agent 工作流 <i class="fa fa-chevron-right"></i>
               </a>
             
@@ -881,7 +905,7 @@
                 alt="Noah Sun" />
             
               <p class="site-author-name" itemprop="name">Noah Sun</p>
-              <p class="site-description motion-element" itemprop="description">Noah Sun's Blog.</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
           </div>
 
           
@@ -889,9 +913,9 @@
               
                 <div class="site-state-item site-state-posts">
                 
-                  <a href="/archives/%20%7C%7C%20archive">
+                  <a href="/archives/">
                 
-                    <span class="site-state-item-count">32</span>
+                    <span class="site-state-item-count">33</span>
                     <span class="site-state-item-name">日志</span>
                   </a>
                 </div>
@@ -901,7 +925,7 @@
                 
                 
                 <div class="site-state-item site-state-categories">
-                  <a href="/categories/index.html">
+                  <a href="/categories/">
                     
                     
                       
@@ -918,7 +942,31 @@
                     
                       
                     
-                    <span class="site-state-item-count">7</span>
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
                     <span class="site-state-item-name">分类</span>
                   </a>
                 </div>
@@ -928,7 +976,7 @@
                 
                 
                 <div class="site-state-item site-state-tags">
-                  <a href="/tags/index.html">
+                  <a href="/tags/">
                     
                     
                       
@@ -1065,7 +1113,9 @@
                     
                       
                     
-                    <span class="site-state-item-count">67</span>
+                      
+                    
+                    <span class="site-state-item-count">68</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>
@@ -1279,7 +1329,7 @@
   
     <script type="text/javascript">
       var disqus_config = function () {
-        this.page.url = 'http://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/';
+        this.page.url = 'https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/';
         this.page.identifier = '2026/03/23/深入理解-RAG-检索增强生成技术/';
         this.page.title = '深入理解 RAG 检索增强生成技术：从原理到实战';
         };

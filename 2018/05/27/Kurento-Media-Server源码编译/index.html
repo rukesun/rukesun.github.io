@@ -110,29 +110,29 @@
 
 
 
-  <meta name="description" content="Build dependencyModule dependency graphKurento模块的依赖关系如下图所示 Module dependency listKurento模块依赖关系并不是严格的线性关系，所以编译顺序可以有多种组合，以下是其中一种可能的编译顺序： Externals：  gstreamer libsrtp openh264 usrsctp jsoncpp gst-plugin">
+  <meta name="description" content="Kurento Media Server 源码编译记录：梳理各模块的非线性依赖关系，给出一条可用的编译顺序，覆盖 gstreamer、libsrtp、openh264、usrsctp 等外部依赖。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Kurento Media Server源码编译">
-<meta property="og:url" content="http://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/index.html">
+<meta property="og:url" content="https://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/">
 <meta property="og:site_name" content="Noah Sun&#39;s Home">
-<meta property="og:description" content="Build dependencyModule dependency graphKurento模块的依赖关系如下图所示 Module dependency listKurento模块依赖关系并不是严格的线性关系，所以编译顺序可以有多种组合，以下是其中一种可能的编译顺序： Externals：  gstreamer libsrtp openh264 usrsctp jsoncpp gst-plugin">
+<meta property="og:description" content="Kurento Media Server 源码编译记录：梳理各模块的非线性依赖关系，给出一条可用的编译顺序，覆盖 gstreamer、libsrtp、openh264、usrsctp 等外部依赖。">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/kms_build/kms_module_dependency_graph.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/kms_build/kms_module_dependency_graph.png">
 <meta property="article:published_time" content="2018-05-27T13:56:04.000Z">
-<meta property="article:modified_time" content="2026-02-23T13:12:52.823Z">
+<meta property="article:modified_time" content="2026-12-10T16:49:03.485Z">
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="KMS">
 <meta property="article:tag" content="Kurento">
 <meta property="article:tag" content="WebRTC">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="http://blog.noahsun.top/uploads/kms_build/kms_module_dependency_graph.png">
+<meta name="twitter:image" content="https://blog.noahsun.top/uploads/kms_build/kms_module_dependency_graph.png">
 
 
 
 
 
 
-  <link rel="canonical" href="http://blog.noahsun.top/2018/05/27/Kurento-Media-Server源码编译/"/>
+  <link rel="canonical" href="https://blog.noahsun.top/2018/05/27/Kurento-Media-Server源码编译/"/>
 
 
 
@@ -141,6 +141,24 @@
     sidebar: "",
   };
 </script>
+
+  
+
+  
+  
+    <meta name="keywords" content="Kurento,Media Server,源码编译,GStreamer,WebRTC,依赖编译" />
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/"},"headline":"Kurento Media Server源码编译","description":"Kurento Media Server 源码编译记录：梳理各模块的非线性依赖关系，给出一条可用的编译顺序，覆盖 gstreamer、libsrtp、openh264、usrsctp 等外部依赖。","datePublished":"2018-05-27T13:56:04.000Z","dateModified":"2026-12-10T16:49:03.485Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/","inLanguage":"zh-CN","keywords":["Kurento","Media Server","源码编译","GStreamer","WebRTC","依赖编译"],"articleSection":"多媒体, 音视频处理"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"多媒体","item":"https://blog.noahsun.top/categories/多媒体/"},{"@type":"ListItem","position":3,"name":"Kurento Media Server源码编译","item":"https://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/"}]}
+  </script>
+
 
   <title>Kurento Media Server源码编译 | Noah Sun's Home</title>
   
@@ -225,6 +243,10 @@
         <span class="logo-line-after"><i></i></span>
       </a>
     </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
     
   </div>
 
@@ -363,11 +385,11 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -422,7 +444,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 21:12:52" itemprop="dateModified" datetime="2026-02-23T21:12:52+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -439,7 +461,14 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%A4%9A%E5%AA%92%E4%BD%93/" itemprop="url" rel="index"><span itemprop="name">多媒体</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%A4%9A%E5%AA%92%E4%BD%93/%E9%9F%B3%E8%A7%86%E9%A2%91%E5%A4%84%E7%90%86/" itemprop="url" rel="index"><span itemprop="name">音视频处理</span></a></span>
 
                 
                 
@@ -455,7 +484,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -479,6 +508,8 @@
 
           
 
+          
+              <div class="post-description">Kurento Media Server 源码编译记录：梳理各模块的非线性依赖关系，给出一条可用的编译顺序，覆盖 gstreamer、libsrtp、openh264、usrsctp 等外部依赖。</div>
           
 
         </div>
@@ -587,7 +618,7 @@
     <strong>本文作者： </strong>Noah Sun</li>
   <li class="post-copyright-link">
     <strong>本文链接：</strong>
-    <a href="http://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" title="Kurento Media Server源码编译">http://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/</a>
+    <a href="https://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" title="Kurento Media Server源码编译">https://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/</a>
   </li>
   <li class="post-copyright-license">
     <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
@@ -703,7 +734,7 @@
                 alt="Noah Sun" />
             
               <p class="site-author-name" itemprop="name">Noah Sun</p>
-              <p class="site-description motion-element" itemprop="description">Noah Sun's Blog.</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
           </div>
 
           
@@ -711,9 +742,9 @@
               
                 <div class="site-state-item site-state-posts">
                 
-                  <a href="/archives/%20%7C%7C%20archive">
+                  <a href="/archives/">
                 
-                    <span class="site-state-item-count">32</span>
+                    <span class="site-state-item-count">33</span>
                     <span class="site-state-item-name">日志</span>
                   </a>
                 </div>
@@ -723,7 +754,7 @@
                 
                 
                 <div class="site-state-item site-state-categories">
-                  <a href="/categories/index.html">
+                  <a href="/categories/">
                     
                     
                       
@@ -740,7 +771,31 @@
                     
                       
                     
-                    <span class="site-state-item-count">7</span>
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
                     <span class="site-state-item-name">分类</span>
                   </a>
                 </div>
@@ -750,7 +805,7 @@
                 
                 
                 <div class="site-state-item site-state-tags">
-                  <a href="/tags/index.html">
+                  <a href="/tags/">
                     
                     
                       
@@ -887,7 +942,9 @@
                     
                       
                     
-                    <span class="site-state-item-count">67</span>
+                      
+                    
+                    <span class="site-state-item-count">68</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>
@@ -1101,7 +1158,7 @@
   
     <script type="text/javascript">
       var disqus_config = function () {
-        this.page.url = 'http://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/';
+        this.page.url = 'https://blog.noahsun.top/2018/05/27/Kurento-Media-Server%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/';
         this.page.identifier = '2018/05/27/Kurento-Media-Server源码编译/';
         this.page.title = 'Kurento Media Server源码编译';
         };

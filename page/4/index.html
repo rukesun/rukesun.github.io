@@ -110,14 +110,15 @@
 
 
 
-  <meta name="description" content="Noah Sun&#39;s Blog.">
+  <meta name="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Noah Sun&#39;s Home">
-<meta property="og:url" content="http://blog.noahsun.top/page/4/index.html">
+<meta property="og:url" content="https://blog.noahsun.top/page/4/">
 <meta property="og:site_name" content="Noah Sun&#39;s Home">
-<meta property="og:description" content="Noah Sun&#39;s Blog.">
+<meta property="og:description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="Noah Sun, 技术博客, 大模型, LLM, vLLM, PagedAttention, RAG, AI Agent, 向量数据库, MCP, 多媒体, FFmpeg, RTMP">
 <meta name="twitter:card" content="summary">
 
 
@@ -125,7 +126,7 @@
 
 
 
-  <link rel="canonical" href="http://blog.noahsun.top/page/4/"/>
+  <link rel="canonical" href="https://blog.noahsun.top/page/4/"/>
 
 
 
@@ -134,6 +135,21 @@
     sidebar: "",
   };
 </script>
+
+  
+
+  
+  
+    <meta name="keywords" content="Noah Sun, 技术博客, 大模型, LLM, vLLM, PagedAttention, RAG, AI Agent, 向量数据库, MCP, 多媒体, FFmpeg, RTMP" />
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"Noah Sun's Home","alternateName":"技术博客 · 大模型与 AI 基础设施","description":"Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。","url":"https://blog.noahsun.top/","inLanguage":"zh-CN","author":{"@type":"Person","name":"Noah Sun"}}
+  </script>
+
 
   <title>Noah Sun's Home</title>
   
@@ -219,6 +235,10 @@
         <span class="logo-line-after"><i></i></span>
       </a>
     </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
     
   </div>
 
@@ -357,11 +377,215 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2017/07/23/The-background-of-this-blog/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2017/08/05/Protocol-Buffers-%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
+      <meta itemprop="image" content="/images/avatar.jpg">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Noah Sun's Home">
+    </span>
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">
+                
+                <a class="post-title-link" href="/2017/08/05/Protocol-Buffers-%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" itemprop="url">
+                  Protocol Buffers 使用教程
+                </a>
+              
+            
+          </h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+
+            
+            
+            
+
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+
+              
+                
+              
+
+              <time title="创建时间：2017-08-05 21:21:03" itemprop="dateCreated datePublished" datetime="2017-08-05T21:21:03+08:00">2017-08-05</time>
+            
+
+            
+              
+
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
+              
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">分类于</span>
+              
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/" itemprop="url" rel="index"><span itemprop="name">工程实践</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/%E5%BA%8F%E5%88%97%E5%8C%96%E4%B8%8E%E5%8D%8F%E8%AE%AE/" itemprop="url" rel="index"><span itemprop="name">序列化与协议</span></a></span>
+
+                
+                
+              
+            </span>
+          
+
+          
+            
+              <span class="post-comments-count">
+                <span class="post-meta-divider">|</span>
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-comment-o"></i>
+                </span>
+                <a href="/2017/08/05/Protocol-Buffers-%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2017/08/05/Protocol-Buffers-%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" itemprop="commentCount">0</span>
+                </a>
+              </span>
+            
+          
+
+          
+          
+             <span id="/2017/08/05/Protocol-Buffers-%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/" class="leancloud_visitors" data-flag-title="Protocol Buffers 使用教程">
+               <span class="post-meta-divider">|</span>
+               <span class="post-meta-item-icon">
+                 <i class="fa fa-eye"></i>
+               </span>
+               
+                 <span class="post-meta-item-text">阅读次数：</span>
+               
+                 <span class="leancloud-visitors-count"></span>
+             </span>
+          
+
+          
+
+          
+
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+      
+
+      
+        
+          Protocol Buffers 使用教程：从 .proto 文件定义消息结构，到用 protoc 生成目标语言代码，并说明它相比 XML 更小更快的原因与版本兼容演进方式。
+          <!--noindex-->
+          
+            <div class="post-button text-center">
+              <a class="btn" href="/2017/08/05/Protocol-Buffers-%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/">
+                阅读全文 &raquo;
+              </a>
+            </div>
+          
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+
+    
+    
+    
+
+    
+
+    
+
+    
+
+    <footer class="post-footer">
+      
+
+      
+
+      
+
+      
+      
+        <div class="post-eof"></div>
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+    
+      
+
+  
+
+  
+  
+  
+
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2017/07/23/The-background-of-this-blog/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="Noah Sun">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -420,7 +644,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 10:50:45" itemprop="dateModified" datetime="2026-02-23T10:50:45+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -437,7 +661,7 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Essay/" itemprop="url" rel="index"><span itemprop="name">Essay</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E9%9A%8F%E7%AC%94/" itemprop="url" rel="index"><span itemprop="name">随笔</span></a></span>
 
                 
                 
@@ -453,7 +677,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2017/07/23/The-background-of-this-blog/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2017/07/23/The-background-of-this-blog/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2017/07/23/The-background-of-this-blog/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -493,19 +717,11 @@
 
       
         
-          
-          欢迎浏览本博客。作为第一篇非技术类的文章，可能没什么干货分享，但总感觉应该写点什么。好吧，就谈谈开博背景！
-自由。本人喜欢自由的写作，在其他博客平台，总有各种各样的限制，比如审核。自己的博客，样式随便改。
-简洁。喜欢MarkDown的简洁，也喜欢简洁的博客主题。
-分享。无他，写博客就为了分享。当然，这也是大家相互学习的一种有效途径。
-精彩。人生在世，不过短短几十年，我们不是什么伟人，但这可以记录我们的精彩。
-战斗吧，兄弟！
-
-          
+          开博背景与博客定位：为什么选择自建独立博客而不是第三方写作平台，以及关于自由、简洁、分享与记录生活的几点想法。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2017/07/23/The-background-of-this-blog/#more" rel="contents">
+              <a class="btn" href="/2017/07/23/The-background-of-this-blog/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -562,11 +778,11 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2017/06/18/hello-world/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2017/06/18/hello-world/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -625,7 +841,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 10:50:45" itemprop="dateModified" datetime="2026-02-23T10:50:45+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -642,7 +858,7 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E9%9A%8F%E7%AC%94/" itemprop="url" rel="index"><span itemprop="name">随笔</span></a></span>
 
                 
                 
@@ -658,7 +874,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2017/06/18/hello-world/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2017/06/18/hello-world/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2017/06/18/hello-world/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -698,17 +914,11 @@
 
       
         
-          
-          Welcome to Hexo! This is your very first post. Check documentation for more info. If you get any problems when using Hexo, you can find the answer in troubleshooting or you can ask me on GitHub.
-Quick StartCreate a new post1$ hexo new &quot;My New Post&quot;
-
-More info: Writing
-Run server1$ hexo ser
-          ...
+          Hexo 默认生成的示例文章，演示新建文章、本地预览、生成静态文件与部署到远程站点等基本命令，可作为 Hexo 使用方式的备忘。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2017/06/18/hello-world/#more" rel="contents">
+              <a class="btn" href="/2017/06/18/hello-world/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -791,7 +1001,7 @@ Run server1$ hexo ser
                 alt="Noah Sun" />
             
               <p class="site-author-name" itemprop="name">Noah Sun</p>
-              <p class="site-description motion-element" itemprop="description">Noah Sun's Blog.</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
           </div>
 
           
@@ -799,9 +1009,9 @@ Run server1$ hexo ser
               
                 <div class="site-state-item site-state-posts">
                 
-                  <a href="/archives/%20%7C%7C%20archive">
+                  <a href="/archives/">
                 
-                    <span class="site-state-item-count">32</span>
+                    <span class="site-state-item-count">33</span>
                     <span class="site-state-item-name">日志</span>
                   </a>
                 </div>
@@ -811,7 +1021,7 @@ Run server1$ hexo ser
                 
                 
                 <div class="site-state-item site-state-categories">
-                  <a href="/categories/index.html">
+                  <a href="/categories/">
                     
                     
                       
@@ -828,7 +1038,31 @@ Run server1$ hexo ser
                     
                       
                     
-                    <span class="site-state-item-count">7</span>
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
                     <span class="site-state-item-name">分类</span>
                   </a>
                 </div>
@@ -838,7 +1072,7 @@ Run server1$ hexo ser
                 
                 
                 <div class="site-state-item site-state-tags">
-                  <a href="/tags/index.html">
+                  <a href="/tags/">
                     
                     
                       
@@ -975,7 +1209,9 @@ Run server1$ hexo ser
                     
                       
                     
-                    <span class="site-state-item-count">67</span>
+                      
+                    
+                    <span class="site-state-item-count">68</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>

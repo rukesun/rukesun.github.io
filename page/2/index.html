@@ -110,14 +110,15 @@
 
 
 
-  <meta name="description" content="Noah Sun&#39;s Blog.">
+  <meta name="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Noah Sun&#39;s Home">
-<meta property="og:url" content="http://blog.noahsun.top/page/2/index.html">
+<meta property="og:url" content="https://blog.noahsun.top/page/2/">
 <meta property="og:site_name" content="Noah Sun&#39;s Home">
-<meta property="og:description" content="Noah Sun&#39;s Blog.">
+<meta property="og:description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="Noah Sun, 技术博客, 大模型, LLM, vLLM, PagedAttention, RAG, AI Agent, 向量数据库, MCP, 多媒体, FFmpeg, RTMP">
 <meta name="twitter:card" content="summary">
 
 
@@ -125,7 +126,7 @@
 
 
 
-  <link rel="canonical" href="http://blog.noahsun.top/page/2/"/>
+  <link rel="canonical" href="https://blog.noahsun.top/page/2/"/>
 
 
 
@@ -134,6 +135,21 @@
     sidebar: "",
   };
 </script>
+
+  
+
+  
+  
+    <meta name="keywords" content="Noah Sun, 技术博客, 大模型, LLM, vLLM, PagedAttention, RAG, AI Agent, 向量数据库, MCP, 多媒体, FFmpeg, RTMP" />
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"Noah Sun's Home","alternateName":"技术博客 · 大模型与 AI 基础设施","description":"Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。","url":"https://blog.noahsun.top/","inLanguage":"zh-CN","author":{"@type":"Person","name":"Noah Sun"}}
+  </script>
+
 
   <title>Noah Sun's Home</title>
   
@@ -219,6 +235,10 @@
         <span class="logo-line-after"><i></i></span>
       </a>
     </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
     
   </div>
 
@@ -357,11 +377,215 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/02/26/transformer-architecture-deep-dive/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
+      <meta itemprop="image" content="/images/avatar.jpg">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Noah Sun's Home">
+    </span>
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">
+                
+                <a class="post-title-link" href="/2026/02/26/transformer-architecture-deep-dive/" itemprop="url">
+                  Transformer架构深度解析：大模型的基石
+                </a>
+              
+            
+          </h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+
+            
+            
+            
+
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+
+              
+                
+              
+
+              <time title="创建时间：2026-02-26 17:45:00" itemprop="dateCreated datePublished" datetime="2026-02-26T17:45:00+08:00">2026-02-26</time>
+            
+
+            
+              
+
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
+              
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">分类于</span>
+              
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%9F%BA%E7%A1%80/" itemprop="url" rel="index"><span itemprop="name">深度学习基础</span></a></span>
+
+                
+                
+              
+            </span>
+          
+
+          
+            
+              <span class="post-comments-count">
+                <span class="post-meta-divider">|</span>
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-comment-o"></i>
+                </span>
+                <a href="/2026/02/26/transformer-architecture-deep-dive/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/02/26/transformer-architecture-deep-dive/" itemprop="commentCount">0</span>
+                </a>
+              </span>
+            
+          
+
+          
+          
+             <span id="/2026/02/26/transformer-architecture-deep-dive/" class="leancloud_visitors" data-flag-title="Transformer架构深度解析：大模型的基石">
+               <span class="post-meta-divider">|</span>
+               <span class="post-meta-item-icon">
+                 <i class="fa fa-eye"></i>
+               </span>
+               
+                 <span class="post-meta-item-text">阅读次数：</span>
+               
+                 <span class="leancloud-visitors-count"></span>
+             </span>
+          
+
+          
+
+          
+
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+      
+
+      
+        
+          从 RNN/LSTM 的局限讲起，逐层拆解 Transformer 的 Self-Attention、Multi-Head Attention、位置编码与残差结构，配合数学推导与代码，讲清 GPT、BERT、LLaMA 的共同基石。
+          <!--noindex-->
+          
+            <div class="post-button text-center">
+              <a class="btn" href="/2026/02/26/transformer-architecture-deep-dive/">
+                阅读全文 &raquo;
+              </a>
+            </div>
+          
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+
+    
+    
+    
+
+    
+
+    
+
+    
+
+    <footer class="post-footer">
+      
+
+      
+
+      
+
+      
+      
+        <div class="post-eof"></div>
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+    
+      
+
+  
+
+  
+  
+  
+
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="Noah Sun">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -403,12 +627,24 @@
                 
               
 
-              <time title="创建时间：2026-02-24 12:45:00 / 修改时间：12:43:45" itemprop="dateCreated datePublished" datetime="2026-02-24T12:45:00+08:00">2026-02-24</time>
+              <time title="创建时间：2026-02-24 12:45:00" itemprop="dateCreated datePublished" datetime="2026-02-24T12:45:00+08:00">2026-02-24</time>
             
 
             
               
 
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -425,7 +661,14 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/" itemprop="url" rel="index"><span itemprop="name">AI Agent</span></a></span>
 
                 
                 
@@ -441,7 +684,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/02/24/openclaw-skill-vs-mcp/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -481,16 +724,11 @@
 
       
         
-          
-          前言在前几篇文章中，我们分别介绍了OpenClaw的整体架构、多Agent功能，以及Anthropic的MCP协议。今天我们来深入探讨OpenClaw的Skill系统，并将其与MCP进行详细对比。
-这两个系统都试图解决同一个问题：如何扩展AI Agent的能力。但它们的设计理念和实现方式有着根本性的差异。
-什么是Skill？在OpenClaw中，Skill（技能） 是一种轻量级的扩展机制，用于教会Agent如何使用工具完成任务。每个Skill本质上是一个包含SKILL.md文件的目录：
-1234567skills/├── summarize/│   └── SKILL.md├── browse
-          ...
+          OpenClaw 的 Skill 系统与 Anthropic 的 MCP 对比：从核心结构、Gating 门控、环境注入与热重载机制出发，讲清两者在扩展 AI Agent 能力上的设计差异与选型建议。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/02/24/openclaw-skill-vs-mcp/#more" rel="contents">
+              <a class="btn" href="/2026/02/24/openclaw-skill-vs-mcp/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -547,11 +785,11 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/02/23/openclaw-multi-agent-tutorial/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/02/23/openclaw-multi-agent-tutorial/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -593,12 +831,24 @@
                 
               
 
-              <time title="创建时间：2026-02-23 16:40:00 / 修改时间：16:40:31" itemprop="dateCreated datePublished" datetime="2026-02-23T16:40:00+08:00">2026-02-23</time>
+              <time title="创建时间：2026-02-23 16:40:00" itemprop="dateCreated datePublished" datetime="2026-02-23T16:40:00+08:00">2026-02-23</time>
             
 
             
               
 
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -615,7 +865,14 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/" itemprop="url" rel="index"><span itemprop="name">AI Agent</span></a></span>
 
                 
                 
@@ -631,7 +888,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/02/23/openclaw-multi-agent-tutorial/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/02/23/openclaw-multi-agent-tutorial/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/02/23/openclaw-multi-agent-tutorial/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -671,38 +928,11 @@
 
       
         
-          
-          前言在上一篇文章中，我们介绍了OpenClaw的整体架构。今天我们深入探讨一个强大的功能：多Agent路由。
-想象一下，你能否拥有：
-
-一个”工作助手”，专注代码和技术问题
-一个”生活助手”，处理日常事务
-一个”家庭助手”，在家庭群聊中服务
-
-OpenClaw的多Agent功能让这一切成为可能——一个Gateway，多个独立”大脑”。
-什么是”一个Agent”？在OpenClaw中，一个Agent是一个完全独立的AI人格，拥有自己的：
-
-
-
-组件
-说明
-
-
-
-Workspace
-工作目录，包含AGENTS.md、SOUL.md等配置
-
-
-AgentDir
-状态目录，存储认证配置和模型设置
-
-
-
-          ...
+          OpenClaw 多 Agent 实战教程：以「一个 Gateway、多个独立大脑」的思路，拆解 Agent 的工作区、人格与路由机制，一步步搭建面向工作、生活与家庭群聊的多 Agent 系统。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/02/23/openclaw-multi-agent-tutorial/#more" rel="contents">
+              <a class="btn" href="/2026/02/23/openclaw-multi-agent-tutorial/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -759,11 +989,11 @@ AgentDir
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/02/23/mcp-model-context-protocol-deep-dive/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/02/23/mcp-model-context-protocol-deep-dive/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -805,12 +1035,24 @@ AgentDir
                 
               
 
-              <time title="创建时间：2026-02-23 14:10:00 / 修改时间：14:09:22" itemprop="dateCreated datePublished" datetime="2026-02-23T14:10:00+08:00">2026-02-23</time>
+              <time title="创建时间：2026-02-23 14:10:00" itemprop="dateCreated datePublished" datetime="2026-02-23T14:10:00+08:00">2026-02-23</time>
             
 
             
               
 
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -827,7 +1069,14 @@ AgentDir
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/" itemprop="url" rel="index"><span itemprop="name">AI Agent</span></a></span>
 
                 
                 
@@ -843,7 +1092,7 @@ AgentDir
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/02/23/mcp-model-context-protocol-deep-dive/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/02/23/mcp-model-context-protocol-deep-dive/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/02/23/mcp-model-context-protocol-deep-dive/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -883,21 +1132,11 @@ AgentDir
 
       
         
-          
-          前言2024年底，Anthropic开源了 Model Context Protocol (MCP) —— 一个连接AI应用与外部系统的开放标准。MCP就像AI应用的”USB-C接口”，提供了标准化的方式让AI模型访问数据源、调用工具、执行工作流。
-本文将深入剖析MCP的技术架构和核心实现原理。
-什么是MCP？MCP是一个开放协议，它定义了AI应用与外部系统之间的通信标准。通过MCP：
-
-AI应用（如Claude、ChatGPT）可以连接数据源（文件、数据库）
-调用工具（搜索引擎、计算器）
-执行工作流（特定提示模板）
-
-123456789101112┌─────────────────────
-          ...
+          深入 MCP（Model Context Protocol）的架构：Host、Client、Server 三种参与者与协议/传输两层结构，详解 Stdio 与 Streamable HTTP 两种传输方式的实现原理。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/02/23/mcp-model-context-protocol-deep-dive/#more" rel="contents">
+              <a class="btn" href="/2026/02/23/mcp-model-context-protocol-deep-dive/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -954,11 +1193,11 @@ AI应用（如Claude、ChatGPT）可以连接数据源（文件、数据库）
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/02/23/openclaw-architecture-deep-dive/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/02/23/openclaw-architecture-deep-dive/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1000,12 +1239,24 @@ AI应用（如Claude、ChatGPT）可以连接数据源（文件、数据库）
                 
               
 
-              <time title="创建时间：2026-02-23 12:30:00 / 修改时间：13:03:20" itemprop="dateCreated datePublished" datetime="2026-02-23T12:30:00+08:00">2026-02-23</time>
+              <time title="创建时间：2026-02-23 12:30:00" itemprop="dateCreated datePublished" datetime="2026-02-23T12:30:00+08:00">2026-02-23</time>
             
 
             
               
 
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -1022,7 +1273,14 @@ AI应用（如Claude、ChatGPT）可以连接数据源（文件、数据库）
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/" itemprop="url" rel="index"><span itemprop="name">AI Agent</span></a></span>
 
                 
                 
@@ -1038,7 +1296,7 @@ AI应用（如Claude、ChatGPT）可以连接数据源（文件、数据库）
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/02/23/openclaw-architecture-deep-dive/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/02/23/openclaw-architecture-deep-dive/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/02/23/openclaw-architecture-deep-dive/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1078,19 +1336,11 @@ AI应用（如Claude、ChatGPT）可以连接数据源（文件、数据库）
 
       
         
-          
-          前言在AI Agent蓬勃发展的今天，如何让智能助手无缝接入我们的日常沟通渠道成为一个关键问题。OpenClaw 是一个开源的、自托管的AI Agent网关，它能将WhatsApp、Telegram、Discord、iMessage等多个聊天平台连接到你的AI助手，实现真正的跨平台智能对话。
-本文将深入剖析OpenClaw的技术架构和核心原理。
-核心设计理念OpenClaw的设计遵循几个核心原则：
-
-自托管（Self-hosted）：运行在你自己的硬件上，数据完全自主可控
-多通道（Multi-channel）：一个Gateway进程同时服务多个聊天平台
-Agent原生（Agent-native
-          ...
+          OpenClaw 技术架构解析：作为自托管的 AI Agent 网关，如何把 WhatsApp、Telegram、Discord、iMessage 等聊天平台统一接入 AI 助手，以及 Gateway 协议与多通道设计。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/02/23/openclaw-architecture-deep-dive/#more" rel="contents">
+              <a class="btn" href="/2026/02/23/openclaw-architecture-deep-dive/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -1147,11 +1397,11 @@ Agent原生（Agent-native
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2022/04/10/golang-debug-and-profile/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2022/04/10/golang-debug-and-profile/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1210,7 +1460,7 @@ Agent原生（Agent-native
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 21:12:52" itemprop="dateModified" datetime="2026-02-23T21:12:52+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -1227,7 +1477,14 @@ Agent原生（Agent-native
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/" itemprop="url" rel="index"><span itemprop="name">编程语言</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/Go/" itemprop="url" rel="index"><span itemprop="name">Go</span></a></span>
 
                 
                 
@@ -1243,7 +1500,7 @@ Agent原生（Agent-native
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2022/04/10/golang-debug-and-profile/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2022/04/10/golang-debug-and-profile/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2022/04/10/golang-debug-and-profile/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1283,15 +1540,11 @@ Agent原生（Agent-native
 
       
         
-          
-          断点调试Visual Studio Code创建配置VSCode IDE要运行或者调试golang程序之前，需要创建运行配置 launch.json ，方法如下：
-打开菜单“运行”-&gt;“添加配置”，在创建的配置添加如下内容：
-1234567891011121314151617&#123;    // 使用 IntelliSense 了解相关属性。     // 悬停以查看现有属性的描述。    // 欲了解更多信息，请访问: https://go.microsoft.com/fwlink/?linkid=830387    &quot;version&quot;: &quot;0.2.0
-          ...
+          Go 程序调试与性能分析方法：在 VS Code 与 GoLand 中配置断点调试，以及用 pprof 采集 CPU、内存、goroutine 数据并通过 top、火焰图、调用关系图定位瓶颈。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2022/04/10/golang-debug-and-profile/#more" rel="contents">
+              <a class="btn" href="/2022/04/10/golang-debug-and-profile/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -1348,11 +1601,11 @@ Agent原生（Agent-native
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2020/03/22/git-commit-guidelines/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2020/03/22/git-commit-guidelines/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1411,7 +1664,7 @@ Agent原生（Agent-native
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 21:12:52" itemprop="dateModified" datetime="2026-02-23T21:12:52+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -1428,7 +1681,14 @@ Agent原生（Agent-native
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/" itemprop="url" rel="index"><span itemprop="name">工程实践</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/Git-%E5%B7%A5%E4%BD%9C%E6%B5%81/" itemprop="url" rel="index"><span itemprop="name">Git 工作流</span></a></span>
 
                 
                 
@@ -1444,7 +1704,7 @@ Agent原生（Agent-native
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2020/03/22/git-commit-guidelines/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2020/03/22/git-commit-guidelines/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2020/03/22/git-commit-guidelines/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1484,22 +1744,11 @@ Agent原生（Agent-native
 
       
         
-          
-          前言编写良好的Commit messages可以达到以下几个重要的目的
-
-加快review的流程
-帮助我们编写良好的版本发布日志
-让之后的维护者了解代码里出现特定变化和feature被添加的原因
-
-目前，社区有多种 Commit message 的写法规范。来自Angular 规范是目前使用最广的写法，比较合理和系统化。如下图：
-Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit Guidelines
-具体格式为:
-12345&lt;type&gt;: &lt;subject&gt;&lt;BLANK LINE&gt;&lt;body&gt;&l
-          ...
+          Git commit message 规范参考：基于 Angular Git Commit Guidelines 拆解 type、scope、subject、body 与 footer 的写法，让提交记录便于 code review 与生成发布日志。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2020/03/22/git-commit-guidelines/#more" rel="contents">
+              <a class="btn" href="/2020/03/22/git-commit-guidelines/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -1556,11 +1805,11 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2020/03/22/one-git-flow/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2020/03/22/one-git-flow/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1619,7 +1868,7 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 10:50:45" itemprop="dateModified" datetime="2026-02-23T10:50:45+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -1636,7 +1885,14 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/" itemprop="url" rel="index"><span itemprop="name">工程实践</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/Git-%E5%B7%A5%E4%BD%9C%E6%B5%81/" itemprop="url" rel="index"><span itemprop="name">Git 工作流</span></a></span>
 
                 
                 
@@ -1652,7 +1908,7 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2020/03/22/one-git-flow/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2020/03/22/one-git-flow/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2020/03/22/one-git-flow/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1692,15 +1948,11 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
 
       
         
-          
-          分支管理git 的分支管理功能非常强大，为了提高效率、避免分支混乱，我们参考git flow的开发流程规范或者可以直接使用git flow工具。
-分支构成主要分支master分支：永远处在即将发布（production-ready）状态；develop分支：为开发分支，始终保持最新完成以及bug修复后的代码。
-辅助分支feature分支：开发新功能的分支，基于develop，开发完成后merge回develop；release分支：准备要发布版本的分支（测试环境用的），用来修复SIT（System Integration Testing） bug；基于develop分支，完成后merge回de
-          ...
+          Git Flow 分支管理规范参考：master 与 develop 两条主要分支，配合 feature、release、hotfix 等辅助分支，梳理新功能开发、紧急修复、测试发布与生产上线的完整流程。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2020/03/22/one-git-flow/#more" rel="contents">
+              <a class="btn" href="/2020/03/22/one-git-flow/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -1757,11 +2009,11 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2020/03/01/tensorflow-install/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2020/03/01/tensorflow-install/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1820,7 +2072,7 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 10:50:45" itemprop="dateModified" datetime="2026-02-23T10:50:45+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -1837,7 +2089,14 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%9F%BA%E7%A1%80/" itemprop="url" rel="index"><span itemprop="name">深度学习基础</span></a></span>
 
                 
                 
@@ -1853,7 +2112,7 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2020/03/01/tensorflow-install/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2020/03/01/tensorflow-install/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2020/03/01/tensorflow-install/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1893,26 +2152,11 @@ Commit messages格式当前业界应用的比较广泛的是 Angular Git Commit 
 
       
         
-          
-          TensorFlow 安装环境要求TensorFlow在以下64位系统环境下经过测试和支持
-
-Python 3.5–3.7
-macOS 10.12.6 (Sierra) or later (no GPU support)
-Ubuntu 16.04 or later
-Raspbian 9.0 or later
-Windows 7 or later
-
-在mac OS上安装在mac OS上通常有两种安装方法virtualenv+pip和docker。
-通过virtualenv + pipPython 3 要求  
-
-Python 3.5–3.7pip &gt;&#x3D; 19.0
-
-Python 
-          ...
+          TensorFlow 安装教程：梳理各系统与 Python 版本支持情况，分别用 virtualenv + pip 和 Docker 两种方式完成 CPU/GPU 环境搭建，并给出虚拟环境隔离的建议。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2020/03/01/tensorflow-install/#more" rel="contents">
+              <a class="btn" href="/2020/03/01/tensorflow-install/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -1969,11 +2213,11 @@ Python
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2019/12/01/recommended-study-resources/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2019/12/01/recommended-study-resources/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -2032,7 +2276,7 @@ Python
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 10:50:45" itemprop="dateModified" datetime="2026-02-23T10:50:45+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -2049,7 +2293,14 @@ Python
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/" itemprop="url" rel="index"><span itemprop="name">编程语言</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/%E6%8A%80%E6%9C%AF%E8%B5%84%E6%BA%90/" itemprop="url" rel="index"><span itemprop="name">技术资源</span></a></span>
 
                 
                 
@@ -2065,7 +2316,7 @@ Python
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2019/12/01/recommended-study-resources/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2019/12/01/recommended-study-resources/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2019/12/01/recommended-study-resources/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -2105,227 +2356,11 @@ Python
 
       
         
-          
-          推荐的学习资源列表Golang语言the-way-to-go (recommend)golang.org (official)  
-数据库Mongodbmongodb-tutorial (recommend)docs.mongodb.com (official)  
-Redisredis-tutorial (recommend)redisdocredis.io  (official)  
-SQLsql-tutorialmysql-tutorialdev.mysql.com (official)  
-Nginxnginx.org (official)Nginx 配置详解Nginx 反向代理与负载
-          ...
+          推荐的学习资源合集：Golang 官方文档与教程，以及 MongoDB、Redis、SQL、Nginx 等数据库与中间件的高质量文档和入门材料。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2019/12/01/recommended-study-resources/#more" rel="contents">
-                阅读全文 &raquo;
-              </a>
-            </div>
-          
-          <!--/noindex-->
-        
-      
-    </div>
-
-    
-
-    
-    
-    
-
-    
-
-    
-
-    
-
-    <footer class="post-footer">
-      
-
-      
-
-      
-
-      
-      
-        <div class="post-eof"></div>
-      
-    </footer>
-  </div>
-  
-  
-  
-  </article>
-
-
-    
-      
-
-  
-
-  
-  
-  
-
-  
-
-  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
-  
-  
-  
-  <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2019/01/06/%E5%A6%82%E4%BD%95%E6%90%AD%E5%BB%BA%E4%B8%AA%E4%BA%BA%E7%A7%81%E6%9C%89%E4%BA%91%E7%9B%98/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
-      <meta itemprop="image" content="/images/avatar.jpg">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="Noah Sun's Home">
-    </span>
-
-    
-      <header class="post-header">
-
-        
-        
-          <h1 class="post-title" itemprop="name headline">
-                
-                <a class="post-title-link" href="/2019/01/06/%E5%A6%82%E4%BD%95%E6%90%AD%E5%BB%BA%E4%B8%AA%E4%BA%BA%E7%A7%81%E6%9C%89%E4%BA%91%E7%9B%98/" itemprop="url">
-                  如何搭建个人私有云盘
-                </a>
-              
-            
-          </h1>
-        
-
-        <div class="post-meta">
-          <span class="post-time">
-
-            
-            
-            
-
-            
-              <span class="post-meta-item-icon">
-                <i class="fa fa-calendar-o"></i>
-              </span>
-              
-                <span class="post-meta-item-text">发表于</span>
-              
-
-              
-                
-              
-
-              <time title="创建时间：2019-01-06 22:09:37" itemprop="dateCreated datePublished" datetime="2019-01-06T22:09:37+08:00">2019-01-06</time>
-            
-
-            
-              
-
-              
-                
-                <span class="post-meta-divider">|</span>
-                
-
-                <span class="post-meta-item-icon">
-                  <i class="fa fa-calendar-check-o"></i>
-                </span>
-                
-                  <span class="post-meta-item-text">更新于</span>
-                
-                <time title="修改时间：2026-02-23 21:14:08" itemprop="dateModified" datetime="2026-02-23T21:14:08+08:00">2026-02-23</time>
-              
-            
-          </span>
-
-          
-            <span class="post-category" >
-            
-              <span class="post-meta-divider">|</span>
-            
-              <span class="post-meta-item-icon">
-                <i class="fa fa-folder-o"></i>
-              </span>
-              
-                <span class="post-meta-item-text">分类于</span>
-              
-              
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Tools/" itemprop="url" rel="index"><span itemprop="name">Tools</span></a></span>
-
-                
-                
-              
-            </span>
-          
-
-          
-            
-              <span class="post-comments-count">
-                <span class="post-meta-divider">|</span>
-                <span class="post-meta-item-icon">
-                  <i class="fa fa-comment-o"></i>
-                </span>
-                <a href="/2019/01/06/%E5%A6%82%E4%BD%95%E6%90%AD%E5%BB%BA%E4%B8%AA%E4%BA%BA%E7%A7%81%E6%9C%89%E4%BA%91%E7%9B%98/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2019/01/06/%E5%A6%82%E4%BD%95%E6%90%AD%E5%BB%BA%E4%B8%AA%E4%BA%BA%E7%A7%81%E6%9C%89%E4%BA%91%E7%9B%98/" itemprop="commentCount">0</span>
-                </a>
-              </span>
-            
-          
-
-          
-          
-             <span id="/2019/01/06/%E5%A6%82%E4%BD%95%E6%90%AD%E5%BB%BA%E4%B8%AA%E4%BA%BA%E7%A7%81%E6%9C%89%E4%BA%91%E7%9B%98/" class="leancloud_visitors" data-flag-title="如何搭建个人私有云盘">
-               <span class="post-meta-divider">|</span>
-               <span class="post-meta-item-icon">
-                 <i class="fa fa-eye"></i>
-               </span>
-               
-                 <span class="post-meta-item-text">阅读次数：</span>
-               
-                 <span class="leancloud-visitors-count"></span>
-             </span>
-          
-
-          
-
-          
-
-          
-
-        </div>
-      </header>
-    
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-
-      
-      
-
-      
-        
-          
-          前言市场上有很多云盘的产品，比如百度云盘，不过本教程主要目的是要搭建个人私有云盘。查了网上很多资料，个人云盘也有很多，比如nextcloud，owncloud，seafile等。这里选择nextcloud，优势就不用说了，网上一搜一大把。
-Nextcloud搭建办法主要的搭建办法有两个：
-
-通过VPS一键安装
-手动安装
-
-通过VPS一键安装Vultr有一键安装Nextcloud的功能，非常方便。主要步骤如下：
-
-注册vps
-创建vps实例
-Server Location -&gt; 选择一个好的机房，比如洛杉矶，日本和新加坡等。
-Server Type -&gt; 选Application，选
-          ...
-          <!--noindex-->
-          
-            <div class="post-button text-center">
-              <a class="btn" href="/2019/01/06/%E5%A6%82%E4%BD%95%E6%90%AD%E5%BB%BA%E4%B8%AA%E4%BA%BA%E7%A7%81%E6%9C%89%E4%BA%91%E7%9B%98/#more" rel="contents">
+              <a class="btn" href="/2019/12/01/recommended-study-resources/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -2408,7 +2443,7 @@ Server Type -&gt; 选Application，选
                 alt="Noah Sun" />
             
               <p class="site-author-name" itemprop="name">Noah Sun</p>
-              <p class="site-description motion-element" itemprop="description">Noah Sun's Blog.</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
           </div>
 
           
@@ -2416,9 +2451,9 @@ Server Type -&gt; 选Application，选
               
                 <div class="site-state-item site-state-posts">
                 
-                  <a href="/archives/%20%7C%7C%20archive">
+                  <a href="/archives/">
                 
-                    <span class="site-state-item-count">32</span>
+                    <span class="site-state-item-count">33</span>
                     <span class="site-state-item-name">日志</span>
                   </a>
                 </div>
@@ -2428,7 +2463,7 @@ Server Type -&gt; 选Application，选
                 
                 
                 <div class="site-state-item site-state-categories">
-                  <a href="/categories/index.html">
+                  <a href="/categories/">
                     
                     
                       
@@ -2445,7 +2480,31 @@ Server Type -&gt; 选Application，选
                     
                       
                     
-                    <span class="site-state-item-count">7</span>
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
                     <span class="site-state-item-name">分类</span>
                   </a>
                 </div>
@@ -2455,7 +2514,7 @@ Server Type -&gt; 选Application，选
                 
                 
                 <div class="site-state-item site-state-tags">
-                  <a href="/tags/index.html">
+                  <a href="/tags/">
                     
                     
                       
@@ -2592,7 +2651,9 @@ Server Type -&gt; 选Application，选
                     
                       
                     
-                    <span class="site-state-item-count">67</span>
+                      
+                    
+                    <span class="site-state-item-count">68</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>

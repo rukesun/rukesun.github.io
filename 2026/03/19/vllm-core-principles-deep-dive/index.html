@@ -110,15 +110,15 @@
 
 
 
-  <meta name="description" content="前言2025-2026 年，大模型推理已成为 AI 应用的”最后一公里”。无论是聊天机器人、代码助手，还是智能客服，都需要在低延迟、高吞吐、低成本的约束下提供优质服务。 然而，传统推理框架面临着严峻挑战： 1234❌ 显存利用率低（30-50%）❌ 批处理效率差（动态序列长度导致碎片化）❌ 延迟波动大（长序列阻塞短序列）❌ 成本高企（需要大量 GPU 支撑生产负载）  vLLM 的出现，彻底改变了">
+  <meta name="description" content="系统梳理 vLLM 的核心原理：PagedAttention 页式显存管理、Continuous Batching 连续批处理与调度器设计，对比 HuggingFace Transformers 解释其吞吐提升的来源与适用场景。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="深度解析 vLLM：重新定义大模型推理的性能革命">
-<meta property="og:url" content="http://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/index.html">
+<meta property="og:url" content="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/">
 <meta property="og:site_name" content="Noah Sun&#39;s Home">
-<meta property="og:description" content="前言2025-2026 年，大模型推理已成为 AI 应用的”最后一公里”。无论是聊天机器人、代码助手，还是智能客服，都需要在低延迟、高吞吐、低成本的约束下提供优质服务。 然而，传统推理框架面临着严峻挑战： 1234❌ 显存利用率低（30-50%）❌ 批处理效率差（动态序列长度导致碎片化）❌ 延迟波动大（长序列阻塞短序列）❌ 成本高企（需要大量 GPU 支撑生产负载）  vLLM 的出现，彻底改变了">
+<meta property="og:description" content="系统梳理 vLLM 的核心原理：PagedAttention 页式显存管理、Continuous Batching 连续批处理与调度器设计，对比 HuggingFace Transformers 解释其吞吐提升的来源与适用场景。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-03-19T06:50:00.000Z">
-<meta property="article:modified_time" content="2026-03-23T10:37:27.631Z">
+<meta property="article:modified_time" content="2026-12-10T16:49:03.493Z">
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="AI 工程化">
 <meta property="article:tag" content="vLLM">
@@ -132,7 +132,7 @@
 
 
 
-  <link rel="canonical" href="http://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/"/>
+  <link rel="canonical" href="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/"/>
 
 
 
@@ -141,6 +141,24 @@
     sidebar: "",
   };
 </script>
+
+  
+
+  
+  
+    <meta name="keywords" content="vLLM,PagedAttention,Continuous Batching,大模型推理,推理框架,LLM 部署" />
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/"},"headline":"深度解析 vLLM：重新定义大模型推理的性能革命","description":"系统梳理 vLLM 的核心原理：PagedAttention 页式显存管理、Continuous Batching 连续批处理与调度器设计，对比 HuggingFace Transformers 解释其吞吐提升的来源与适用场景。","datePublished":"2026-03-19T06:50:00.000Z","dateModified":"2026-12-10T16:49:03.493Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/","inLanguage":"zh-CN","keywords":["vLLM","PagedAttention","Continuous Batching","大模型推理","推理框架","LLM 部署"],"articleSection":"人工智能, 大模型推理"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"深度解析 vLLM：重新定义大模型推理的性能革命","item":"https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/"}]}
+  </script>
+
 
   <title>深度解析 vLLM：重新定义大模型推理的性能革命 | Noah Sun's Home</title>
   
@@ -225,6 +243,10 @@
         <span class="logo-line-after"><i></i></span>
       </a>
     </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
     
   </div>
 
@@ -363,11 +385,11 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -422,7 +444,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-03-23 18:37:27" itemprop="dateModified" datetime="2026-03-23T18:37:27+08:00">2026-03-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -439,7 +461,14 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/" itemprop="url" rel="index"><span itemprop="name">大模型推理</span></a></span>
 
                 
                 
@@ -455,7 +484,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/03/19/vllm-core-principles-deep-dive/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -479,6 +508,8 @@
 
           
 
+          
+              <div class="post-description">系统梳理 vLLM 的核心原理：PagedAttention 页式显存管理、Continuous Batching 连续批处理与调度器设计，对比 HuggingFace Transformers 解释其吞吐提升的来源与适用场景。</div>
           
 
         </div>
@@ -874,7 +905,7 @@
     <strong>本文作者： </strong>Noah Sun</li>
   <li class="post-copyright-link">
     <strong>本文链接：</strong>
-    <a href="http://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/" title="深度解析 vLLM：重新定义大模型推理的性能革命">http://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/</a>
+    <a href="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/" title="深度解析 vLLM：重新定义大模型推理的性能革命">https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/</a>
   </li>
   <li class="post-copyright-license">
     <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
@@ -994,7 +1025,7 @@
                 alt="Noah Sun" />
             
               <p class="site-author-name" itemprop="name">Noah Sun</p>
-              <p class="site-description motion-element" itemprop="description">Noah Sun's Blog.</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
           </div>
 
           
@@ -1002,9 +1033,9 @@
               
                 <div class="site-state-item site-state-posts">
                 
-                  <a href="/archives/%20%7C%7C%20archive">
+                  <a href="/archives/">
                 
-                    <span class="site-state-item-count">32</span>
+                    <span class="site-state-item-count">33</span>
                     <span class="site-state-item-name">日志</span>
                   </a>
                 </div>
@@ -1014,7 +1045,7 @@
                 
                 
                 <div class="site-state-item site-state-categories">
-                  <a href="/categories/index.html">
+                  <a href="/categories/">
                     
                     
                       
@@ -1031,7 +1062,31 @@
                     
                       
                     
-                    <span class="site-state-item-count">7</span>
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
                     <span class="site-state-item-name">分类</span>
                   </a>
                 </div>
@@ -1041,7 +1096,7 @@
                 
                 
                 <div class="site-state-item site-state-tags">
-                  <a href="/tags/index.html">
+                  <a href="/tags/">
                     
                     
                       
@@ -1178,7 +1233,9 @@
                     
                       
                     
-                    <span class="site-state-item-count">67</span>
+                      
+                    
+                    <span class="site-state-item-count">68</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>
@@ -1392,7 +1449,7 @@
   
     <script type="text/javascript">
       var disqus_config = function () {
-        this.page.url = 'http://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/';
+        this.page.url = 'https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/';
         this.page.identifier = '2026/03/19/vllm-core-principles-deep-dive/';
         this.page.title = '深度解析 vLLM：重新定义大模型推理的性能革命';
         };

@@ -110,15 +110,15 @@
 
 
 
-  <meta name="description" content="FFmpeg使用场景使用FFmpeg给视频打水印 1ffmpeg -i test.mp4 -i watermark.png -acodec copy -preset veryfast -filter_complex &quot;overlay&#x3D;x&#x3D;20:y&#x3D;20&quot; -y wm_test.mp4 问题报错Too many packets buffered for output stream">
+  <meta name="description" content="FFmpeg 给视频打水印时报「Too many packets buffered for output stream」的原因与解决：部分视频数据异常导致封装队列溢出，增大 max_muxing_queue_size 即可。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="FFmpeg的那些坑-Too many packets buffered for output stream">
-<meta property="og:url" content="http://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/index.html">
+<meta property="og:url" content="https://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/">
 <meta property="og:site_name" content="Noah Sun&#39;s Home">
-<meta property="og:description" content="FFmpeg使用场景使用FFmpeg给视频打水印 1ffmpeg -i test.mp4 -i watermark.png -acodec copy -preset veryfast -filter_complex &quot;overlay&#x3D;x&#x3D;20:y&#x3D;20&quot; -y wm_test.mp4 问题报错Too many packets buffered for output stream">
+<meta property="og:description" content="FFmpeg 给视频打水印时报「Too many packets buffered for output stream」的原因与解决：部分视频数据异常导致封装队列溢出，增大 max_muxing_queue_size 即可。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2018-07-01T07:54:18.000Z">
-<meta property="article:modified_time" content="2026-02-23T02:50:45.563Z">
+<meta property="article:modified_time" content="2026-12-10T16:50:20.464Z">
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="FFmpeg">
 <meta property="article:tag" content="av">
@@ -129,7 +129,7 @@
 
 
 
-  <link rel="canonical" href="http://blog.noahsun.top/2018/07/01/FFmpeg的那些坑-Too-many-packets-buffered-for-output-stream/"/>
+  <link rel="canonical" href="https://blog.noahsun.top/2018/07/01/FFmpeg的那些坑-Too-many-packets-buffered-for-output-stream/"/>
 
 
 
@@ -138,6 +138,24 @@
     sidebar: "",
   };
 </script>
+
+  
+
+  
+  
+    <meta name="keywords" content="FFmpeg,Too many packets buffered,max_muxing_queue_size,打水印,封装队列,报错解决" />
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/"},"headline":"FFmpeg的那些坑-Too many packets buffered for output stream","description":"FFmpeg 给视频打水印时报「Too many packets buffered for output stream」的原因与解决：部分视频数据异常导致封装队列溢出，增大 max_muxing_queue_size 即可。","datePublished":"2018-07-01T07:54:18.000Z","dateModified":"2026-12-10T16:50:20.464Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/","inLanguage":"zh-CN","keywords":["FFmpeg","Too many packets buffered","max_muxing_queue_size","打水印","封装队列","报错解决"],"articleSection":"多媒体, 音视频处理"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"多媒体","item":"https://blog.noahsun.top/categories/多媒体/"},{"@type":"ListItem","position":3,"name":"FFmpeg的那些坑-Too many packets buffered for output stream","item":"https://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/"}]}
+  </script>
+
 
   <title>FFmpeg的那些坑-Too many packets buffered for output stream | Noah Sun's Home</title>
   
@@ -222,6 +240,10 @@
         <span class="logo-line-after"><i></i></span>
       </a>
     </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
     
   </div>
 
@@ -360,11 +382,11 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -419,7 +441,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 10:50:45" itemprop="dateModified" datetime="2026-02-23T10:50:45+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:50:20" itemprop="dateModified" datetime="2026-12-11T00:50:20+08:00">2026-12-11</time>
               
             
           </span>
@@ -436,7 +458,14 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%A4%9A%E5%AA%92%E4%BD%93/" itemprop="url" rel="index"><span itemprop="name">多媒体</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%A4%9A%E5%AA%92%E4%BD%93/%E9%9F%B3%E8%A7%86%E9%A2%91%E5%A4%84%E7%90%86/" itemprop="url" rel="index"><span itemprop="name">音视频处理</span></a></span>
 
                 
                 
@@ -452,7 +481,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -476,6 +505,8 @@
 
           
 
+          
+              <div class="post-description">FFmpeg 给视频打水印时报「Too many packets buffered for output stream」的原因与解决：部分视频数据异常导致封装队列溢出，增大 max_muxing_queue_size 即可。</div>
           
 
         </div>
@@ -551,7 +582,7 @@
     <strong>本文作者： </strong>Noah Sun</li>
   <li class="post-copyright-link">
     <strong>本文链接：</strong>
-    <a href="http://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/" title="FFmpeg的那些坑-Too many packets buffered for output stream">http://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/</a>
+    <a href="https://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/" title="FFmpeg的那些坑-Too many packets buffered for output stream">https://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/</a>
   </li>
   <li class="post-copyright-license">
     <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
@@ -665,7 +696,7 @@
                 alt="Noah Sun" />
             
               <p class="site-author-name" itemprop="name">Noah Sun</p>
-              <p class="site-description motion-element" itemprop="description">Noah Sun's Blog.</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
           </div>
 
           
@@ -673,9 +704,9 @@
               
                 <div class="site-state-item site-state-posts">
                 
-                  <a href="/archives/%20%7C%7C%20archive">
+                  <a href="/archives/">
                 
-                    <span class="site-state-item-count">32</span>
+                    <span class="site-state-item-count">33</span>
                     <span class="site-state-item-name">日志</span>
                   </a>
                 </div>
@@ -685,7 +716,7 @@
                 
                 
                 <div class="site-state-item site-state-categories">
-                  <a href="/categories/index.html">
+                  <a href="/categories/">
                     
                     
                       
@@ -702,7 +733,31 @@
                     
                       
                     
-                    <span class="site-state-item-count">7</span>
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
                     <span class="site-state-item-name">分类</span>
                   </a>
                 </div>
@@ -712,7 +767,7 @@
                 
                 
                 <div class="site-state-item site-state-tags">
-                  <a href="/tags/index.html">
+                  <a href="/tags/">
                     
                     
                       
@@ -849,7 +904,9 @@
                     
                       
                     
-                    <span class="site-state-item-count">67</span>
+                      
+                    
+                    <span class="site-state-item-count">68</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>
@@ -1063,7 +1120,7 @@
   
     <script type="text/javascript">
       var disqus_config = function () {
-        this.page.url = 'http://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/';
+        this.page.url = 'https://blog.noahsun.top/2018/07/01/FFmpeg%E7%9A%84%E9%82%A3%E4%BA%9B%E5%9D%91-Too-many-packets-buffered-for-output-stream/';
         this.page.identifier = '2018/07/01/FFmpeg的那些坑-Too-many-packets-buffered-for-output-stream/';
         this.page.title = 'FFmpeg的那些坑-Too many packets buffered for output stream';
         };

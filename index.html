@@ -110,14 +110,15 @@
 
 
 
-  <meta name="description" content="Noah Sun&#39;s Blog.">
+  <meta name="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Noah Sun&#39;s Home">
-<meta property="og:url" content="http://blog.noahsun.top/index.html">
+<meta property="og:url" content="https://blog.noahsun.top/">
 <meta property="og:site_name" content="Noah Sun&#39;s Home">
-<meta property="og:description" content="Noah Sun&#39;s Blog.">
+<meta property="og:description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="Noah Sun, 技术博客, 大模型, LLM, vLLM, PagedAttention, RAG, AI Agent, 向量数据库, MCP, 多媒体, FFmpeg, RTMP">
 <meta name="twitter:card" content="summary">
 
 
@@ -125,7 +126,7 @@
 
 
 
-  <link rel="canonical" href="http://blog.noahsun.top/"/>
+  <link rel="canonical" href="https://blog.noahsun.top/"/>
 
 
 
@@ -134,6 +135,21 @@
     sidebar: "",
   };
 </script>
+
+  
+
+  
+  
+    <meta name="keywords" content="Noah Sun, 技术博客, 大模型, LLM, vLLM, PagedAttention, RAG, AI Agent, 向量数据库, MCP, 多媒体, FFmpeg, RTMP" />
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"Noah Sun's Home","alternateName":"技术博客 · 大模型与 AI 基础设施","description":"Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。","url":"https://blog.noahsun.top/","inLanguage":"zh-CN","author":{"@type":"Person","name":"Noah Sun"}}
+  </script>
+
 
   <title>Noah Sun's Home</title>
   
@@ -219,6 +235,10 @@
         <span class="logo-line-after"><i></i></span>
       </a>
     </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
     
   </div>
 
@@ -357,11 +377,11 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/12/10/pagedattention-deep-dive/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/12/10/pagedattention-deep-dive/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -420,7 +440,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-12-11 00:25:39" itemprop="dateModified" datetime="2026-12-11T00:25:39+08:00">2026-12-11</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -437,7 +457,14 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/" itemprop="url" rel="index"><span itemprop="name">大模型推理</span></a></span>
 
                 
                 
@@ -453,7 +480,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/12/10/pagedattention-deep-dive/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/12/10/pagedattention-deep-dive/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/12/10/pagedattention-deep-dive/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -493,19 +520,11 @@
 
       
         
-          
-          前言我在《深度解析 vLLM》里用一节篇幅介绍过 PagedAttention 的基本思想：把 KV Cache 切分成固定大小的 Block，用页表把”逻辑连续”映射到”物理离散”，从而把显存浪费从 60%+ 压到 5% 以内。
-但那一节是概念介绍。真正读 vLLM 源码时会卡在几个具体问题上：
-
-block_size 到底是多大？为什么改它会影响吞吐？
-页表（block_table）在 GPU 上是什么形状，谁在维护？
-块内碎片明明存在，为什么说浪费 &lt; 5%？边界在哪？
-前缀缓存（Prefix Caching）和 PagedAttention 是什么关系？为什么 vLLM 默认开启
-          ...
+          从虚拟内存分页思想出发，拆解 PagedAttention 的 Block、Block Table 与 Slot Mapping 三个数据结构，讲清 vLLM 的 KV Cache 为什么能把显存浪费压到 5% 以内，以及 Prefix Caching 的命中边界。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/12/10/pagedattention-deep-dive/#more" rel="contents">
+              <a class="btn" href="/2026/12/10/pagedattention-deep-dive/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -562,11 +581,11 @@ block_size 到底是多大？为什么改它会影响吞吐？
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -608,12 +627,24 @@ block_size 到底是多大？为什么改它会影响吞吐？
                 
               
 
-              <time title="创建时间：2026-03-29 19:30:00 / 修改时间：20:41:44" itemprop="dateCreated datePublished" datetime="2026-03-29T19:30:00+08:00">2026-03-29</time>
+              <time title="创建时间：2026-03-29 19:30:00" itemprop="dateCreated datePublished" datetime="2026-03-29T19:30:00+08:00">2026-03-29</time>
             
 
             
               
 
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -630,7 +661,14 @@ block_size 到底是多大？为什么改它会影响吞吐？
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E6%8A%80%E6%9C%AF%E6%96%87%E7%AB%A0/" itemprop="url" rel="index"><span itemprop="name">技术文章</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/" itemprop="url" rel="index"><span itemprop="name">大模型推理</span></a></span>
 
                 
                 
@@ -646,7 +684,7 @@ block_size 到底是多大？为什么改它会影响吞吐？
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -686,21 +724,11 @@ block_size 到底是多大？为什么改它会影响吞吐？
 
       
         
-          
-          
-摘要：随着大模型规模不断增长，量化技术成为模型部署的关键。本文深入讲解量化的基本原理、主流方法、实际收益，并提供完整的实战代码示例。
-
-
-引言你有没有想过，为什么一个 70B 参数的模型需要 140GB 显存，但在某些设备上却能以几分之一的显存运行？答案就是量化（Quantization）。
-量化是深度学习模型压缩和加速的核心技术之一。简单来说，它通过将模型权重和激活值从高精度（如 FP32）转换为低精度（如 INT8、INT4），在几乎不损失精度的情况下，大幅减少模型大小和计算资源需求。
-本文将从原理到实践，带你全面理解大模型量化技术。
-
-一、量化的基本概念和原理1.1 什么是量化？深度学
-          ...
+          讲清量化为什么能让 70B 模型在几分之一的显存上运行：从量化的数学原理、PTQ 与 QAT 的差别，到 INT8/INT4、GPTQ、AWQ 等主流方案的选择与实战代码。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/#more" rel="contents">
+              <a class="btn" href="/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -757,11 +785,11 @@ block_size 到底是多大？为什么改它会影响吞吐？
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/23/LangGraph%20%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B%EF%BC%9A%E6%9E%84%E5%BB%BA%20AI%20Agent%20%E5%B7%A5%E4%BD%9C%E6%B5%81/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/24/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -776,7 +804,195 @@ block_size 到底是多大？为什么改它会影响吞吐？
         
           <h1 class="post-title" itemprop="name headline">
                 
-                <a class="post-title-link" href="/2026/03/23/LangGraph%20%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B%EF%BC%9A%E6%9E%84%E5%BB%BA%20AI%20Agent%20%E5%B7%A5%E4%BD%9C%E6%B5%81/" itemprop="url">
+                <a class="post-title-link" href="/2026/03/24/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/" itemprop="url">
+                  深入理解 RAG 检索技术：原理、挑战与实践
+                </a>
+              
+            
+          </h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+
+            
+            
+            
+
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+
+              
+                
+              
+
+              <time title="创建时间：2026-03-24 20:00:00" itemprop="dateCreated datePublished" datetime="2026-03-24T20:00:00+08:00">2026-03-24</time>
+            
+
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">分类于</span>
+              
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/" itemprop="url" rel="index"><span itemprop="name">RAG 与检索</span></a></span>
+
+                
+                
+              
+            </span>
+          
+
+          
+            
+              <span class="post-comments-count">
+                <span class="post-meta-divider">|</span>
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-comment-o"></i>
+                </span>
+                <a href="/2026/03/24/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/24/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/" itemprop="commentCount">0</span>
+                </a>
+              </span>
+            
+          
+
+          
+          
+             <span id="/2026/03/24/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/" class="leancloud_visitors" data-flag-title="深入理解 RAG 检索技术：原理、挑战与实践">
+               <span class="post-meta-divider">|</span>
+               <span class="post-meta-item-icon">
+                 <i class="fa fa-eye"></i>
+               </span>
+               
+                 <span class="post-meta-item-text">阅读次数：</span>
+               
+                 <span class="leancloud-visitors-count"></span>
+             </span>
+          
+
+          
+
+          
+
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+      
+
+      
+        
+          聚焦 RAG 的检索侧：对比各类检索方案与分块（Chunking）策略，剖析检索质量、评估指标等关键挑战，并延伸混合检索、迭代检索、Graph RAG 与多模态 RAG 等进阶方向。
+          <!--noindex-->
+          
+            <div class="post-button text-center">
+              <a class="btn" href="/2026/03/24/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/">
+                阅读全文 &raquo;
+              </a>
+            </div>
+          
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+
+    
+    
+    
+
+    
+
+    
+
+    
+
+    <footer class="post-footer">
+      
+
+      
+
+      
+
+      
+      
+        <div class="post-eof"></div>
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+    
+      
+
+  
+
+  
+  
+  
+
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="Noah Sun">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
+      <meta itemprop="image" content="/images/avatar.jpg">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Noah Sun's Home">
+    </span>
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">
+                
+                <a class="post-title-link" href="/2026/03/23/langgraph-tutorial-ai-agent-workflow/" itemprop="url">
                   LangGraph 入门教程：构建 AI Agent 工作流
                 </a>
               
@@ -821,14 +1037,14 @@ block_size 到底是多大？为什么改它会影响吞吐？
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E6%8A%80%E6%9C%AF%E6%96%87%E7%AB%A0/" itemprop="url" rel="index"><span itemprop="name">技术文章</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
 
                 
                 
                   ，
                 
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E6%8A%80%E6%9C%AF%E6%96%87%E7%AB%A0/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/" itemprop="url" rel="index"><span itemprop="name">AI Agent</span></a></span>
 
                 
                 
@@ -843,8 +1059,8 @@ block_size 到底是多大？为什么改它会影响吞吐？
                 <span class="post-meta-item-icon">
                   <i class="fa fa-comment-o"></i>
                 </span>
-                <a href="/2026/03/23/LangGraph%20%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B%EF%BC%9A%E6%9E%84%E5%BB%BA%20AI%20Agent%20%E5%B7%A5%E4%BD%9C%E6%B5%81/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/23/LangGraph%20%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B%EF%BC%9A%E6%9E%84%E5%BB%BA%20AI%20Agent%20%E5%B7%A5%E4%BD%9C%E6%B5%81/" itemprop="commentCount">0</span>
+                <a href="/2026/03/23/langgraph-tutorial-ai-agent-workflow/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -852,7 +1068,7 @@ block_size 到底是多大？为什么改它会影响吞吐？
 
           
           
-             <span id="/2026/03/23/LangGraph%20%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B%EF%BC%9A%E6%9E%84%E5%BB%BA%20AI%20Agent%20%E5%B7%A5%E4%BD%9C%E6%B5%81/" class="leancloud_visitors" data-flag-title="LangGraph 入门教程：构建 AI Agent 工作流">
+             <span id="/2026/03/23/langgraph-tutorial-ai-agent-workflow/" class="leancloud_visitors" data-flag-title="LangGraph 入门教程：构建 AI Agent 工作流">
                <span class="post-meta-divider">|</span>
                <span class="post-meta-item-icon">
                  <i class="fa fa-eye"></i>
@@ -884,17 +1100,15 @@ block_size 到底是多大？为什么改它会影响吞吐？
 
       
         
-          <blockquote>
-<p>LangGraph 是 LangChain 推出的用于构建有状态、多 Agent 应用的库。本文将带你从零开始学习 LangGraph，理解核心概念，并通过实际代码示例掌握如何构建 AI Agent 工作流。</p>
-</blockquote>
+          LangGraph 入门教程：从图（Graph）、节点、边与状态（State）等核心概念讲起，通过完整代码示例，手把手构建带状态管理与多 Agent 协作的 AI Agent 工作流。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/03/23/LangGraph%20%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B%EF%BC%9A%E6%9E%84%E5%BB%BA%20AI%20Agent%20%E5%B7%A5%E4%BD%9C%E6%B5%81/#more" rel="contents">
+              <a class="btn" href="/2026/03/23/langgraph-tutorial-ai-agent-workflow/">
                 阅读全文 &raquo;
               </a>
             </div>
-         
+          
           <!--/noindex-->
         
       
@@ -947,11 +1161,11 @@ block_size 到底是多大？为什么改它会影响吞吐？
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1011,14 +1225,14 @@ block_size 到底是多大？为什么改它会影响吞吐？
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E6%8A%80%E6%9C%AF%E6%96%87%E7%AB%A0/" itemprop="url" rel="index"><span itemprop="name">技术文章</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
 
                 
                 
                   ，
                 
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E6%8A%80%E6%9C%AF%E6%96%87%E7%AB%A0/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/" itemprop="url" rel="index"><span itemprop="name">RAG 与检索</span></a></span>
 
                 
                 
@@ -1034,7 +1248,7 @@ block_size 到底是多大？为什么改它会影响吞吐？
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1074,17 +1288,15 @@ block_size 到底是多大？为什么改它会影响吞吐？
 
       
         
-          <blockquote>
-<p>检索增强生成（Retrieval-Augmented Generation，RAG）是大模型时代最具突破性的技术架构之一。本文将带你从原理到实战，全面掌握 RAG 技术的核心要点，包含完整的代码示例和工程实践建议。</p>
-</blockquote>
+          从原理到实战完整讲解 RAG：整体工作流程与架构设计、文档加载与分块、向量嵌入与存储、重排序模块，并给出可运行的完整代码示例与工程实践建议。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/#more" rel="contents">
+              <a class="btn" href="/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/">
                 阅读全文 &raquo;
               </a>
             </div>
-         
+          
           <!--/noindex-->
         
       
@@ -1137,11 +1349,11 @@ block_size 到底是多大？为什么改它会影响吞吐？
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1183,12 +1395,24 @@ block_size 到底是多大？为什么改它会影响吞吐？
                 
               
 
-              <time title="创建时间：2026-03-22 23:55:00 / 修改时间：23:54:31" itemprop="dateCreated datePublished" datetime="2026-03-22T23:55:00+08:00">2026-03-22</time>
+              <time title="创建时间：2026-03-22 23:55:00" itemprop="dateCreated datePublished" datetime="2026-03-22T23:55:00+08:00">2026-03-22</time>
             
 
             
               
 
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -1205,7 +1429,14 @@ block_size 到底是多大？为什么改它会影响吞吐？
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E6%8A%80%E6%9C%AF/" itemprop="url" rel="index"><span itemprop="name">技术</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/" itemprop="url" rel="index"><span itemprop="name">AI Agent</span></a></span>
 
                 
                 
@@ -1221,7 +1452,7 @@ block_size 到底是多大？为什么改它会影响吞吐？
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1261,25 +1492,11 @@ block_size 到底是多大？为什么改它会影响吞吐？
 
       
         
-          
-          深度解析 AI Agent 通讯协议随着 AI Agent 技术的快速发展，多个 Agent 之间的协作与通信成为了关键问题。本文深入解析当前主流的 AI Agent 通讯协议，包括 MCP、A2A、ACP 等，帮助开发者理解协议设计原理并选择合适的方案。
-目录
-为什么需要 Agent 通讯协议
-主流协议概览
-MCP (Model Context Protocol) 深度解析
-A2A (Agent-to-Agent) 协议
-ACP (Agent Communication Protocol)
-协议对比与选型建议
-实战：构建多 Agent 系统
-未来展望
-
-
-为什么需要 Agent 通讯协议背景
-          ...
+          横向对比主流 AI Agent 通讯协议：MCP（Model Context Protocol）、A2A、ACP 等，解析各自的定位、架构与设计取舍，帮助开发者在多 Agent 协作场景下做出选型。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/#more" rel="contents">
+              <a class="btn" href="/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -1336,11 +1553,11 @@ ACP (Agent Communication Protocol)
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1399,7 +1616,7 @@ ACP (Agent Communication Protocol)
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-03-23 18:37:27" itemprop="dateModified" datetime="2026-03-23T18:37:27+08:00">2026-03-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -1416,7 +1633,14 @@ ACP (Agent Communication Protocol)
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/" itemprop="url" rel="index"><span itemprop="name">大模型推理</span></a></span>
 
                 
                 
@@ -1432,7 +1656,7 @@ ACP (Agent Communication Protocol)
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/03/19/vllm-core-principles-deep-dive/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1472,21 +1696,11 @@ ACP (Agent Communication Protocol)
 
       
         
-          
-          前言2025-2026 年，大模型推理已成为 AI 应用的”最后一公里”。无论是聊天机器人、代码助手，还是智能客服，都需要在低延迟、高吞吐、低成本的约束下提供优质服务。
-然而，传统推理框架面临着严峻挑战：
-1234❌ 显存利用率低（30-50%）❌ 批处理效率差（动态序列长度导致碎片化）❌ 延迟波动大（长序列阻塞短序列）❌ 成本高企（需要大量 GPU 支撑生产负载）
-
-vLLM 的出现，彻底改变了这一局面。
-凭借创新的 PagedAttention 技术和一系列系统优化，vLLM 实现了：
-
-✅ 24 倍吞吐提升（相比 HuggingFace Transformers）
-✅ 零浪费显存管理（页
-          ...
+          系统梳理 vLLM 的核心原理：PagedAttention 页式显存管理、Continuous Batching 连续批处理与调度器设计，对比 HuggingFace Transformers 解释其吞吐提升的来源与适用场景。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/03/19/vllm-core-principles-deep-dive/#more" rel="contents">
+              <a class="btn" href="/2026/03/19/vllm-core-principles-deep-dive/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -1543,11 +1757,11 @@ vLLM 的出现，彻底改变了这一局面。
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1606,7 +1820,7 @@ vLLM 的出现，彻底改变了这一局面。
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-03-23 18:37:27" itemprop="dateModified" datetime="2026-03-23T18:37:27+08:00">2026-03-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -1623,7 +1837,14 @@ vLLM 的出现，彻底改变了这一局面。
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%BE%AE%E8%B0%83/" itemprop="url" rel="index"><span itemprop="name">模型训练与微调</span></a></span>
 
                 
                 
@@ -1639,7 +1860,7 @@ vLLM 的出现，彻底改变了这一局面。
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/03/19/llm-fine-tuning-deep-dive/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1679,17 +1900,11 @@ vLLM 的出现，彻底改变了这一局面。
 
       
         
-          
-          前言2025-2026 年，大语言模型（LLM）已从实验室走向生产环境。但直接使用通用模型往往无法满足特定场景的需求——医疗诊断需要专业术语、法律咨询需要严谨表述、客服系统需要品牌语调。
-微调（Fine-tuning） 正是解决这一问题的关键技术。它让我们能够用相对少量的数据，将通用大模型”定制”成领域专家。
-本文将从微调原理、技术演进、实战方法、最佳实践四个维度，系统梳理大模型微调的完整知识体系。无论你是想入门微调的新手，还是希望优化现有流程的工程师，都能从中获得启发。
-什么是大模型微调？预训练 vs 微调理解微调之前，先厘清两个核心概念：
-123456789101112131415┌───
-          ...
+          从全量微调到 LoRA 等参数高效微调（PEFT），再到指令微调与对齐，系统梳理大模型微调的技术演进、实战方法与最佳实践，帮助把通用模型定制成领域专家。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/03/19/llm-fine-tuning-deep-dive/#more" rel="contents">
+              <a class="btn" href="/2026/03/19/llm-fine-tuning-deep-dive/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -1746,11 +1961,11 @@ vLLM 的出现，彻底改变了这一局面。
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1792,12 +2007,24 @@ vLLM 的出现，彻底改变了这一局面。
                 
               
 
-              <time title="创建时间：2026-03-18 15:50:00 / 修改时间：15:51:27" itemprop="dateCreated datePublished" datetime="2026-03-18T15:50:00+08:00">2026-03-18</time>
+              <time title="创建时间：2026-03-18 15:50:00" itemprop="dateCreated datePublished" datetime="2026-03-18T15:50:00+08:00">2026-03-18</time>
             
 
             
               
 
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -1814,7 +2041,14 @@ vLLM 的出现，彻底改变了这一局面。
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/" itemprop="url" rel="index"><span itemprop="name">RAG 与检索</span></a></span>
 
                 
                 
@@ -1830,7 +2064,7 @@ vLLM 的出现，彻底改变了这一局面。
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/03/18/milvus-vector-database-deep-dive/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -1870,16 +2104,11 @@ vLLM 的出现，彻底改变了这一局面。
 
       
         
-          
-          前言在 AI 应用爆发的 2025-2026 年，向量数据库已成为大模型应用的”标配”基础设施。无论是 RAG（检索增强生成）、语义搜索、推荐系统，还是多模态应用，都离不开高效的向量存储与检索能力。
-Milvus 作为全球最流行的开源向量数据库之一，以其高性能、可扩展性和易用性，成为了众多开发者的首选。本文将从架构原理、核心特性、实战应用三个维度，深度解析 Milvus 的技术实现。
-什么是向量数据库？传统数据库 vs 向量数据库传统数据库（如 MySQL、PostgreSQL）擅长处理结构化数据，支持精确匹配和范围查询：
-1SELECT * FROM users WHERE age &gt;
-          ...
+          深度解析 Milvus 向量数据库：与传统数据库的检索本质对比、存算分离的分布式架构与核心组件，以及在 RAG、语义搜索、推荐系统等场景下的选型与实战。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/03/18/milvus-vector-database-deep-dive/#more" rel="contents">
+              <a class="btn" href="/2026/03/18/milvus-vector-database-deep-dive/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -1936,11 +2165,11 @@ Milvus 作为全球最流行的开源向量数据库之一，以其高性能、�
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/03/04/mcp-transport-implementation/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/03/04/mcp-transport-implementation/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -1982,12 +2211,24 @@ Milvus 作为全球最流行的开源向量数据库之一，以其高性能、�
                 
               
 
-              <time title="创建时间：2026-03-04 19:50:00 / 修改时间：21:48:47" itemprop="dateCreated datePublished" datetime="2026-03-04T19:50:00+08:00">2026-03-04</time>
+              <time title="创建时间：2026-03-04 19:50:00" itemprop="dateCreated datePublished" datetime="2026-03-04T19:50:00+08:00">2026-03-04</time>
             
 
             
               
 
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -2004,7 +2245,14 @@ Milvus 作为全球最流行的开源向量数据库之一，以其高性能、�
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/" itemprop="url" rel="index"><span itemprop="name">AI Agent</span></a></span>
 
                 
                 
@@ -2020,7 +2268,7 @@ Milvus 作为全球最流行的开源向量数据库之一，以其高性能、�
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2026/03/04/mcp-transport-implementation/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/03/04/mcp-transport-implementation/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/03/04/mcp-transport-implementation/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -2060,219 +2308,11 @@ Milvus 作为全球最流行的开源向量数据库之一，以其高性能、�
 
       
         
-          
-          前言在之前的文章中，我们介绍了MCP的整体架构。今天我们来深入MCP的核心——**传输层（Transport Layer）**实现。
-MCP定义了两种标准传输机制：
-
-stdio：本地进程通信
-Streamable HTTP：远程服务器通信（替代了旧版HTTP+SSE）
-
-本文将从协议规范到完整代码，手把手带你实现MCP传输层。
-MCP协议基础JSON-RPC 2.0消息格式MCP基于JSON-RPC 2.0，所有消息都是UTF-8编码的JSON：
-123456789101112131415161718192021222324252627282930// Request&#123;  &quo
-          ...
+          MCP 传输层实现全攻略：在 JSON-RPC 2.0 消息模型之上，用 Golang 完整实现 stdio 与 Streamable HTTP 两种传输机制，从协议规范一路写到可运行代码。
           <!--noindex-->
           
             <div class="post-button text-center">
-              <a class="btn" href="/2026/03/04/mcp-transport-implementation/#more" rel="contents">
-                阅读全文 &raquo;
-              </a>
-            </div>
-          
-          <!--/noindex-->
-        
-      
-    </div>
-
-    
-
-    
-    
-    
-
-    
-
-    
-
-    
-
-    <footer class="post-footer">
-      
-
-      
-
-      
-
-      
-      
-        <div class="post-eof"></div>
-      
-    </footer>
-  </div>
-  
-  
-  
-  </article>
-
-
-    
-      
-
-  
-
-  
-  
-  
-
-  
-
-  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
-  
-  
-  
-  <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2026/02/26/transformer-architecture-deep-dive/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
-      <meta itemprop="image" content="/images/avatar.jpg">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="Noah Sun's Home">
-    </span>
-
-    
-      <header class="post-header">
-
-        
-        
-          <h1 class="post-title" itemprop="name headline">
-                
-                <a class="post-title-link" href="/2026/02/26/transformer-architecture-deep-dive/" itemprop="url">
-                  Transformer架构深度解析：大模型的基石
-                </a>
-              
-            
-          </h1>
-        
-
-        <div class="post-meta">
-          <span class="post-time">
-
-            
-            
-            
-
-            
-              <span class="post-meta-item-icon">
-                <i class="fa fa-calendar-o"></i>
-              </span>
-              
-                <span class="post-meta-item-text">发表于</span>
-              
-
-              
-                
-              
-
-              <time title="创建时间：2026-02-26 17:45:00 / 修改时间：17:43:49" itemprop="dateCreated datePublished" datetime="2026-02-26T17:45:00+08:00">2026-02-26</time>
-            
-
-            
-              
-
-              
-            
-          </span>
-
-          
-            <span class="post-category" >
-            
-              <span class="post-meta-divider">|</span>
-            
-              <span class="post-meta-item-icon">
-                <i class="fa fa-folder-o"></i>
-              </span>
-              
-                <span class="post-meta-item-text">分类于</span>
-              
-              
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
-
-                
-                
-                  ，
-                
-              
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/DeepLearning/" itemprop="url" rel="index"><span itemprop="name">DeepLearning</span></a></span>
-
-                
-                
-              
-            </span>
-          
-
-          
-            
-              <span class="post-comments-count">
-                <span class="post-meta-divider">|</span>
-                <span class="post-meta-item-icon">
-                  <i class="fa fa-comment-o"></i>
-                </span>
-                <a href="/2026/02/26/transformer-architecture-deep-dive/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2026/02/26/transformer-architecture-deep-dive/" itemprop="commentCount">0</span>
-                </a>
-              </span>
-            
-          
-
-          
-          
-             <span id="/2026/02/26/transformer-architecture-deep-dive/" class="leancloud_visitors" data-flag-title="Transformer架构深度解析：大模型的基石">
-               <span class="post-meta-divider">|</span>
-               <span class="post-meta-item-icon">
-                 <i class="fa fa-eye"></i>
-               </span>
-               
-                 <span class="post-meta-item-text">阅读次数：</span>
-               
-                 <span class="leancloud-visitors-count"></span>
-             </span>
-          
-
-          
-
-          
-
-          
-
-        </div>
-      </header>
-    
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-
-      
-      
-
-      
-        
-          
-          前言2017年，Google发表论文《Attention Is All You Need》，提出了Transformer架构。这篇论文彻底改变了NLP领域，成为GPT、BERT、LLaMA等大语言模型的共同基石。
-本文将深入剖析Transformer的架构原理，从数学推导到代码实现，帮你彻底理解这个改变AI历史的设计。
-为什么需要Transformer？RNN&#x2F;LSTM的局限在Transformer之前，序列建模的主流方法是RNN和LSTM：
-123h₁ → h₂ → h₃ → ... → hₙ ↓    ↓    ↓         ↓y₁   y₂   y₃        yₙ
-
-          ...
-          <!--noindex-->
-          
-            <div class="post-button text-center">
-              <a class="btn" href="/2026/02/26/transformer-architecture-deep-dive/#more" rel="contents">
+              <a class="btn" href="/2026/03/04/mcp-transport-implementation/">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -2355,7 +2395,7 @@ MCP协议基础JSON-RPC 2.0消息格式MCP基于JSON-RPC 2.0，所有消息都�
                 alt="Noah Sun" />
             
               <p class="site-author-name" itemprop="name">Noah Sun</p>
-              <p class="site-description motion-element" itemprop="description">Noah Sun's Blog.</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
           </div>
 
           
@@ -2363,9 +2403,9 @@ MCP协议基础JSON-RPC 2.0消息格式MCP基于JSON-RPC 2.0，所有消息都�
               
                 <div class="site-state-item site-state-posts">
                 
-                  <a href="/archives/%20%7C%7C%20archive">
+                  <a href="/archives/">
                 
-                    <span class="site-state-item-count">32</span>
+                    <span class="site-state-item-count">33</span>
                     <span class="site-state-item-name">日志</span>
                   </a>
                 </div>
@@ -2375,7 +2415,7 @@ MCP协议基础JSON-RPC 2.0消息格式MCP基于JSON-RPC 2.0，所有消息都�
                 
                 
                 <div class="site-state-item site-state-categories">
-                  <a href="/categories/index.html">
+                  <a href="/categories/">
                     
                     
                       
@@ -2392,7 +2432,31 @@ MCP协议基础JSON-RPC 2.0消息格式MCP基于JSON-RPC 2.0，所有消息都�
                     
                       
                     
-                    <span class="site-state-item-count">7</span>
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
                     <span class="site-state-item-name">分类</span>
                   </a>
                 </div>
@@ -2402,7 +2466,7 @@ MCP协议基础JSON-RPC 2.0消息格式MCP基于JSON-RPC 2.0，所有消息都�
                 
                 
                 <div class="site-state-item site-state-tags">
-                  <a href="/tags/index.html">
+                  <a href="/tags/">
                     
                     
                       
@@ -2539,7 +2603,9 @@ MCP协议基础JSON-RPC 2.0消息格式MCP基于JSON-RPC 2.0，所有消息都�
                     
                       
                     
-                    <span class="site-state-item-count">67</span>
+                      
+                    
+                    <span class="site-state-item-count">68</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>

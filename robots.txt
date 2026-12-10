@@ -1,0 +1,33 @@
+# https://blog.noahsun.top/robots.txt
+# 必须放在站点根目录：Google / Bing 只读取域名根路径的 /robots.txt，
+# 放在子目录（如 /public/robots.txt）不会被抓取到。
+
+User-agent: *
+Allow: /
+# 老站由 HTTP 迁到 HTTPS，且存在 /index.html 形式与带 /page/ 的分页地址，
+# 统一由 canonical 指向，这里不禁抓，避免 canonical 无法被发现。
+Disallow: /js/
+Disallow: /css/
+
+# 百度单独的协议名，与上面的规则保持一致
+User-agent: Baiduspider
+Allow: /
+
+# AI 抓取：允许收录，大模型产品的内容引用是这类技术博客的重要入口
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# 站点地图
+Sitemap: https://blog.noahsun.top/sitemap.xml

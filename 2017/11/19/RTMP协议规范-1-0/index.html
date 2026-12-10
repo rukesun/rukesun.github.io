@@ -110,56 +110,56 @@
 
 
 
-  <meta name="description" content="译注 本文档主要翻译于[rtmp specification 1.0](http:&#x2F;&#x2F;wwwimages.adobe.com&#x2F;content&#x2F;dam&#x2F;Adobe&#x2F;en&#x2F;devnet&#x2F;rtmp&#x2F;pdf&#x2F;rtmp_specification_1.0.pdf)。 绝大部分使用直译，小部分使用意译。专有名词基本不翻译，既保留规范的原意，又不会感觉翻译起来怪怪的。 IntroductionAdobe’s R">
+  <meta name="description" content="RTMP 1.0 协议规范中文翻译：涵盖术语定义、消息格式（Chunk 与 Message）、握手流程（C0&#x2F;C1&#x2F;C2 与 S0&#x2F;S1&#x2F;S2）等核心内容，适合做流媒体开发时随手查阅。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="RTMP协议规范_1.0">
-<meta property="og:url" content="http://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/index.html">
+<meta property="og:url" content="https://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/">
 <meta property="og:site_name" content="Noah Sun&#39;s Home">
-<meta property="og:description" content="译注 本文档主要翻译于[rtmp specification 1.0](http:&#x2F;&#x2F;wwwimages.adobe.com&#x2F;content&#x2F;dam&#x2F;Adobe&#x2F;en&#x2F;devnet&#x2F;rtmp&#x2F;pdf&#x2F;rtmp_specification_1.0.pdf)。 绝大部分使用直译，小部分使用意译。专有名词基本不翻译，既保留规范的原意，又不会感觉翻译起来怪怪的。 IntroductionAdobe’s R">
+<meta property="og:description" content="RTMP 1.0 协议规范中文翻译：涵盖术语定义、消息格式（Chunk 与 Message）、握手流程（C0&#x2F;C1&#x2F;C2 与 S0&#x2F;S1&#x2F;S2）等核心内容，适合做流媒体开发时随手查阅。">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-2_C0_S0_bits.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-3_C1_S1_bits.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-4_C2_S2_bits.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-5_PictorialRepresentationHandshake.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1_ChunkFormat.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-1_ChunkBasicHeader1.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-1_ChunkBasicHeader2.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-1_ChunkBasicHeader3.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-2-1_ChunkMessageHeaderType0.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-2-2_ChunkMessageHeaderType1.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-2-3_ChunkMessageHeaderType2.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-2-1_SampleAudioMessagesToBeMadeIntoChunks.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-2-1_FormatOfEachOfTheChunksOfAudioMessages.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-2-2_SampleMessageToBeBrokenToChunks.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-2-2_FormatOfEachOfTheChunks.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-1_PayloadForTheSetChunkSizeProtocolMessage.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-2_PayloadForTheAbortMessageProtocolMessage.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-3_PayloadForTheAcknowledgementProtocolMessage.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-4_PayloadForTheWindowAcknowledgementSizeProtocolMessage.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-5_PayloadForTheSetPeerBandwidthProtocolMessage.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/6-1-1_MessageHeader.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/6-2_PayloadForTheUserControlProtocolMessage.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/7-1-3_TheSharedObjectMessageFormat.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/7-1-6_TheAggregateMessageFormat.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/7-2-1-1_MessageFlowInTheConnectCommand.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/7-2-2-1_MessageFlowInThePlayCommand.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/7-2-2-2_MessageFlowInThePlay2Command.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/7-3-1_MessageFlowInPublishingAVideoStream.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/7-3-2_SharedObjectMessageBroadcast.png">
-<meta property="og:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/7-3-3_PublishingMetadata.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-2_C0_S0_bits.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-3_C1_S1_bits.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-4_C2_S2_bits.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-5_PictorialRepresentationHandshake.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1_ChunkFormat.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-1_ChunkBasicHeader1.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-1_ChunkBasicHeader2.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-1_ChunkBasicHeader3.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-2-1_ChunkMessageHeaderType0.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-2-2_ChunkMessageHeaderType1.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-1-2-3_ChunkMessageHeaderType2.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-2-1_SampleAudioMessagesToBeMadeIntoChunks.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-2-1_FormatOfEachOfTheChunksOfAudioMessages.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-2-2_SampleMessageToBeBrokenToChunks.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-3-2-2_FormatOfEachOfTheChunks.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-1_PayloadForTheSetChunkSizeProtocolMessage.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-2_PayloadForTheAbortMessageProtocolMessage.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-3_PayloadForTheAcknowledgementProtocolMessage.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-4_PayloadForTheWindowAcknowledgementSizeProtocolMessage.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-4-5_PayloadForTheSetPeerBandwidthProtocolMessage.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/6-1-1_MessageHeader.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/6-2_PayloadForTheUserControlProtocolMessage.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/7-1-3_TheSharedObjectMessageFormat.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/7-1-6_TheAggregateMessageFormat.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/7-2-1-1_MessageFlowInTheConnectCommand.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/7-2-2-1_MessageFlowInThePlayCommand.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/7-2-2-2_MessageFlowInThePlay2Command.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/7-3-1_MessageFlowInPublishingAVideoStream.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/7-3-2_SharedObjectMessageBroadcast.png">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/7-3-3_PublishingMetadata.png">
 <meta property="article:published_time" content="2017-11-19T13:52:08.000Z">
-<meta property="article:modified_time" content="2026-02-23T13:13:54.217Z">
+<meta property="article:modified_time" content="2026-12-10T16:49:03.489Z">
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="RTMP">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="http://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-2_C0_S0_bits.png">
+<meta name="twitter:image" content="https://blog.noahsun.top/uploads/rtmp_specification_1.0/5-2-2_C0_S0_bits.png">
 
 
 
 
 
 
-  <link rel="canonical" href="http://blog.noahsun.top/2017/11/19/RTMP协议规范-1-0/"/>
+  <link rel="canonical" href="https://blog.noahsun.top/2017/11/19/RTMP协议规范-1-0/"/>
 
 
 
@@ -168,6 +168,24 @@
     sidebar: "",
   };
 </script>
+
+  
+
+  
+  
+    <meta name="keywords" content="RTMP,流媒体协议,握手流程,Chunk,Adobe 规范,直播" />
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/"},"headline":"RTMP协议规范_1.0","description":"RTMP 1.0 协议规范中文翻译：涵盖术语定义、消息格式（Chunk 与 Message）、握手流程（C0/C1/C2 与 S0/S1/S2）等核心内容，适合做流媒体开发时随手查阅。","datePublished":"2017-11-19T13:52:08.000Z","dateModified":"2026-12-10T16:49:03.489Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/","inLanguage":"zh-CN","keywords":["RTMP","流媒体协议","握手流程","Chunk","Adobe 规范","直播"],"articleSection":"多媒体, 流媒体协议"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"多媒体","item":"https://blog.noahsun.top/categories/多媒体/"},{"@type":"ListItem","position":3,"name":"RTMP协议规范_1.0","item":"https://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/"}]}
+  </script>
+
 
   <title>RTMP协议规范_1.0 | Noah Sun's Home</title>
   
@@ -252,6 +270,10 @@
         <span class="logo-line-after"><i></i></span>
       </a>
     </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
     
   </div>
 
@@ -390,11 +412,11 @@
   
   
   <div class="post-block">
-    <link itemprop="mainEntityOfPage" href="http://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="name" content="Noah Sun">
-      <meta itemprop="description" content="Noah Sun's Blog.">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
       <meta itemprop="image" content="/images/avatar.jpg">
     </span>
 
@@ -449,7 +471,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-02-23 21:13:54" itemprop="dateModified" datetime="2026-02-23T21:13:54+08:00">2026-02-23</time>
+                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
               
             
           </span>
@@ -466,7 +488,14 @@
                 <span class="post-meta-item-text">分类于</span>
               
               
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/Technology/" itemprop="url" rel="index"><span itemprop="name">Technology</span></a></span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%A4%9A%E5%AA%92%E4%BD%93/" itemprop="url" rel="index"><span itemprop="name">多媒体</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E5%A4%9A%E5%AA%92%E4%BD%93/%E6%B5%81%E5%AA%92%E4%BD%93%E5%8D%8F%E8%AE%AE/" itemprop="url" rel="index"><span itemprop="name">流媒体协议</span></a></span>
 
                 
                 
@@ -482,7 +511,7 @@
                   <i class="fa fa-comment-o"></i>
                 </span>
                 <a href="/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/#comments" itemprop="discussionUrl">
-                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="http://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/" itemprop="commentCount">0</span>
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/" itemprop="commentCount">0</span>
                 </a>
               </span>
             
@@ -506,6 +535,8 @@
 
           
 
+          
+              <div class="post-description">RTMP 1.0 协议规范中文翻译：涵盖术语定义、消息格式（Chunk 与 Message）、握手流程（C0/C1/C2 与 S0/S1/S2）等核心内容，适合做流媒体开发时随手查阅。</div>
           
 
         </div>
@@ -1553,7 +1584,7 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
     <strong>本文作者： </strong>Noah Sun</li>
   <li class="post-copyright-link">
     <strong>本文链接：</strong>
-    <a href="http://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/" title="RTMP协议规范_1.0">http://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/</a>
+    <a href="https://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/" title="RTMP协议规范_1.0">https://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/</a>
   </li>
   <li class="post-copyright-license">
     <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
@@ -1665,7 +1696,7 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
                 alt="Noah Sun" />
             
               <p class="site-author-name" itemprop="name">Noah Sun</p>
-              <p class="site-description motion-element" itemprop="description">Noah Sun's Blog.</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
           </div>
 
           
@@ -1673,9 +1704,9 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
               
                 <div class="site-state-item site-state-posts">
                 
-                  <a href="/archives/%20%7C%7C%20archive">
+                  <a href="/archives/">
                 
-                    <span class="site-state-item-count">32</span>
+                    <span class="site-state-item-count">33</span>
                     <span class="site-state-item-name">日志</span>
                   </a>
                 </div>
@@ -1685,7 +1716,7 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
                 
                 
                 <div class="site-state-item site-state-categories">
-                  <a href="/categories/index.html">
+                  <a href="/categories/">
                     
                     
                       
@@ -1702,7 +1733,31 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
                     
                       
                     
-                    <span class="site-state-item-count">7</span>
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
                     <span class="site-state-item-name">分类</span>
                   </a>
                 </div>
@@ -1712,7 +1767,7 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
                 
                 
                 <div class="site-state-item site-state-tags">
-                  <a href="/tags/index.html">
+                  <a href="/tags/">
                     
                     
                       
@@ -1849,7 +1904,9 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
                     
                       
                     
-                    <span class="site-state-item-count">67</span>
+                      
+                    
+                    <span class="site-state-item-count">68</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>
@@ -2063,7 +2120,7 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
   
     <script type="text/javascript">
       var disqus_config = function () {
-        this.page.url = 'http://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/';
+        this.page.url = 'https://blog.noahsun.top/2017/11/19/RTMP%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83-1-0/';
         this.page.identifier = '2017/11/19/RTMP协议规范-1-0/';
         this.page.title = 'RTMP协议规范_1.0';
         };
