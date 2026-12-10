@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 580" width="900" height="580" font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="19" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.026" numOctaves="2" seed="61" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arRed" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arBlue" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#3f7fbf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="580" fill="url(#paper)"/>
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round">
+    <path d="M14,12 L886,15 L884,568 L16,566 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="46" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">CoW：命中落在块中间时，私有化尾部</text>
+    <path d="M262,56 Q450,64 638,55" fill="none" stroke="#8a4b08" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="76" text-anchor="middle" font-size="13.5" fill="#6b6455">场景：prefix_match_unit 细于物理块，只能命中块的「前一半」</text>
+  </g>
+
+  <!-- ===== 步骤 1：共享块被部分命中 ===== -->
+  <g filter="url(#rough)">
+    <text x="46" y="116" font-size="15.5" font-weight="700" fill="#2b2b2b">① 命中共享块，但只命中前半段</text>
+
+    <!-- 物理块 7，被切成前后两半 -->
+    <g stroke="#2b2b2b" stroke-width="2">
+      <rect x="250" y="132" width="100" height="52" fill="#d9efdf"/>
+      <rect x="350" y="132" width="100" height="52" fill="#f5e8d6"/>
+    </g>
+    <g stroke="#2b2b2b" stroke-width="1.8">
+      <line x1="350" y1="126" x2="350" y2="190"/>
+    </g>
+    <g font-size="12" text-anchor="middle">
+      <text x="300" y="156" fill="#1f6b3a" font-weight="700">已命中</text>
+      <text x="300" y="172" font-size="10.5" fill="#4a4438">只读</text>
+      <text x="400" y="156" fill="#8a4b08">将要追加</text>
+      <text x="400" y="172" font-size="10.5" fill="#6b6455">写入新 token</text>
+    </g>
+    <text x="300" y="212" text-anchor="middle" font-size="12.5" fill="#6b6455">物理块 7（ref_cnt 由多条请求共享）</text>
+
+    <!-- 冲突警告 -->
+    <g filter="url(#rough2)">
+      <text x="300" y="240" text-anchor="middle" font-size="12.5" fill="#c0392b" font-weight="700">⚠ 直接往后写会污染其他请求的数据</text>
+    </g>
+  </g>
+
+  <!-- 箭头 -->
+  <g filter="url(#rough2)">
+    <path d="M470,172 C520,172 540,172 568,172" fill="none" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arRed)"/>
+    <text x="519" y="160" text-anchor="middle" font-size="12" fill="#c0392b">复制</text>
+  </g>
+
+  <!-- ===== 步骤 2：分配私有块 ===== -->
+  <g filter="url(#rough)">
+    <text x="600" y="116" font-size="15.5" font-weight="700" fill="#2b2b2b">② 分配私有 CoW 块</text>
+
+    <g stroke="#2b2b2b" stroke-width="2">
+      <rect x="600" y="132" width="100" height="52" fill="#dbe9f7"/>
+      <rect x="700" y="132" width="100" height="52" fill="#dbe9f7"/>
+    </g>
+    <line x1="700" y1="126" x2="700" y2="190" stroke="#2b2b2b" stroke-width="1.8"/>
+    <g font-size="12" text-anchor="middle">
+      <text x="650" y="156" fill="#2b3f7f" font-weight="700">拷贝副本</text>
+      <text x="650" y="172" font-size="10.5" fill="#4a4438">ref_cnt = 1</text>
+      <text x="750" y="156" fill="#2b3f7f">可写</text>
+      <text x="750" y="172" font-size="10.5" fill="#6b6455">新 token 写这里</text>
+    </g>
+    <text x="700" y="212" text-anchor="middle" font-size="12.5" fill="#6b6455">新物理块（例如 Block 23）</text>
+  </g>
+
+  <!-- 源块保留 -->
+  <g filter="url(#rough2)">
+    <path d="M410,244 C470,268 520,268 588,246" fill="none" stroke="#1f6b3a" stroke-width="1.9" stroke-dasharray="7 5" stroke-linecap="round" marker-end="url(#arInk)"/>
+    <text x="500" y="292" text-anchor="middle" font-size="12" fill="#1f6b3a">源块保留原样，其他请求继续共享</text>
+  </g>
+
+  <!-- ===== 分隔 ===== -->
+  <g filter="url(#rough)">
+    <path d="M40,320 L860,322" stroke="#d8cfb8" stroke-width="1.6" stroke-dasharray="5 6"/>
+  </g>
+
+  <!-- ===== 引用计数时序 ===== -->
+  <g filter="url(#rough2)">
+    <text x="450" y="352" text-anchor="middle" font-size="16" font-weight="700" fill="#2b2b2b">两端都必须持有引用，直到拷贝真正完成</text>
+  </g>
+
+  <g filter="url(#rough)">
+    <!-- 时间轴 -->
+    <line x1="120" y1="424" x2="800" y2="424" stroke="#2b2b2b" stroke-width="2"/>
+    <path d="M800,424 L788,418 M800,424 L788,430" fill="none" stroke="#2b2b2b" stroke-width="2" stroke-linecap="round"/>
+    <text x="812" y="428" font-size="12" fill="#6b6455">时间</text>
+
+    <g stroke="#2b2b2b" stroke-width="1.8">
+      <circle cx="220" cy="424" r="5.5" fill="#d9efdf"/>
+      <circle cx="470" cy="424" r="5.5" fill="#fdf3d8"/>
+      <circle cx="700" cy="424" r="5.5" fill="#dbe9f7"/>
+    </g>
+
+    <g font-size="11.5" fill="#4a4438" text-anchor="middle">
+      <text x="220" y="404">命中</text>
+      <text x="220" y="450">source.ref_cnt += 1</text>
+      <text x="470" y="404">排队待拷贝</text>
+      <text x="470" y="450">cow.ref_cnt += 1</text>
+      <text x="700" y="404">worker 完成拷贝</text>
+      <text x="700" y="450">才可安全释放</text>
+    </g>
+
+    <!-- 危险窗口标注 -->
+    <g filter="url(#rough2)">
+      <path d="M228,376 L462,376" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="6 4"/>
+      <path d="M228,376 L232,370 M462,376 L458,370" fill="none" stroke="#c0392b" stroke-width="1.8"/>
+      <text x="345" y="366" text-anchor="middle" font-size="11.5" fill="#c0392b">这段窗口内若回收块 → 拷到脏数据</text>
+    </g>
+  </g>
+
+  <!-- 附加约束 -->
+  <g filter="url(#rough2)" font-size="13.5" fill="#3a352c">
+    <text x="96" y="498">额外的工程约束：运行中请求的 block table 是<b>只追加</b>的，</text>
+    <text x="96" y="522">所以不能改页表，只能把哈希条目从 source 挪到 cow 块（move_block_hashes）。</text>
+  </g>
+
+  <g filter="url(#rough)">
+    <rect x="96" y="536" width="708" height="30" rx="5" fill="#eef4fb" stroke="#3f7fbf" stroke-width="1.6" stroke-dasharray="6 4"/>
+    <text x="450" y="556" text-anchor="middle" font-size="12.5" fill="#26456b">
+      代码位置：vllm/v1/core/single_type_kv_cache_manager.py :: _apply_cow
+    </text>
+  </g>
+</svg>

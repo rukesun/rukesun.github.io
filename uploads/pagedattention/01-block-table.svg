@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <!-- 手绘抖动滤镜：让线条有铅笔的轻微波动 -->
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- 纸张纹理 -->
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#c0392b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="520" fill="url(#paper)"/>
+
+  <!-- 外框 -->
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,508 L16,506 Z"/>
+  </g>
+
+  <!-- ============ 标题 ============ -->
+  <g filter="url(#rough2)">
+    <text x="450" y="48" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">页表映射：逻辑连续 → 物理离散</text>
+    <path d="M300,58 Q450,65 600,57" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- ============ 左：序列视角（逻辑块） ============ -->
+  <g filter="url(#rough)">
+    <text x="168" y="100" text-anchor="middle" font-size="17" fill="#2b2b2b" font-weight="700">序列 A 的逻辑视角</text>
+    <text x="168" y="120" text-anchor="middle" font-size="13" fill="#6b6455">（看起来完全连续）</text>
+
+    <!-- 4 个逻辑块 -->
+    <g stroke="#2b2b2b" stroke-width="2" fill="#dbe9f7">
+      <rect x="42" y="140" width="60" height="52" rx="3"/>
+      <rect x="108" y="140" width="60" height="52" rx="3"/>
+      <rect x="174" y="140" width="60" height="52" rx="3"/>
+      <rect x="240" y="140" width="60" height="52" rx="3"/>
+    </g>
+    <g font-size="14" fill="#1a1a1a" text-anchor="middle">
+      <text x="72" y="163">块 0</text><text x="72" y="180" font-size="11" fill="#5a5348">tok 0-63</text>
+      <text x="138" y="163">块 1</text><text x="138" y="180" font-size="11" fill="#5a5348">64-127</text>
+      <text x="204" y="163">块 2</text><text x="204" y="180" font-size="11" fill="#5a5348">128-191</text>
+      <text x="270" y="163">块 3</text><text x="270" y="180" font-size="11" fill="#5a5348">192-255</text>
+    </g>
+  </g>
+
+  <!-- ============ 中：页表 ============ -->
+  <g filter="url(#rough2)">
+    <text x="404" y="100" text-anchor="middle" font-size="17" fill="#2b2b2b" font-weight="700">Block Table</text>
+    <text x="404" y="120" text-anchor="middle" font-size="13" fill="#6b6455">（每序列一张，int32）</text>
+
+    <!-- 表格 -->
+    <g stroke="#2b2b2b" stroke-width="2" fill="#fbf6e8">
+      <rect x="336" y="136" width="136" height="120"/>
+      <line x1="336" y1="176" x2="472" y2="176"/>
+      <line x1="336" y1="216" x2="472" y2="216"/>
+    </g>
+    <line x1="404" y1="136" x2="404" y2="256" stroke="#2b2b2b" stroke-width="1.6" stroke-dasharray="4 4"/>
+    <g font-size="13" fill="#1a1a1a" text-anchor="middle">
+      <text x="370" y="160" font-size="11" fill="#6b6455">逻辑块</text>
+      <text x="438" y="160" font-size="11" fill="#6b6455">物理块</text>
+      <text x="370" y="198">0</text><text x="438" y="198" fill="#1f6b3a" font-weight="700">7</text>
+      <text x="370" y="238">1</text><text x="438" y="238" fill="#1f6b3a" font-weight="700">3</text>
+    </g>
+    <text x="404" y="274" text-anchor="middle" font-size="12" fill="#6b6455">…</text>
+  </g>
+
+  <!-- ============ 右：物理块池 ============ -->
+  <g filter="url(#rough)">
+    <text x="716" y="100" text-anchor="middle" font-size="17" fill="#2b2b2b" font-weight="700">GPU 物理块池</text>
+    <text x="716" y="120" text-anchor="middle" font-size="13" fill="#6b6455">（任意位置，地址不连续）</text>
+
+    <!-- 2x4 网格，编号 0-7 -->
+    <g stroke="#2b2b2b" stroke-width="1.9" fill="#f5f1e6">
+      <rect x="622" y="136" width="46" height="40" rx="2"/>
+      <rect x="676" y="136" width="46" height="40" rx="2"/>
+      <rect x="730" y="136" width="46" height="40" rx="2" fill="#d9efdf"/>
+      <rect x="784" y="136" width="46" height="40" rx="2"/>
+
+      <rect x="622" y="184" width="46" height="40" rx="2"/>
+      <rect x="676" y="184" width="46" height="40" rx="2"/>
+      <rect x="730" y="184" width="46" height="40" rx="2"/>
+      <rect x="784" y="184" width="46" height="40" rx="2" fill="#d9efdf"/>
+    </g>
+    <g font-size="13" fill="#4a4438" text-anchor="middle">
+      <text x="645" y="160">0</text><text x="699" y="160">1</text>
+      <text x="753" y="160" fill="#1f6b3a" font-weight="700">2</text>
+      <text x="807" y="160">3</text>
+      <text x="645" y="208">4</text><text x="699" y="208">5</text>
+      <text x="753" y="208">6</text>
+      <text x="807" y="208" fill="#1f6b3a" font-weight="700">7</text>
+    </g>
+    <text x="716" y="248" text-anchor="middle" font-size="11.5" fill="#6b6455">0x0000 … 0xFFFF（示意地址）</text>
+  </g>
+
+  <!-- ============ 映射连线 ============ -->
+  <g filter="url(#rough2)" fill="none" stroke="#c0392b" stroke-width="2.1" stroke-linecap="round">
+    <!-- 块0 -> 物理7 -->
+    <path d="M302,166 L332,166" stroke="#2b2b2b"/>
+    <path d="M472,198 C540,198 640,266 740,238" marker-end="url(#arrowRed)"/>
+    <!-- 块1 -> 物理3 -->
+    <path d="M472,238 C530,238 600,282 690,266" stroke="#c0392b" stroke-dasharray="7 5"/>
+  </g>
+  <!-- 块1 到物理3 的箭头单独画，避免虚线+marker冲突 -->
+  <g filter="url(#rough2)">
+    <path d="M600,272 C660,290 740,300 800,236" fill="none" stroke="#c0392b" stroke-width="2.1" stroke-dasharray="7 5" stroke-linecap="round" marker-end="url(#arrowRed)"/>
+    <text x="640" y="322" font-size="12.5" fill="#c0392b">虚线 = 块 1 也映射到物理块 3</text>
+  </g>
+
+  <!-- 标注：不连续 -->
+  <g filter="url(#rough)">
+    <text x="740" y="288" text-anchor="middle" font-size="12.5" fill="#8a4b08">↑ 物理块 2 和 7 被其他序列占用</text>
+  </g>
+
+  <!-- ============ 底部要点 ============ -->
+  <g filter="url(#rough2)">
+    <path d="M36,352 L864,354" stroke="#d8cfb8" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <text x="450" y="386" text-anchor="middle" font-size="16" fill="#2b2b2b" font-weight="700">访问方式：两层索引</text>
+
+    <g font-size="14.5" fill="#3a352c">
+      <text x="120" y="420">slot_id</text>
+      <text x="196" y="420" fill="#6b6455">=</text>
+      <text x="222" y="420">block_table[req][pos / B]</text>
+      <text x="452" y="420" fill="#6b6455">× B</text>
+      <text x="500" y="420" fill="#6b6455">+</text>
+      <text x="524" y="420">(pos % B)</text>
+    </g>
+    <g font-size="12.5" fill="#8a8272">
+      <text x="222" y="443">先查页表拿物理块号</text>
+      <text x="524" y="443">再加块内偏移</text>
+    </g>
+
+    <!-- 高亮椭圆 -->
+    <path d="M206,404 C300,398 430,404 470,410 C480,424 420,436 300,434 C214,433 196,416 206,404 Z"
+          fill="none" stroke="#3f7fbf" stroke-width="1.9" stroke-linecap="round" opacity="0.75"/>
+
+    <text x="450" y="484" text-anchor="middle" font-size="12.5" fill="#6b6455" font-style="italic">
+      与操作系统「页号 → 页框号 + 页内偏移」是同一个思路
+    </text>
+  </g>
+</svg>

@@ -117,8 +117,12 @@
 <meta property="og:site_name" content="Noah Sun&#39;s Home">
 <meta property="og:description" content="前言我在《深度解析 vLLM》里用一节篇幅介绍过 PagedAttention 的基本思想：把 KV Cache 切分成固定大小的 Block，用页表把”逻辑连续”映射到”物理离散”，从而把显存浪费从 60%+ 压到 5% 以内。 但那一节是概念介绍。真正读 vLLM 源码时会卡在几个具体问题上：  block_size 到底是多大？为什么改它会影响吞吐？ 页表（block_table）在 GPU">
 <meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="http://blog.noahsun.top/uploads/pagedattention/01-block-table.svg">
+<meta property="og:image" content="http://blog.noahsun.top/uploads/pagedattention/02-block-lifecycle.svg">
+<meta property="og:image" content="http://blog.noahsun.top/uploads/pagedattention/03-block-sharing.svg">
+<meta property="og:image" content="http://blog.noahsun.top/uploads/pagedattention/04-copy-on-write.svg">
 <meta property="article:published_time" content="2026-12-09T17:10:00.000Z">
-<meta property="article:modified_time" content="2026-12-09T16:52:04.651Z">
+<meta property="article:modified_time" content="2026-12-10T16:25:39.010Z">
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="vLLM">
 <meta property="article:tag" content="PagedAttention">
@@ -126,6 +130,7 @@
 <meta property="article:tag" content="大模型推理">
 <meta property="article:tag" content="Prefix Caching">
 <meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://blog.noahsun.top/uploads/pagedattention/01-block-table.svg">
 
 
 
@@ -405,12 +410,24 @@
                 
               
 
-              <time title="创建时间：2026-12-10 01:10:00 / 修改时间：00:52:04" itemprop="dateCreated datePublished" datetime="2026-12-10T01:10:00+08:00">2026-12-10</time>
+              <time title="创建时间：2026-12-10 01:10:00" itemprop="dateCreated datePublished" datetime="2026-12-10T01:10:00+08:00">2026-12-10</time>
             
 
             
               
 
+              
+                
+                <span class="post-meta-divider">|</span>
+                
+
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                
+                  <span class="post-meta-item-text">更新于</span>
+                
+                <time title="修改时间：2026-12-11 00:25:39" itemprop="dateModified" datetime="2026-12-11T00:25:39+08:00">2026-12-11</time>
               
             
           </span>
@@ -554,6 +571,9 @@
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/worker/gpu/block_table.py（数据结构示意）</span></span><br><span class="line"><span class="variable language_">self</span>.block_tables: <span class="built_in">list</span>[StagedWriteTensor] = []</span><br><span class="line"><span class="comment"># 每条请求一行：行内是它依次占用的物理 block_id</span></span><br><span class="line"><span class="comment"># 追加式写入（append_block_ids），CUDA graph 下可以原地更新</span></span><br></pre></td></tr></table></figure>
 
 <p>它由 worker 侧的 <code>BlockTables</code> 管理，调度器侧只把 <code>KVCacheBlocks</code> 传下来。<code>append_block_ids</code> 是<strong>追加</strong>语义——一条正在运行的请求，它的 block table 只会变长，从不重写。这个约束后面会直接影响 CoW 的实现。</p>
+<p><img src="/uploads/pagedattention/01-block-table.svg" alt="图 1 · 页表映射：逻辑块连续，物理块离散"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 1 · 页表映射：逻辑块连续，物理块离散</p>
+
 <h3 id="2-3-Slot-Mapping：从-token-位置算出物理槽位"><a href="#2-3-Slot-Mapping：从-token-位置算出物理槽位" class="headerlink" title="2.3 Slot Mapping：从 token 位置算出物理槽位"></a>2.3 Slot Mapping：从 token 位置算出物理槽位</h3><p>光有页表还不够。写 KV 的时候，kernel 拿到的是”当前批次的 <code>num_tokens</code> 个 token”，需要知道每个 token 的 KV 该写到哪。这就要把 <code>(请求, 位置)</code> 展开成扁平的 <code>slot_id</code>：</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/worker/gpu/block_table.py :: _compute_slot_mappings_kernel</span></span><br><span class="line">block_indices = local_positions // kv_block_size</span><br><span class="line">block_offsets = local_positions % kv_block_size</span><br><span class="line">block_numbers = tl.load(</span><br><span class="line">    block_table_ptr + req_state_idx * block_table_stride + block_indices,</span><br><span class="line">    mask=is_local &amp; is_real_req,</span><br><span class="line">    other=<span class="number">0</span>,</span><br><span class="line">)</span><br><span class="line">slot_ids = block_numbers * kv_block_size + block_offsets</span><br></pre></td></tr></table></figure>
 
@@ -675,11 +695,17 @@
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/block_pool.py :: get_new_blocks</span></span><br><span class="line">ret = <span class="variable language_">self</span>.free_block_queue.popleft_n(num_blocks)</span><br><span class="line"><span class="keyword">for</span> block <span class="keyword">in</span> ret:</span><br><span class="line">    <span class="keyword">if</span> block.block_hash <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br><span class="line">        <span class="variable language_">self</span>._maybe_evict_cached_block(block)   <span class="comment"># 驱逐哈希，数据失效</span></span><br><span class="line">    block.ref_cnt = <span class="number">1</span></span><br></pre></td></tr></table></figure>
 
 <p>这就是”驱逐”发生的确切位置——<strong>分配时驱逐，而不是释放时驱逐</strong>。释放不丢数据，分配才覆盖。这个设计让 <code>ref_cnt=0</code> 的缓存块得以存活到被真正需要为止。</p>
+<p><img src="/uploads/pagedattention/02-block-lifecycle.svg" alt="图 2 · 块生命周期：状态转移与空闲队列的两段语义"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 2 · 块生命周期：状态转移与空闲队列的两段语义</p>
+
 <h3 id="5-2-touch：前缀命中的引用"><a href="#5-2-touch：前缀命中的引用" class="headerlink" title="5.2 touch：前缀命中的引用"></a>5.2 touch：前缀命中的引用</h3><p>当一条新请求命中已有的块，<code>touch()</code> 把它从空闲队列摘出来并 <code>ref_cnt += 1</code>：</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/block_pool.py :: touch</span></span><br><span class="line"><span class="keyword">if</span> block.ref_cnt == <span class="number">0</span>:</span><br><span class="line">    <span class="variable language_">self</span>.free_block_queue.remove(block)   <span class="comment"># 从空闲队列移除</span></span><br><span class="line">block.ref_cnt += <span class="number">1</span></span><br></pre></td></tr></table></figure>
 
 <p><code>remove</code> 是 O(1) 的——这就是为什么不用内置 <code>deque</code> 而手写双向链表，注释里写得很明白。</p>
 <p><strong>共享块的只读性由谁保证？</strong> 靠 <code>block_hash</code>：块只要能被共享，就一定已经哈希过，而<strong>有哈希的块不会被原地追加</strong>（新 token 会分配新块）。所以共享块天然只读，不需要额外锁。</p>
+<p><img src="/uploads/pagedattention/03-block-sharing.svg" alt="图 3 · 块共享：相同前缀只存一份，ref_cnt 从 1 变 2"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 3 · 块共享：相同前缀只存一份，ref_cnt 从 1 变 2</p>
+
 <h2 id="六、Prefix-Caching：PagedAttention-的”副产品”"><a href="#六、Prefix-Caching：PagedAttention-的”副产品”" class="headerlink" title="六、Prefix Caching：PagedAttention 的”副产品”"></a>六、Prefix Caching：PagedAttention 的”副产品”</h2><p>前缀缓存不是 PagedAttention 的附加功能，而是<strong>分页结构的必然结果</strong>。因为块是独立的、可按块号共享的，那么”两条请求前缀相同”就等于”它们可以共用同一批块”。</p>
 <h3 id="6-1-链式哈希：每块覆盖它之前的全部-token"><a href="#6-1-链式哈希：每块覆盖它之前的全部-token" class="headerlink" title="6.1 链式哈希：每块覆盖它之前的全部 token"></a>6.1 链式哈希：每块覆盖它之前的全部 token</h3><p>vLLM 的哈希是<strong>链式</strong>的，这是整个机制的精髓：</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/kv_cache_utils.py :: hash_block_tokens</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">hash_block_tokens</span>(<span class="params">hash_function, parent_block_hash,</span></span><br><span class="line"><span class="params">                      curr_block_token_ids, extra_keys=<span class="literal">None</span></span>):</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> parent_block_hash:</span><br><span class="line">        parent_block_hash = NONE_HASH</span><br><span class="line"></span><br><span class="line">    curr_block_token_ids_tuple = <span class="built_in">tuple</span>(curr_block_token_ids)</span><br><span class="line">    <span class="keyword">return</span> BlockHash(</span><br><span class="line">        hash_function((parent_block_hash, curr_block_token_ids_tuple, extra_keys))</span><br><span class="line">    )</span><br></pre></td></tr></table></figure>
@@ -706,6 +732,9 @@
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># vllm/v1/core/single_type_kv_cache_manager.py</span></span><br><span class="line"><span class="keyword">if</span> blocks_allocated:</span><br><span class="line">    <span class="comment"># The worker block table of a running request is</span></span><br><span class="line">    <span class="comment"># append-only, so the request must stay on</span></span><br><span class="line">    <span class="comment"># source_block. Move the cache entry to cow_block</span></span><br><span class="line">    <span class="comment"># instead; the queued copy fills it before forward</span></span><br><span class="line">    <span class="comment"># overwrites source_block.</span></span><br><span class="line">    <span class="variable language_">self</span>.block_pool.move_block_hashes(source_block, cow_block)</span><br></pre></td></tr></table></figure>
 
 <p>这个细节很能说明工程复杂度：<strong>一个看似简单的”共享”设计，一旦加上并发和 CUDA graph，就要用 CoW + 延迟拷贝来兜底。</strong></p>
+<p><img src="/uploads/pagedattention/04-copy-on-write.svg" alt="图 4 · CoW：命中落在块中间时，把尾部私有化，避免污染共享块"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 4 · CoW：命中落在块中间时，把尾部私有化，避免污染共享块</p>
+
 <h3 id="6-4-默认开启"><a href="#6-4-默认开启" class="headerlink" title="6.4 默认开启"></a>6.4 默认开启</h3><p>一个容易忽略的事实：</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># vllm/config/cache.py</span></span><br><span class="line">enable_prefix_caching: <span class="built_in">bool</span> = <span class="literal">True</span>      <span class="comment"># 默认 True</span></span><br></pre></td></tr></table></figure>
 
