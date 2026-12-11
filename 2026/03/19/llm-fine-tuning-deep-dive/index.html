@@ -118,9 +118,9 @@
 <meta property="og:description" content="从全量微调到 LoRA 等参数高效微调（PEFT），再到指令微调与对齐，系统梳理大模型微调的技术演进、实战方法与最佳实践，帮助把通用模型定制成领域专家。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-03-19T04:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-10T16:49:03.489Z">
+<meta property="article:modified_time" content="2026-12-11T16:02:44.310Z">
 <meta property="article:author" content="Noah Sun">
-<meta property="article:tag" content="大语言模型">
+<meta property="article:tag" content="大模型">
 <meta property="article:tag" content="微调">
 <meta property="article:tag" content="LoRA">
 <meta property="article:tag" content="PEFT">
@@ -152,8 +152,11 @@
 
   
 
+
+  
+
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/"},"headline":"深入理解大模型微调：从理论到实战的完整指南","description":"从全量微调到 LoRA 等参数高效微调（PEFT），再到指令微调与对齐，系统梳理大模型微调的技术演进、实战方法与最佳实践，帮助把通用模型定制成领域专家。","datePublished":"2026-03-19T04:30:00.000Z","dateModified":"2026-12-10T16:49:03.489Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/","inLanguage":"zh-CN","keywords":["大模型微调","Fine-tuning","LoRA","PEFT","指令微调","SFT","RLHF","模型对齐"],"articleSection":"人工智能, 模型训练与微调"}
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/"},"headline":"深入理解大模型微调：从理论到实战的完整指南","description":"从全量微调到 LoRA 等参数高效微调（PEFT），再到指令微调与对齐，系统梳理大模型微调的技术演进、实战方法与最佳实践，帮助把通用模型定制成领域专家。","datePublished":"2026-03-19T04:30:00.000Z","dateModified":"2026-12-11T16:02:44.310Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/","inLanguage":"zh-CN","keywords":["大模型微调","Fine-tuning","LoRA","PEFT","指令微调","SFT","RLHF","模型对齐"],"articleSection":"人工智能, 模型训练与微调"}
   </script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"深入理解大模型微调：从理论到实战的完整指南","item":"https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/"}]}
@@ -444,7 +447,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
+                <time title="修改时间：2026-12-12 00:02:44" itemprop="dateModified" datetime="2026-12-12T00:02:44+08:00">2026-12-12</time>
               
             
           </span>
@@ -700,27 +703,8 @@
 <td>RAG + 微调</td>
 <td>RAG 检索 + 微调风格</td>
 </tr>
-<tr>
-<td>严格事实准确性</td>
-<td>RAG</td>
-<td>可追溯信息来源</td>
-</tr>
-<tr>
-<td>创造性写作</td>
-<td>微调</td>
-<td>学习创作风格</td>
-</tr>
-<tr>
-<td>多轮对话一致性</td>
-<td>微调</td>
-<td>学习对话模式</td>
-</tr>
-<tr>
-<td>长尾知识问答</td>
-<td>RAG</td>
-<td>无需为每个知识点微调</td>
-</tr>
 </tbody></table>
+<p>RAG 侧的完整实践见《<a href="/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/">RAG 实战指南：从架构设计到 LangChain 完整代码实现</a>》，向量存储选型见《<a href="/2026/03/18/milvus-vector-database-deep-dive/">Milvus 向量数据库深度解析</a>》。<br>| 严格事实准确性 | RAG | 可追溯信息来源 |<br>| 创造性写作 | 微调 | 学习创作风格 |<br>| 多轮对话一致性 | 微调 | 学习对话模式 |<br>| 长尾知识问答 | RAG | 无需为每个知识点微调 |</p>
 <h3 id="组合架构（推荐）"><a href="#组合架构（推荐）" class="headerlink" title="组合架构（推荐）"></a>组合架构（推荐）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">用户问题</span><br><span class="line">    ↓</span><br><span class="line">┌─────────────────┐</span><br><span class="line">│   RAG 检索       │ → 从向量库检索相关文档</span><br><span class="line">└────────┬────────┘</span><br><span class="line">         ↓</span><br><span class="line">┌─────────────────┐</span><br><span class="line">│  微调后的模型    │ → 基于检索结果 + 领域知识生成</span><br><span class="line">└────────┬────────┘</span><br><span class="line">         ↓</span><br><span class="line">    最终回答</span><br></pre></td></tr></table></figure>
 
 <p><strong>优势：</strong></p>
@@ -923,7 +907,7 @@
       
         <div class="post-tags">
           
-            <a href="/tags/%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B/" rel="tag"># 大语言模型</a>
+            <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" rel="tag"># 大模型</a>
           
             <a href="/tags/%E5%BE%AE%E8%B0%83/" rel="tag"># 微调</a>
           
@@ -1202,41 +1186,7 @@
                     
                       
                     
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                    <span class="site-state-item-count">66</span>
+                    <span class="site-state-item-count">49</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>

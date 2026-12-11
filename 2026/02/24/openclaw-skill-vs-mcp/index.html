@@ -118,12 +118,10 @@
 <meta property="og:description" content="OpenClaw 的 Skill 系统与 Anthropic 的 MCP 对比：从核心结构、Gating 门控、环境注入与热重载机制出发，讲清两者在扩展 AI Agent 能力上的设计差异与选型建议。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-02-24T04:45:00.000Z">
-<meta property="article:modified_time" content="2026-12-10T16:49:03.489Z">
+<meta property="article:modified_time" content="2026-12-11T16:02:30.770Z">
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="MCP">
-<meta property="article:tag" content="AI">
 <meta property="article:tag" content="OpenClaw">
-<meta property="article:tag" content="Skill">
 <meta name="twitter:card" content="summary">
 
 
@@ -151,8 +149,11 @@
 
   
 
+
+  
+
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/"},"headline":"OpenClaw Skill深度解析：与MCP的对比与选择","description":"OpenClaw 的 Skill 系统与 Anthropic 的 MCP 对比：从核心结构、Gating 门控、环境注入与热重载机制出发，讲清两者在扩展 AI Agent 能力上的设计差异与选型建议。","datePublished":"2026-02-24T04:45:00.000Z","dateModified":"2026-12-10T16:49:03.489Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/","inLanguage":"zh-CN","keywords":["OpenClaw","Skill","MCP","AI Agent 扩展","Gating","热重载","协议对比"],"articleSection":"人工智能, AI Agent"}
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/"},"headline":"OpenClaw Skill深度解析：与MCP的对比与选择","description":"OpenClaw 的 Skill 系统与 Anthropic 的 MCP 对比：从核心结构、Gating 门控、环境注入与热重载机制出发，讲清两者在扩展 AI Agent 能力上的设计差异与选型建议。","datePublished":"2026-02-24T04:45:00.000Z","dateModified":"2026-12-11T16:02:30.770Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/","inLanguage":"zh-CN","keywords":["OpenClaw","Skill","MCP","AI Agent 扩展","Gating","热重载","协议对比"],"articleSection":"人工智能, AI Agent"}
   </script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"OpenClaw Skill深度解析：与MCP的对比与选择","item":"https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/"}]}
@@ -443,7 +444,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
+                <time title="修改时间：2026-12-12 00:02:30" itemprop="dateModified" datetime="2026-12-12T00:02:30+08:00">2026-12-12</time>
               
             
           </span>
@@ -524,7 +525,7 @@
       
 
       
-        <h2 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h2><p>在前几篇文章中，我们分别介绍了OpenClaw的整体架构、多Agent功能，以及Anthropic的MCP协议。今天我们来深入探讨OpenClaw的<strong>Skill系统</strong>，并将其与MCP进行详细对比。</p>
+        <h2 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h2><p>在前几篇文章中，我们分别介绍了 OpenClaw 的<a href="/2026/02/23/openclaw-architecture-deep-dive/">整体架构</a>、<a href="/2026/02/23/openclaw-multi-agent-tutorial/">多 Agent 功能</a>，以及 Anthropic 的 <a href="/2026/02/23/mcp-model-context-protocol-deep-dive/">MCP 协议</a>。今天我们来深入探讨OpenClaw的<strong>Skill系统</strong>，并将其与MCP进行详细对比。</p>
 <p>这两个系统都试图解决同一个问题：<strong>如何扩展AI Agent的能力</strong>。但它们的设计理念和实现方式有着根本性的差异。</p>
 <h2 id="什么是Skill？"><a href="#什么是Skill？" class="headerlink" title="什么是Skill？"></a>什么是Skill？</h2><p>在OpenClaw中，<strong>Skill（技能）</strong> 是一种轻量级的扩展机制，用于教会Agent如何使用工具完成任务。每个Skill本质上是一个包含<code>SKILL.md</code>文件的目录：</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">skills/</span><br><span class="line">├── summarize/</span><br><span class="line">│   └── SKILL.md</span><br><span class="line">├── browser/</span><br><span class="line">│   └── SKILL.md</span><br><span class="line">└── gemini/</span><br><span class="line">    └── SKILL.md</span><br></pre></td></tr></table></figure>
@@ -891,11 +892,7 @@
           
             <a href="/tags/MCP/" rel="tag"># MCP</a>
           
-            <a href="/tags/AI/" rel="tag"># AI</a>
-          
             <a href="/tags/OpenClaw/" rel="tag"># OpenClaw</a>
-          
-            <a href="/tags/Skill/" rel="tag"># Skill</a>
           
         </div>
       
@@ -1166,41 +1163,7 @@
                     
                       
                     
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                    <span class="site-state-item-count">66</span>
+                    <span class="site-state-item-count">49</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>

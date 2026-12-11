@@ -118,12 +118,11 @@
 <meta property="og:description" content="深度解析 Milvus 向量数据库：与传统数据库的检索本质对比、存算分离的分布式架构与核心组件，以及在 RAG、语义搜索、推荐系统等场景下的选型与实战。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-03-18T07:50:00.000Z">
-<meta property="article:modified_time" content="2026-12-10T16:49:03.489Z">
+<meta property="article:modified_time" content="2026-12-11T16:02:44.310Z">
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="Milvus">
 <meta property="article:tag" content="向量数据库">
-<meta property="article:tag" content="AI 基础设施">
-<meta property="article:tag" content="相似度搜索">
+<meta property="article:tag" content="向量检索">
 <meta name="twitter:card" content="summary">
 
 
@@ -151,8 +150,11 @@
 
   
 
+
+  
+
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/"},"headline":"Milvus 向量数据库深度解析：从原理到实战","description":"深度解析 Milvus 向量数据库：与传统数据库的检索本质对比、存算分离的分布式架构与核心组件，以及在 RAG、语义搜索、推荐系统等场景下的选型与实战。","datePublished":"2026-03-18T07:50:00.000Z","dateModified":"2026-12-10T16:49:03.489Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/","inLanguage":"zh-CN","keywords":["Milvus","向量数据库","向量检索","ANN","存算分离","语义搜索","RAG"],"articleSection":"人工智能, RAG 与检索"}
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/"},"headline":"Milvus 向量数据库深度解析：从原理到实战","description":"深度解析 Milvus 向量数据库：与传统数据库的检索本质对比、存算分离的分布式架构与核心组件，以及在 RAG、语义搜索、推荐系统等场景下的选型与实战。","datePublished":"2026-03-18T07:50:00.000Z","dateModified":"2026-12-11T16:02:44.310Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/","inLanguage":"zh-CN","keywords":["Milvus","向量数据库","向量检索","ANN","存算分离","语义搜索","RAG"],"articleSection":"人工智能, RAG 与检索"}
   </script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"Milvus 向量数据库深度解析：从原理到实战","item":"https://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/"}]}
@@ -443,7 +445,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
+                <time title="修改时间：2026-12-12 00:02:44" itemprop="dateModified" datetime="2026-12-12T00:02:44+08:00">2026-12-12</time>
               
             
           </span>
@@ -524,7 +526,7 @@
       
 
       
-        <h2 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h2><p>在 AI 应用爆发的 2025-2026 年，向量数据库已成为大模型应用的”标配”基础设施。无论是 RAG（检索增强生成）、语义搜索、推荐系统，还是多模态应用，都离不开高效的向量存储与检索能力。</p>
+        <h2 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h2><p>在 AI 应用爆发的 2025-2026 年，向量数据库已成为大模型应用的”标配”基础设施。无论是 RAG（检索增强生成）、语义搜索、推荐系统，还是多模态应用，都离不开高效的向量存储与检索能力。RAG 的整体链路见《<a href="/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/">RAG 实战指南</a>》与《<a href="/2026/03/24/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/">深入理解 RAG 检索技术</a>》，本文只聚焦其中的存储与检索层。</p>
 <p><strong>Milvus</strong> 作为全球最流行的开源向量数据库之一，以其高性能、可扩展性和易用性，成为了众多开发者的首选。本文将从架构原理、核心特性、实战应用三个维度，深度解析 Milvus 的技术实现。</p>
 <h2 id="什么是向量数据库？"><a href="#什么是向量数据库？" class="headerlink" title="什么是向量数据库？"></a>什么是向量数据库？</h2><h3 id="传统数据库-vs-向量数据库"><a href="#传统数据库-vs-向量数据库" class="headerlink" title="传统数据库 vs 向量数据库"></a>传统数据库 vs 向量数据库</h3><p>传统数据库（如 MySQL、PostgreSQL）擅长处理结构化数据，支持精确匹配和范围查询：</p>
 <figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> users <span class="keyword">WHERE</span> age <span class="operator">&gt;</span> <span class="number">25</span> <span class="keyword">AND</span> city <span class="operator">=</span> <span class="string">&#x27;Beijing&#x27;</span>;</span><br></pre></td></tr></table></figure>
@@ -950,9 +952,7 @@
           
             <a href="/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/" rel="tag"># 向量数据库</a>
           
-            <a href="/tags/AI-%E5%9F%BA%E7%A1%80%E8%AE%BE%E6%96%BD/" rel="tag"># AI 基础设施</a>
-          
-            <a href="/tags/%E7%9B%B8%E4%BC%BC%E5%BA%A6%E6%90%9C%E7%B4%A2/" rel="tag"># 相似度搜索</a>
+            <a href="/tags/%E5%90%91%E9%87%8F%E6%A3%80%E7%B4%A2/" rel="tag"># 向量检索</a>
           
         </div>
       
@@ -1223,41 +1223,7 @@
                     
                       
                     
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                    <span class="site-state-item-count">66</span>
+                    <span class="site-state-item-count">49</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>

@@ -118,15 +118,13 @@
 <meta property="og:description" content="横向对比主流 AI Agent 通讯协议：MCP（Model Context Protocol）、A2A、ACP 等，解析各自的定位、架构与设计取舍，帮助开发者在多 Agent 协作场景下做出选型。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-03-22T15:55:00.000Z">
-<meta property="article:modified_time" content="2026-12-10T16:49:03.493Z">
+<meta property="article:modified_time" content="2026-12-11T16:02:30.770Z">
 <meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="AI Agent">
 <meta property="article:tag" content="MCP">
-<meta property="article:tag" content="AI">
-<meta property="article:tag" content="Protocol">
-<meta property="article:tag" content="Agent">
 <meta property="article:tag" content="A2A">
 <meta property="article:tag" content="ACP">
-<meta property="article:tag" content="技术解析">
+<meta property="article:tag" content="Agent 协议">
 <meta name="twitter:card" content="summary">
 
 
@@ -154,8 +152,11 @@
 
   
 
+
+  
+
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/"},"headline":"深度解析 AI Agent 通讯协议","description":"横向对比主流 AI Agent 通讯协议：MCP（Model Context Protocol）、A2A、ACP 等，解析各自的定位、架构与设计取舍，帮助开发者在多 Agent 协作场景下做出选型。","datePublished":"2026-03-22T15:55:00.000Z","dateModified":"2026-12-10T16:49:03.493Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/","inLanguage":"zh-CN","keywords":["AI Agent","MCP","A2A","ACP","Agent 通讯协议","多 Agent 协作","协议选型"],"articleSection":"人工智能, AI Agent"}
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/"},"headline":"深度解析 AI Agent 通讯协议","description":"横向对比主流 AI Agent 通讯协议：MCP（Model Context Protocol）、A2A、ACP 等，解析各自的定位、架构与设计取舍，帮助开发者在多 Agent 协作场景下做出选型。","datePublished":"2026-03-22T15:55:00.000Z","dateModified":"2026-12-11T16:02:30.770Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/","inLanguage":"zh-CN","keywords":["AI Agent","MCP","A2A","ACP","Agent 通讯协议","多 Agent 协作","协议选型"],"articleSection":"人工智能, AI Agent"}
   </script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"深度解析 AI Agent 通讯协议","item":"https://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/"}]}
@@ -446,7 +447,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
+                <time title="修改时间：2026-12-12 00:02:30" itemprop="dateModified" datetime="2026-12-12T00:02:30+08:00">2026-12-12</time>
               
             
           </span>
@@ -527,7 +528,7 @@
       
 
       
-        <h1 id="深度解析-AI-Agent-通讯协议"><a href="#深度解析-AI-Agent-通讯协议" class="headerlink" title="深度解析 AI Agent 通讯协议"></a>深度解析 AI Agent 通讯协议</h1><p>随着 AI Agent 技术的快速发展，多个 Agent 之间的协作与通信成为了关键问题。本文深入解析当前主流的 AI Agent 通讯协议，包括 MCP、A2A、ACP 等，帮助开发者理解协议设计原理并选择合适的方案。</p>
+        <h1 id="深度解析-AI-Agent-通讯协议"><a href="#深度解析-AI-Agent-通讯协议" class="headerlink" title="深度解析 AI Agent 通讯协议"></a>深度解析 AI Agent 通讯协议</h1><p>随着 AI Agent 技术的快速发展，多个 Agent 之间的协作与通信成为了关键问题。本文深入解析当前主流的 AI Agent 通讯协议，包括 MCP、A2A、ACP 等，帮助开发者理解协议设计原理并选择合适的方案。MCP 的单协议拆解见《<a href="/2026/02/23/mcp-model-context-protocol-deep-dive/">MCP 技术实现深度解析</a>》，其传输层代码实现见《<a href="/2026/03/04/mcp-transport-implementation/">MCP 协议深度解析：Transport 层实现全攻略</a>》。</p>
 <h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
 <li><a href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81-agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE">为什么需要 Agent 通讯协议</a></li>
 <li><a href="#%E4%B8%BB%E6%B5%81%E5%8D%8F%E8%AE%AE%E6%A6%82%E8%A7%88">主流协议概览</a></li>
@@ -890,19 +891,15 @@
       
         <div class="post-tags">
           
+            <a href="/tags/AI-Agent/" rel="tag"># AI Agent</a>
+          
             <a href="/tags/MCP/" rel="tag"># MCP</a>
-          
-            <a href="/tags/AI/" rel="tag"># AI</a>
-          
-            <a href="/tags/Protocol/" rel="tag"># Protocol</a>
-          
-            <a href="/tags/Agent/" rel="tag"># Agent</a>
           
             <a href="/tags/A2A/" rel="tag"># A2A</a>
           
             <a href="/tags/ACP/" rel="tag"># ACP</a>
           
-            <a href="/tags/%E6%8A%80%E6%9C%AF%E8%A7%A3%E6%9E%90/" rel="tag"># 技术解析</a>
+            <a href="/tags/Agent-%E5%8D%8F%E8%AE%AE/" rel="tag"># Agent 协议</a>
           
         </div>
       
@@ -1173,41 +1170,7 @@
                     
                       
                     
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                    <span class="site-state-item-count">66</span>
+                    <span class="site-state-item-count">49</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>

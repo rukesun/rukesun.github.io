@@ -118,10 +118,10 @@
 <meta property="og:description" content="Python ctypes 入门与实践指南：载入动态链接库、调用其中的函数、使用基本与自定义数据类型、指定函数原型与返回类型，让 Python 直接复用 C 语言库。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2017-09-17T13:32:56.000Z">
-<meta property="article:modified_time" content="2026-12-10T16:49:03.489Z">
+<meta property="article:modified_time" content="2026-12-11T16:03:08.536Z">
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="ctypes">
-<meta property="article:tag" content="Cross language">
+<meta property="article:tag" content="跨语言调用">
 <meta name="twitter:card" content="summary">
 
 
@@ -149,8 +149,11 @@
 
   
 
+
+  
+
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2017/09/17/ctypes%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97/"},"headline":"ctypes使用指南","description":"Python ctypes 入门与实践指南：载入动态链接库、调用其中的函数、使用基本与自定义数据类型、指定函数原型与返回类型，让 Python 直接复用 C 语言库。","datePublished":"2017-09-17T13:32:56.000Z","dateModified":"2026-12-10T16:49:03.489Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2017/09/17/ctypes%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97/","inLanguage":"zh-CN","keywords":["ctypes","Python","C 扩展","动态链接库","函数原型","argtypes","FFI"],"articleSection":"编程语言, Python"}
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2017/09/17/ctypes%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97/"},"headline":"ctypes使用指南","description":"Python ctypes 入门与实践指南：载入动态链接库、调用其中的函数、使用基本与自定义数据类型、指定函数原型与返回类型，让 Python 直接复用 C 语言库。","datePublished":"2017-09-17T13:32:56.000Z","dateModified":"2026-12-11T16:03:08.536Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2017/09/17/ctypes%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97/","inLanguage":"zh-CN","keywords":["ctypes","Python","C 扩展","动态链接库","函数原型","argtypes","FFI"],"articleSection":"编程语言, Python"}
   </script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"编程语言","item":"https://blog.noahsun.top/categories/编程语言/"},{"@type":"ListItem","position":3,"name":"ctypes使用指南","item":"https://blog.noahsun.top/2017/09/17/ctypes%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97/"}]}
@@ -441,7 +444,7 @@
                 
                   <span class="post-meta-item-text">更新于</span>
                 
-                <time title="修改时间：2026-12-11 00:49:03" itemprop="dateModified" datetime="2026-12-11T00:49:03+08:00">2026-12-11</time>
+                <time title="修改时间：2026-12-12 00:03:08" itemprop="dateModified" datetime="2026-12-12T00:03:08+08:00">2026-12-12</time>
               
             
           </span>
@@ -522,7 +525,11 @@
       
 
       
-        <h1 id="ctypes-简介"><a href="#ctypes-简介" class="headerlink" title="ctypes 简介"></a>ctypes 简介</h1><p>从Python2.5开始引入。<br>ctypes是Python的外部函数库。它提供了C兼容的数据类型，并且允许调用动态链接库&#x2F;共享库中的函数。它可以将这些库包装起来给Python使用。</p>
+        <h1 id="ctypes-简介"><a href="#ctypes-简介" class="headerlink" title="ctypes 简介"></a>ctypes 简介</h1><p>从Python2.5开始引入。</p>
+<blockquote>
+<p>与本文互补的是数据序列化场景，见《<a href="/2017/08/05/Protocol-Buffers-%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B/">Protocol Buffers 使用教程</a>》。</p>
+</blockquote>
+<p>ctypes是Python的外部函数库。它提供了C兼容的数据类型，并且允许调用动态链接库&#x2F;共享库中的函数。它可以将这些库包装起来给Python使用。</p>
 <h1 id="ctypes-入门"><a href="#ctypes-入门" class="headerlink" title="ctypes 入门"></a>ctypes 入门</h1><p>本入门中的代码使用doctest确保可用。不过一些代码在linux&#x2F;windows&#x2F;mac os x中的行为可能略有差异，这在其doctest的注释中有所表示。<br>少数代码示例引用了ctypes的c_int类型。这个类型是32bit系统中c_long类型的别名。所以你在期待c_int而显示c_long时不必疑惑，他们是一样的。</p>
 <h2 id="载入动态链接库"><a href="#载入动态链接库" class="headerlink" title="载入动态链接库"></a>载入动态链接库</h2><p>ctypes导出了 cdll，在windows上还有 windll 和 oledll 对象用于载入动态链接库。<br>载入动态链接库可以直接存取其属性。 cdll 载入导出函数符合cdecl调用规范的库，而 windll 载入导出函数符合 stdcall 调用规范的库， oledll 也使用 stdcall 调用规范，并假设函数返回Windows的HRESULT错误码。错误码用于在出错时自动抛出WindowsError这个Python异常。<br>如下是Windows的例子，主意msvcrt是MS标准C库，包含了大部分标准C函数，并且使用cdecl调用规范:</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">&gt;&gt;&gt; from ctypes import *</span><br><span class="line">&gt;&gt;&gt; print windll.kernel32</span><br><span class="line">&lt;WinDLL &#x27;kernel32&#x27;, handle ... at ...&gt;</span><br><span class="line">&gt;&gt;&gt; print cdll.msvcrt</span><br><span class="line">&lt;CDLL &#x27;msvcrt&#x27;, handle ... at ...&gt;</span><br><span class="line">&gt;&gt;&gt; libc=cdll.msvcrt</span><br><span class="line">&gt;&gt;&gt;</span><br></pre></td></tr></table></figure>
@@ -933,7 +940,7 @@
           
             <a href="/tags/ctypes/" rel="tag"># ctypes</a>
           
-            <a href="/tags/Cross-language/" rel="tag"># Cross language</a>
+            <a href="/tags/%E8%B7%A8%E8%AF%AD%E8%A8%80%E8%B0%83%E7%94%A8/" rel="tag"># 跨语言调用</a>
           
         </div>
       
@@ -1204,41 +1211,7 @@
                     
                       
                     
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                      
-                    
-                    <span class="site-state-item-count">66</span>
+                    <span class="site-state-item-count">49</span>
                     <span class="site-state-item-name">标签</span>
                   </a>
                 </div>
