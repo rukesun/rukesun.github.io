@@ -36,8 +36,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="大模型推理" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
-    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="深度学习" scheme="https://blog.noahsun.top/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"/>
+    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="模型量化" scheme="https://blog.noahsun.top/tags/%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96/"/>
     <category term="模型压缩" scheme="https://blog.noahsun.top/tags/%E6%A8%A1%E5%9E%8B%E5%8E%8B%E7%BC%A9/"/>
     <id>https://blog.noahsun.top/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/</id>
@@ -53,8 +53,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
     <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
@@ -72,11 +72,11 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
-    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LangGraph" scheme="https://blog.noahsun.top/tags/LangGraph/"/>
     <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="工作流" scheme="https://blog.noahsun.top/tags/%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <id>https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/</id>
     <link href="https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/"/>
     <published>2026-03-23T12:30:00.000Z</published>
@@ -90,10 +90,10 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
-    <category term="向量数据库" scheme="https://blog.noahsun.top/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
+    <category term="向量数据库" scheme="https://blog.noahsun.top/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
     <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
     <id>https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/</id>
@@ -109,8 +109,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
-    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="MCP" scheme="https://blog.noahsun.top/tags/MCP/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="A2A" scheme="https://blog.noahsun.top/tags/A2A/"/>
     <category term="ACP" scheme="https://blog.noahsun.top/tags/ACP/"/>
     <category term="Agent 协议" scheme="https://blog.noahsun.top/tags/Agent-%E5%8D%8F%E8%AE%AE/"/>
@@ -127,11 +127,11 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="大模型推理" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
-    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="vLLM" scheme="https://blog.noahsun.top/tags/vLLM/"/>
     <category term="PagedAttention" scheme="https://blog.noahsun.top/tags/PagedAttention/"/>
     <category term="大模型推理" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
     <category term="高性能计算" scheme="https://blog.noahsun.top/tags/%E9%AB%98%E6%80%A7%E8%83%BD%E8%AE%A1%E7%AE%97/"/>
+    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <id>https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/</id>
     <link href="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/"/>
     <published>2026-03-19T06:50:00.000Z</published>
@@ -146,10 +146,10 @@
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="模型训练与微调" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%BE%AE%E8%B0%83/"/>
     <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="微调" scheme="https://blog.noahsun.top/tags/%E5%BE%AE%E8%B0%83/"/>
     <category term="LoRA" scheme="https://blog.noahsun.top/tags/LoRA/"/>
     <category term="PEFT" scheme="https://blog.noahsun.top/tags/PEFT/"/>
-    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <id>https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/</id>
     <link href="https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/"/>
     <published>2026-03-19T04:30:00.000Z</published>
@@ -211,8 +211,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
-    <category term="MCP" scheme="https://blog.noahsun.top/tags/MCP/"/>
     <category term="OpenClaw" scheme="https://blog.noahsun.top/tags/OpenClaw/"/>
+    <category term="MCP" scheme="https://blog.noahsun.top/tags/MCP/"/>
     <id>https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/</id>
     <link href="https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/"/>
     <published>2026-02-24T04:45:00.000Z</published>
