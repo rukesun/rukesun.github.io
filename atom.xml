@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <author>
+    <name>Noah Sun</name>
+  </author>
+  <generator uri="https://hexo.io/">Hexo</generator>
+  <icon>https://blog.noahsun.top/images/favicon-32x32-next.png</icon>
+  <id>https://blog.noahsun.top/</id>
+  <link href="https://blog.noahsun.top/" rel="alternate"/>
+  <link href="https://blog.noahsun.top/atom.xml" rel="self"/>
+  <rights>All rights reserved 2026, Noah Sun</rights>
+  <subtitle>技术博客 · 大模型与 AI 基础设施</subtitle>
+  <title>Noah Sun's Home</title>
+  <updated>2026-12-11T16:02:30.770Z</updated>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="大模型推理" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
+    <category term="vLLM" scheme="https://blog.noahsun.top/tags/vLLM/"/>
+    <category term="PagedAttention" scheme="https://blog.noahsun.top/tags/PagedAttention/"/>
+    <category term="KV Cache" scheme="https://blog.noahsun.top/tags/KV-Cache/"/>
+    <category term="大模型推理" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
+    <category term="Prefix Caching" scheme="https://blog.noahsun.top/tags/Prefix-Caching/"/>
+    <id>https://blog.noahsun.top/2026/12/10/pagedattention-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/12/10/pagedattention-deep-dive/"/>
+    <published>2026-12-09T17:10:00.000Z</published>
+    <summary>从虚拟内存分页思想出发，拆解 PagedAttention 的 Block、Block Table 与 Slot Mapping 三个数据结构，讲清 vLLM 的 KV Cache 为什么能把显存浪费压到 5% 以内，以及 Prefix Caching 的命中边界。</summary>
+    <title>PagedAttention 深度解析：从虚拟内存到 vLLM 的 KV Cache 管理</title>
+    <updated>2026-12-11T16:02:30.770Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="大模型推理" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
+    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
+    <category term="深度学习" scheme="https://blog.noahsun.top/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"/>
+    <category term="模型量化" scheme="https://blog.noahsun.top/tags/%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96/"/>
+    <category term="模型压缩" scheme="https://blog.noahsun.top/tags/%E6%A8%A1%E5%9E%8B%E5%8E%8B%E7%BC%A9/"/>
+    <id>https://blog.noahsun.top/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/</id>
+    <link href="https://blog.noahsun.top/2026/03/29/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96%E6%8A%80%E6%9C%AF%E8%AF%A6%E8%A7%A3/"/>
+    <published>2026-03-29T11:30:00.000Z</published>
+    <summary>讲清量化为什么能让 70B 模型在几分之一的显存上运行：从量化的数学原理、PTQ 与 QAT 的差别，到 INT8/INT4、GPTQ、AWQ 等主流方案的选择与实战代码。</summary>
+    <title>大模型量化技术详解：让 AI 模型更小更快</title>
+    <updated>2026-12-11T16:02:30.770Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
+    <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
+    <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
+    <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
+    <category term="Graph RAG" scheme="https://blog.noahsun.top/tags/Graph-RAG/"/>
+    <id>https://blog.noahsun.top/2026/03/24/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/</id>
+    <link href="https://blog.noahsun.top/2026/03/24/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
+    <published>2026-03-24T12:00:00.000Z</published>
+    <summary>聚焦 RAG 的检索侧：对比各类检索方案与分块（Chunking）策略，剖析检索质量、评估指标等关键挑战，并延伸混合检索、迭代检索、Graph RAG 与多模态 RAG 等进阶方向。</summary>
+    <title>深入理解 RAG 检索技术：原理、挑战与实践</title>
+    <updated>2026-03-24T12:00:00.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="LangGraph" scheme="https://blog.noahsun.top/tags/LangGraph/"/>
+    <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
+    <category term="工作流" scheme="https://blog.noahsun.top/tags/%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
+    <id>https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/</id>
+    <link href="https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/"/>
+    <published>2026-03-23T12:30:00.000Z</published>
+    <summary>LangGraph 入门教程：从图（Graph）、节点、边与状态（State）等核心概念讲起，通过完整代码示例，手把手构建带状态管理与多 Agent 协作的 AI Agent 工作流。</summary>
+    <title>LangGraph 入门教程：构建 AI Agent 工作流</title>
+    <updated>2026-03-23T12:30:00.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
+    <category term="向量数据库" scheme="https://blog.noahsun.top/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/"/>
+    <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
+    <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
+    <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
+    <id>https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/</id>
+    <link href="https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/"/>
+    <published>2026-03-23T12:00:00.000Z</published>
+    <summary>RAG 实战向指南：从三阶段架构讲起，给出文档加载与分块、BGE 向量嵌入与 Chroma 存储、CrossEncoder 重排序的完整 LangChain 代码，并对比 Embedding 模型与向量数据库选型。</summary>
+    <title>RAG 实战指南：从架构设计到 LangChain 完整代码实现</title>
+    <updated>2026-03-23T12:00:00.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="MCP" scheme="https://blog.noahsun.top/tags/MCP/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
+    <category term="A2A" scheme="https://blog.noahsun.top/tags/A2A/"/>
+    <category term="ACP" scheme="https://blog.noahsun.top/tags/ACP/"/>
+    <category term="Agent 协议" scheme="https://blog.noahsun.top/tags/Agent-%E5%8D%8F%E8%AE%AE/"/>
+    <id>https://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/</id>
+    <link href="https://blog.noahsun.top/2026/03/22/%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90-AI-Agent-%E9%80%9A%E8%AE%AF%E5%8D%8F%E8%AE%AE/"/>
+    <published>2026-03-22T15:55:00.000Z</published>
+    <summary>横向对比主流 AI Agent 通讯协议：MCP（Model Context Protocol）、A2A、ACP 等，解析各自的定位、架构与设计取舍，帮助开发者在多 Agent 协作场景下做出选型。</summary>
+    <title>深度解析 AI Agent 通讯协议</title>
+    <updated>2026-12-11T16:02:30.770Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="大模型推理" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
+    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
+    <category term="vLLM" scheme="https://blog.noahsun.top/tags/vLLM/"/>
+    <category term="PagedAttention" scheme="https://blog.noahsun.top/tags/PagedAttention/"/>
+    <category term="大模型推理" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
+    <category term="高性能计算" scheme="https://blog.noahsun.top/tags/%E9%AB%98%E6%80%A7%E8%83%BD%E8%AE%A1%E7%AE%97/"/>
+    <id>https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/"/>
+    <published>2026-03-19T06:50:00.000Z</published>
+    <summary>系统梳理 vLLM 的核心原理：PagedAttention 页式显存管理、Continuous Batching 连续批处理与调度器设计，对比 HuggingFace Transformers 解释其吞吐提升的来源与适用场景。</summary>
+    <title>深度解析 vLLM：重新定义大模型推理的性能革命</title>
+    <updated>2026-12-11T16:02:30.770Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="模型训练与微调" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%BE%AE%E8%B0%83/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="微调" scheme="https://blog.noahsun.top/tags/%E5%BE%AE%E8%B0%83/"/>
+    <category term="LoRA" scheme="https://blog.noahsun.top/tags/LoRA/"/>
+    <category term="PEFT" scheme="https://blog.noahsun.top/tags/PEFT/"/>
+    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
+    <id>https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/"/>
+    <published>2026-03-19T04:30:00.000Z</published>
+    <summary>从全量微调到 LoRA 等参数高效微调（PEFT），再到指令微调与对齐，系统梳理大模型微调的技术演进、实战方法与最佳实践，帮助把通用模型定制成领域专家。</summary>
+    <title>深入理解大模型微调：从理论到实战的完整指南</title>
+    <updated>2026-12-11T16:02:44.310Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
+    <category term="Milvus" scheme="https://blog.noahsun.top/tags/Milvus/"/>
+    <category term="向量数据库" scheme="https://blog.noahsun.top/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/"/>
+    <category term="向量检索" scheme="https://blog.noahsun.top/tags/%E5%90%91%E9%87%8F%E6%A3%80%E7%B4%A2/"/>
+    <id>https://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/03/18/milvus-vector-database-deep-dive/"/>
+    <published>2026-03-18T07:50:00.000Z</published>
+    <summary>深度解析 Milvus 向量数据库：与传统数据库的检索本质对比、存算分离的分布式架构与核心组件，以及在 RAG、语义搜索、推荐系统等场景下的选型与实战。</summary>
+    <title>Milvus 向量数据库深度解析：从原理到实战</title>
+    <updated>2026-12-11T16:02:44.310Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="MCP" scheme="https://blog.noahsun.top/tags/MCP/"/>
+    <category term="JSON-RPC" scheme="https://blog.noahsun.top/tags/JSON-RPC/"/>
+    <category term="RPC" scheme="https://blog.noahsun.top/tags/RPC/"/>
+    <id>https://blog.noahsun.top/2026/03/04/mcp-transport-implementation/</id>
+    <link href="https://blog.noahsun.top/2026/03/04/mcp-transport-implementation/"/>
+    <published>2026-03-04T11:50:00.000Z</published>
+    <summary>MCP 传输层实现全攻略：在 JSON-RPC 2.0 消息模型之上，用 Golang 完整实现 stdio 与 Streamable HTTP 两种传输机制，从协议规范一路写到可运行代码。</summary>
+    <title>MCP协议深度解析：Transport层实现全攻略</title>
+    <updated>2026-12-11T16:02:30.770Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="深度学习基础" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%9F%BA%E7%A1%80/"/>
+    <category term="深度学习" scheme="https://blog.noahsun.top/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"/>
+    <category term="Transformer" scheme="https://blog.noahsun.top/tags/Transformer/"/>
+    <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
+    <id>https://blog.noahsun.top/2026/02/26/transformer-architecture-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/02/26/transformer-architecture-deep-dive/"/>
+    <published>2026-02-26T09:45:00.000Z</published>
+    <summary>从 RNN/LSTM 的局限讲起，逐层拆解 Transformer 的 Self-Attention、Multi-Head Attention、位置编码与残差结构，配合数学推导与代码，讲清 GPT、BERT、LLaMA 的共同基石。</summary>
+    <title>Transformer架构深度解析：大模型的基石</title>
+    <updated>2026-12-11T16:02:30.770Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="MCP" scheme="https://blog.noahsun.top/tags/MCP/"/>
+    <category term="OpenClaw" scheme="https://blog.noahsun.top/tags/OpenClaw/"/>
+    <id>https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/</id>
+    <link href="https://blog.noahsun.top/2026/02/24/openclaw-skill-vs-mcp/"/>
+    <published>2026-02-24T04:45:00.000Z</published>
+    <summary>OpenClaw 的 Skill 系统与 Anthropic 的 MCP 对比：从核心结构、Gating 门控、环境注入与热重载机制出发，讲清两者在扩展 AI Agent 能力上的设计差异与选型建议。</summary>
+    <title>OpenClaw Skill深度解析：与MCP的对比与选择</title>
+    <updated>2026-12-11T16:02:30.770Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="OpenClaw" scheme="https://blog.noahsun.top/tags/OpenClaw/"/>
+    <id>https://blog.noahsun.top/2026/02/23/openclaw-multi-agent-tutorial/</id>
+    <link href="https://blog.noahsun.top/2026/02/23/openclaw-multi-agent-tutorial/"/>
+    <published>2026-02-23T08:40:00.000Z</published>
+    <summary>OpenClaw 多 Agent 实战教程：以「一个 Gateway、多个独立大脑」的思路，拆解 Agent 的工作区、人格与路由机制，一步步搭建面向工作、生活与家庭群聊的多 Agent 系统。</summary>
+    <title>OpenClaw多Agent实战教程：打造专属AI团队</title>
+    <updated>2026-12-11T16:02:30.770Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="MCP" scheme="https://blog.noahsun.top/tags/MCP/"/>
+    <id>https://blog.noahsun.top/2026/02/23/mcp-model-context-protocol-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/02/23/mcp-model-context-protocol-deep-dive/"/>
+    <published>2026-02-23T06:10:00.000Z</published>
+    <summary>深入 MCP（Model Context Protocol）的架构：Host、Client、Server 三种参与者与协议/传输两层结构，详解 Stdio 与 Streamable HTTP 两种传输方式的实现原理。</summary>
+    <title>MCP (Model Context Protocol) 技术实现深度解析</title>
+    <updated>2026-12-11T16:03:08.540Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="OpenClaw" scheme="https://blog.noahsun.top/tags/OpenClaw/"/>
+    <id>https://blog.noahsun.top/2026/02/23/openclaw-architecture-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/02/23/openclaw-architecture-deep-dive/"/>
+    <published>2026-02-23T04:30:00.000Z</published>
+    <summary>OpenClaw 技术架构解析：作为自托管的 AI Agent 网关，如何把 WhatsApp、Telegram、Discord、iMessage 等聊天平台统一接入 AI 助手，以及 Gateway 协议与多通道设计。</summary>
+    <title>OpenClaw技术架构深度解析：打造跨平台AI Agent网关</title>
+    <updated>2026-12-11T16:03:08.536Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="编程语言" scheme="https://blog.noahsun.top/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/"/>
+    <category term="Go" scheme="https://blog.noahsun.top/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/Go/"/>
+    <category term="Go" scheme="https://blog.noahsun.top/tags/Go/"/>
+    <category term="pprof" scheme="https://blog.noahsun.top/tags/pprof/"/>
+    <category term="vscode" scheme="https://blog.noahsun.top/tags/vscode/"/>
+    <category term="goland" scheme="https://blog.noahsun.top/tags/goland/"/>
+    <id>https://blog.noahsun.top/2022/04/10/golang-debug-and-profile/</id>
+    <link href="https://blog.noahsun.top/2022/04/10/golang-debug-and-profile/"/>
+    <published>2022-04-10T02:27:04.000Z</published>
+    <summary>Go 程序调试与性能分析方法：在 VS Code 与 GoLand 中配置断点调试，以及用 pprof 采集 CPU、内存、goroutine 数据并通过 top、火焰图、调用关系图定位瓶颈。</summary>
+    <title>golang 调试分析方法</title>
+    <updated>2026-12-11T16:03:08.536Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="工程实践" scheme="https://blog.noahsun.top/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/"/>
+    <category term="Git 工作流" scheme="https://blog.noahsun.top/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/Git-%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
+    <category term="Git" scheme="https://blog.noahsun.top/tags/Git/"/>
+    <id>https://blog.noahsun.top/2020/03/22/git-commit-guidelines/</id>
+    <link href="https://blog.noahsun.top/2020/03/22/git-commit-guidelines/"/>
+    <published>2020-03-22T13:47:24.000Z</published>
+    <summary>Git commit message 规范参考：基于 Angular Git Commit Guidelines 拆解 type、scope、subject、body 与 footer 的写法，让提交记录便于 code review 与生成发布日志。</summary>
+    <title>Git commit格式参考</title>
+    <updated>2026-12-11T16:02:44.310Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="工程实践" scheme="https://blog.noahsun.top/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/"/>
+    <category term="Git 工作流" scheme="https://blog.noahsun.top/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/Git-%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
+    <category term="Git" scheme="https://blog.noahsun.top/tags/Git/"/>
+    <id>https://blog.noahsun.top/2020/03/22/one-git-flow/</id>
+    <link href="https://blog.noahsun.top/2020/03/22/one-git-flow/"/>
+    <published>2020-03-22T13:28:51.000Z</published>
+    <summary>Git Flow 分支管理规范参考：master 与 develop 两条主要分支，配合 feature、release、hotfix 等辅助分支，梳理新功能开发、紧急修复、测试发布与生产上线的完整流程。</summary>
+    <title>Git开发规范参考</title>
+    <updated>2026-12-11T16:02:44.310Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="深度学习基础" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%9F%BA%E7%A1%80/"/>
+    <category term="TensorFlow" scheme="https://blog.noahsun.top/tags/TensorFlow/"/>
+    <category term="深度学习" scheme="https://blog.noahsun.top/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"/>
+    <id>https://blog.noahsun.top/2020/03/01/tensorflow-install/</id>
+    <link href="https://blog.noahsun.top/2020/03/01/tensorflow-install/"/>
+    <published>2020-03-01T14:28:18.000Z</published>
+    <summary>TensorFlow 安装教程：梳理各系统与 Python 版本支持情况，分别用 virtualenv + pip 和 Docker 两种方式完成 CPU/GPU 环境搭建，并给出虚拟环境隔离的建议。</summary>
+    <title>TensorFlow安装教程</title>
+    <updated>2026-12-11T16:03:08.536Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="编程语言" scheme="https://blog.noahsun.top/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/"/>
+    <category term="技术资源" scheme="https://blog.noahsun.top/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/%E6%8A%80%E6%9C%AF%E8%B5%84%E6%BA%90/"/>
+    <id>https://blog.noahsun.top/2019/12/01/recommended-study-resources/</id>
+    <link href="https://blog.noahsun.top/2019/12/01/recommended-study-resources/"/>
+    <published>2019-12-01T10:35:22.000Z</published>
+    <summary>推荐的学习资源合集：Golang 官方文档与教程，以及 MongoDB、Redis、SQL、Nginx 等数据库与中间件的高质量文档和入门材料。</summary>
+    <title>推荐的学习资源</title>
+    <updated>2026-12-11T16:01:25.406Z</updated>
+  </entry>
+</feed>
