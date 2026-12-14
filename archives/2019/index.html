@@ -1241,74 +1241,56 @@
 
   
 
+
+  
+  <script data-goatcounter="https://noahsun.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+
+  
   
   <script>
-    
-    function showTime(Counter) {
-      var entries = [];
-      var $visitors = $(".leancloud_visitors");
+    (function () {
+      'use strict';
+      var API = 'https://noahsun.goatcounter.com/counter/';
 
-      $visitors.each(function () {
-        entries.push( $(this).attr("id").trim() );
-      });
+      function fetchCount(el) {
+        var path = el.getAttribute('data-path') || '/';
+        var xhr = new XMLHttpRequest();
+        // 4s 超时：取不到就不显示，绝不显示 0（0 比不显示更像出错）
+        var timer = setTimeout(function () { xhr.abort(); }, 4000);
+        xhr.open('GET', API + encodeURIComponent(path) + '.json', true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          clearTimeout(timer);
+          if (xhr.status < 200 || xhr.status >= 300) return;
+          try {
+            var data = JSON.parse(xhr.responseText);
+            var count = parseInt(data.count, 10);
+            if (!isNaN(count) && count > 0) el.textContent = count;
+          } catch (e) { /* 解析失败则保留原占位符 */ }
+        };
+        xhr.onerror = function () { clearTimeout(timer); };
+        xhr.ontimeout = function () { clearTimeout(timer); };
+        xhr.send(null);
+      }
 
-      Counter('get', '/classes/Counter', { where: JSON.stringify({ url: { "$in": entries } }) })
-        .done(function ({ results }) {
-          var COUNT_CONTAINER_REF = '.leancloud-visitors-count';
+      function load() {
+        var nodes = document.querySelectorAll('.goatcounter-views');
+        for (var i = 0; i < nodes.length; i++) fetchCount(nodes[i]);
+      }
 
-          if (results.length === 0) {
-            $visitors.find(COUNT_CONTAINER_REF).text(0);
-            return;
-          }
-
-          for (var i = 0; i < results.length; i++) {
-            var item = results[i];
-            var url = item.url;
-            var time = item.time;
-            var element = document.getElementById(url);
-
-            $(element).find(COUNT_CONTAINER_REF).text(time);
-          }
-          for(var i = 0; i < entries.length; i++) {
-            var url = entries[i];
-            var element = document.getElementById(url);
-            var countSpan = $(element).find(COUNT_CONTAINER_REF);
-            if( countSpan.text() == '') {
-              countSpan.text(0);
-            }
-          }
-        })
-        .fail(function ({ responseJSON }) {
-          console.log("LeanCloud Counter Error: " + responseJSON.code + " " + responseJSON.error);
-        });
-    }
-    
-
-    $(function() {
-      $.get('https://app-router.leancloud.cn/2/route?appId=' + "Cz56UW3FvEkwHB689nG2jLGm-gzGzoHsz")
-        .done(function ({ api_server }) {
-          var Counter = function (method, url, data) {
-            return $.ajax({
-              method: method,
-              url: `https://${api_server}/1.1${url}`,
-              headers: {
-                'X-LC-Id': "Cz56UW3FvEkwHB689nG2jLGm-gzGzoHsz",
-                'X-LC-Key': "zuFQDzA0SxPUkEfqOisL54YJ",
-                'Content-Type': 'application/json',
-              },
-              data: data,
-            });
-          };
-          
-          if ($('.post-title-link').length >= 1) {
-            showTime(Counter);
-          }
-          
-        })
-    });
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', load);
+      } else {
+        load();
+      }
+    })();
   </script>
+  
 
 
+
+  
 
   
 
