@@ -199,12 +199,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blog.noahsun.top/tags/index.html</loc>
-    <lastmod>2017-07-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://blog.noahsun.top/about/index.html</loc>
     <lastmod>2017-07-21</lastmod>
     <changefreq>monthly</changefreq>
@@ -212,6 +206,12 @@
   </url>
   <url>
     <loc>https://blog.noahsun.top/categories/index.html</loc>
+    <lastmod>2017-07-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://blog.noahsun.top/tags/index.html</loc>
     <lastmod>2017-07-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
@@ -259,6 +259,12 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://blog.noahsun.top/categories/人工智能/RAG-与检索/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://blog.noahsun.top/categories/人工智能/大模型推理/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
@@ -266,12 +272,6 @@
   </url>
   <url>
     <loc>https://blog.noahsun.top/categories/云服务与网络/VPS-与自建服务/</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>https://blog.noahsun.top/categories/人工智能/RAG-与检索/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
@@ -290,12 +290,6 @@
   </url>
   <url>
     <loc>https://blog.noahsun.top/categories/人工智能/深度学习基础/</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>https://blog.noahsun.top/categories/随笔/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
@@ -325,10 +319,22 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://blog.noahsun.top/categories/随笔/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://blog.noahsun.top/categories/人工智能/模型训练与微调/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://blog.noahsun.top/tags/大模型/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.3</priority>
   </url>
   <url>
     <loc>https://blog.noahsun.top/tags/MCP/</loc>
@@ -337,7 +343,13 @@
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://blog.noahsun.top/tags/大模型/</loc>
+    <loc>https://blog.noahsun.top/tags/AI-Agent/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://blog.noahsun.top/tags/AI-工程化/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.3</priority>
@@ -362,18 +374,6 @@
   </url>
   <url>
     <loc>https://blog.noahsun.top/tags/VPS/</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://blog.noahsun.top/tags/AI-Agent/</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://blog.noahsun.top/tags/AI-工程化/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.3</priority>

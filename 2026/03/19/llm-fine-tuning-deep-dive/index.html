@@ -121,10 +121,10 @@
 <meta property="article:modified_time" content="2026-12-11T16:02:44.310Z">
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="大模型">
-<meta property="article:tag" content="AI 工程化">
 <meta property="article:tag" content="微调">
 <meta property="article:tag" content="LoRA">
 <meta property="article:tag" content="PEFT">
+<meta property="article:tag" content="AI 工程化">
 <meta name="twitter:card" content="summary">
 
 
@@ -912,13 +912,13 @@
           
             <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" rel="tag"># 大模型</a>
           
-            <a href="/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/" rel="tag"># AI 工程化</a>
-          
             <a href="/tags/%E5%BE%AE%E8%B0%83/" rel="tag"># 微调</a>
           
             <a href="/tags/LoRA/" rel="tag"># LoRA</a>
           
             <a href="/tags/PEFT/" rel="tag"># PEFT</a>
+          
+            <a href="/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/" rel="tag"># AI 工程化</a>
           
         </div>
       
@@ -1412,13 +1412,36 @@
             data-mapping="pathname"
             data-strict="0"
             data-reactions-enabled="1"
-            data-emit-metadata="0"
+            data-emit-metadata="1"
             data-input-position="bottom"
             data-theme="preferred_color_scheme"
             data-lang="zh-CN"
             data-loading="lazy"
             crossorigin="anonymous"
             async>
+    </script>
+
+    
+    <script>
+      (function () {
+        'use strict';
+        function fillCommentCount(data) {
+          var discussion = data && data.discussion;
+          if (!discussion) return;
+          var count = discussion.totalCommentCount;
+          if (typeof count !== 'number') return;
+          // 主题里评论数 span 用的是 valine 的 class，需同时覆盖两种可能出现的位置
+          var nodes = document.querySelectorAll('.valine-comment-count, .post-comments-count');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = count;
+          }
+        }
+        window.addEventListener('message', function (event) {
+          if (event.origin !== 'https://giscus.app') return;
+          if (!event.data || typeof event.data !== 'object' || !event.data.giscus) return;
+          fillCommentCount(event.data.giscus);
+        }, false);
+      })();
     </script>
   
 

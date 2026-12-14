@@ -1089,13 +1089,36 @@
             data-mapping="pathname"
             data-strict="0"
             data-reactions-enabled="1"
-            data-emit-metadata="0"
+            data-emit-metadata="1"
             data-input-position="bottom"
             data-theme="preferred_color_scheme"
             data-lang="zh-CN"
             data-loading="lazy"
             crossorigin="anonymous"
             async>
+    </script>
+
+    
+    <script>
+      (function () {
+        'use strict';
+        function fillCommentCount(data) {
+          var discussion = data && data.discussion;
+          if (!discussion) return;
+          var count = discussion.totalCommentCount;
+          if (typeof count !== 'number') return;
+          // 主题里评论数 span 用的是 valine 的 class，需同时覆盖两种可能出现的位置
+          var nodes = document.querySelectorAll('.valine-comment-count, .post-comments-count');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = count;
+          }
+        }
+        window.addEventListener('message', function (event) {
+          if (event.origin !== 'https://giscus.app') return;
+          if (!event.data || typeof event.data !== 'object' || !event.data.giscus) return;
+          fillCommentCount(event.data.giscus);
+        }, false);
+      })();
     </script>
   
 

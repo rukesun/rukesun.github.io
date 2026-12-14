@@ -120,10 +120,10 @@
 <meta property="article:published_time" content="2026-03-19T06:50:00.000Z">
 <meta property="article:modified_time" content="2026-12-11T16:02:30.770Z">
 <meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="AI 工程化">
 <meta property="article:tag" content="vLLM">
 <meta property="article:tag" content="PagedAttention">
 <meta property="article:tag" content="大模型推理">
-<meta property="article:tag" content="AI 工程化">
 <meta property="article:tag" content="高性能计算">
 <meta name="twitter:card" content="summary">
 
@@ -924,13 +924,13 @@
       
         <div class="post-tags">
           
+            <a href="/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/" rel="tag"># AI 工程化</a>
+          
             <a href="/tags/vLLM/" rel="tag"># vLLM</a>
           
             <a href="/tags/PagedAttention/" rel="tag"># PagedAttention</a>
           
             <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/" rel="tag"># 大模型推理</a>
-          
-            <a href="/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/" rel="tag"># AI 工程化</a>
           
             <a href="/tags/%E9%AB%98%E6%80%A7%E8%83%BD%E8%AE%A1%E7%AE%97/" rel="tag"># 高性能计算</a>
           
@@ -1426,13 +1426,36 @@
             data-mapping="pathname"
             data-strict="0"
             data-reactions-enabled="1"
-            data-emit-metadata="0"
+            data-emit-metadata="1"
             data-input-position="bottom"
             data-theme="preferred_color_scheme"
             data-lang="zh-CN"
             data-loading="lazy"
             crossorigin="anonymous"
             async>
+    </script>
+
+    
+    <script>
+      (function () {
+        'use strict';
+        function fillCommentCount(data) {
+          var discussion = data && data.discussion;
+          if (!discussion) return;
+          var count = discussion.totalCommentCount;
+          if (typeof count !== 'number') return;
+          // 主题里评论数 span 用的是 valine 的 class，需同时覆盖两种可能出现的位置
+          var nodes = document.querySelectorAll('.valine-comment-count, .post-comments-count');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = count;
+          }
+        }
+        window.addEventListener('message', function (event) {
+          if (event.origin !== 'https://giscus.app') return;
+          if (!event.data || typeof event.data !== 'object' || !event.data.giscus) return;
+          fillCommentCount(event.data.giscus);
+        }, false);
+      })();
     </script>
   
 
