@@ -493,19 +493,15 @@
 
           
           
-             <span class="post-meta-divider">|</span>
-             <span class="post-meta-item-icon">
-               <i class="fa fa-eye"></i>
-             </span>
-             
-               <span class="post-meta-item-text">阅读次数：</span>
-             
-             <span class="goatcounter-views" data-path="/2026/02/23/openclaw-multi-agent-tutorial/">—</span>
-          
 
           
-          
-
+            <span class="post-meta-divider">|</span>
+            <span class="post-meta-item-icon"
+            >
+            <i class="fa fa-eye"></i>
+             阅读次数： 
+            <span class="busuanzi-value" id="busuanzi_value_page_pv" ></span>
+            </span>
           
 
           
@@ -1098,6 +1094,24 @@
 
 
         
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+  
+    <span class="site-uv" title="总访客量">
+      <i class="fa fa-user"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_uv"></span>
+    </span>
+  
+
+  
+    <span class="site-pv" title="总访问量">
+      <i class="fa fa-eye"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_pv"></span>
+    </span>
+  
+</div>
+
 
 
 
@@ -1592,57 +1606,6 @@
   </script>
 
 
-
-
-
-  
-
-
-  
-  <script data-goatcounter="https://noahsun.goatcounter.com/count"
-          async src="//gc.zgo.at/count.js"></script>
-
-  
-  
-  <script>
-    (function () {
-      'use strict';
-      var API = 'https://noahsun.goatcounter.com/counter/';
-
-      function fetchCount(el) {
-        var path = el.getAttribute('data-path') || '/';
-        var xhr = new XMLHttpRequest();
-        // 4s 超时：取不到就不显示，绝不显示 0（0 比不显示更像出错）
-        var timer = setTimeout(function () { xhr.abort(); }, 4000);
-        xhr.open('GET', API + encodeURIComponent(path) + '.json', true);
-        xhr.onreadystatechange = function () {
-          if (xhr.readyState !== 4) return;
-          clearTimeout(timer);
-          if (xhr.status < 200 || xhr.status >= 300) return;
-          try {
-            var data = JSON.parse(xhr.responseText);
-            var count = parseInt(data.count, 10);
-            if (!isNaN(count) && count > 0) el.textContent = count;
-          } catch (e) { /* 解析失败则保留原占位符 */ }
-        };
-        xhr.onerror = function () { clearTimeout(timer); };
-        xhr.ontimeout = function () { clearTimeout(timer); };
-        xhr.send(null);
-      }
-
-      function load() {
-        var nodes = document.querySelectorAll('.goatcounter-views');
-        for (var i = 0; i < nodes.length; i++) fetchCount(nodes[i]);
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', load);
-      } else {
-        load();
-      }
-    })();
-  </script>
-  
 
 
 
