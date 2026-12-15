@@ -124,8 +124,6 @@
 <meta name="twitter:card" content="summary">
 
 
-  
-
 
   <link rel="alternate" href="/atom.xml" title="Noah Sun's Home" type="application/atom+xml" />
 
@@ -1050,6 +1048,50 @@
 
 
   
+
+<script>
+  (function () {
+    'use strict';
+    var API = 'https://api.github.com/repos/rukesun/rukesun.github.io/discussions?per_page=100&t=' + Date.now();
+
+    function fill(counts) {
+      var nodes = document.querySelectorAll('.post-comments-count[data-href]');
+      for (var i = 0; i < nodes.length; i++) {
+        var href = nodes[i].getAttribute('data-href') || '';
+        var path = '';
+        try { path = decodeURIComponent(new URL(href, location.href).pathname); } catch (e) { continue; }
+        // 去掉首尾斜杠后再比对，兼容 giscus 生成的标题格式
+        var key = path.replace(/^\/+|\/+$/g, '');
+        if (Object.prototype.hasOwnProperty.call(counts, key)) {
+          nodes[i].textContent = counts[key];
+        }
+      }
+    }
+
+    function load() {
+      fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (list) {
+          var counts = {};
+          for (var i = 0; i < list.length; i++) {
+            var title = (list[i].title || '').replace(/^\/+|\/+$/g, '');
+            counts[title] = list[i].comments;
+          }
+          fill(counts);
+        })
+        .catch(function () { /* API 不可用时保留原值 0 */ });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', load);
+    } else {
+      load();
+    }
+  })();
+</script>
+
+
+
 
 
   
