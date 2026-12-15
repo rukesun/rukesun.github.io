@@ -122,8 +122,8 @@
 <meta property="article:author" content="Noah Sun">
 <meta property="article:tag" content="LangChain">
 <meta property="article:tag" content="大模型">
-<meta property="article:tag" content="LLM">
 <meta property="article:tag" content="向量数据库">
+<meta property="article:tag" content="LLM">
 <meta property="article:tag" content="RAG">
 <meta property="article:tag" content="检索技术">
 <meta name="twitter:card" content="summary">
@@ -798,9 +798,9 @@
           
             <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" rel="tag"># 大模型</a>
           
-            <a href="/tags/LLM/" rel="tag"># LLM</a>
-          
             <a href="/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/" rel="tag"># 向量数据库</a>
+          
+            <a href="/tags/LLM/" rel="tag"># LLM</a>
           
             <a href="/tags/RAG/" rel="tag"># RAG</a>
           
@@ -1180,8 +1180,6 @@
 
         
 <div class="busuanzi-count">
-  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
-
   
     <span class="site-uv" title="总访客量">
       <i class="fa fa-user"></i>
@@ -1197,6 +1195,25 @@
   
 </div>
 
+
+<script>
+  (function () {
+    'use strict';
+    var cb = 'BusuanziCB_' + Math.floor(Math.random() * 1e12);
+    function put(id, value) {
+      var el = document.getElementById(id);
+      if (el && value !== undefined) el.textContent = value;
+    }
+    window[cb] = function (d) {
+      put('busuanzi_value_site_uv', d.site_uv);
+      put('busuanzi_value_site_pv', d.site_pv);
+      put('busuanzi_value_page_pv', d.page_pv);
+    };
+    var s = document.createElement('script');
+    s.src = 'https://busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb;
+    document.head.appendChild(s);
+  })();
+</script>
 
 
 
