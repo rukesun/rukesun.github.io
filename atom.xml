@@ -53,9 +53,9 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
     <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
     <category term="Graph RAG" scheme="https://blog.noahsun.top/tags/Graph-RAG/"/>
@@ -72,11 +72,11 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LangGraph" scheme="https://blog.noahsun.top/tags/LangGraph/"/>
     <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="工作流" scheme="https://blog.noahsun.top/tags/%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
-    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <id>https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/</id>
     <link href="https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/"/>
     <published>2026-03-23T12:30:00.000Z</published>
@@ -90,10 +90,10 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="向量数据库" scheme="https://blog.noahsun.top/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
+    <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
     <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
     <id>https://blog.noahsun.top/2026/03/23/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3-RAG-%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90%E6%8A%80%E6%9C%AF/</id>
@@ -109,8 +109,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
-    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="MCP" scheme="https://blog.noahsun.top/tags/MCP/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="A2A" scheme="https://blog.noahsun.top/tags/A2A/"/>
     <category term="ACP" scheme="https://blog.noahsun.top/tags/ACP/"/>
     <category term="Agent 协议" scheme="https://blog.noahsun.top/tags/Agent-%E5%8D%8F%E8%AE%AE/"/>
@@ -119,7 +119,7 @@
     <published>2026-03-22T15:55:00.000Z</published>
     <summary>横向对比主流 AI Agent 通讯协议：MCP（Model Context Protocol）、A2A、ACP 等，解析各自的定位、架构与设计取舍，帮助开发者在多 Agent 协作场景下做出选型。</summary>
     <title>深度解析 AI Agent 通讯协议</title>
-    <updated>2026-12-11T16:02:30.770Z</updated>
+    <updated>2026-12-16T15:40:00.000Z</updated>
   </entry>
   <entry>
     <author>
