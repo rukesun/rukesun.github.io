@@ -295,19 +295,13 @@
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://blog.noahsun.top/categories/多媒体/流媒体协议/</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
     <loc>https://blog.noahsun.top/categories/随笔/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://blog.noahsun.top/categories/工程实践/序列化与协议/</loc>
+    <loc>https://blog.noahsun.top/categories/多媒体/流媒体协议/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
@@ -320,6 +314,12 @@
   </url>
   <url>
     <loc>https://blog.noahsun.top/categories/编程语言/技术资源/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://blog.noahsun.top/categories/工程实践/序列化与协议/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
@@ -343,13 +343,19 @@
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://blog.noahsun.top/tags/AI-工程化/</loc>
+    <loc>https://blog.noahsun.top/tags/AI-Agent/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://blog.noahsun.top/tags/OpenClaw/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://blog.noahsun.top/tags/AI-工程化/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.3</priority>
@@ -362,12 +368,6 @@
   </url>
   <url>
     <loc>https://blog.noahsun.top/tags/LLM/</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://blog.noahsun.top/tags/AI-Agent/</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.3</priority>

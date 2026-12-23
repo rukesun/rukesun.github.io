@@ -2008,6 +2008,7 @@ attachments/1114283/amf3_spec_05_05_08.pdf>.
       put('busuanzi_value_page_pv', d.page_pv);
     };
     var s = document.createElement('script');
+    s.referrerPolicy = 'no-referrer-when-downgrade';
     s.src = 'https://busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb;
     document.head.appendChild(s);
   })();
