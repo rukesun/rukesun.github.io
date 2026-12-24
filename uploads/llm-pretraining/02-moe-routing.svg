@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520"
+     font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="37" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3"
+                         xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.026" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9"
+                         xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="520" fill="url(#paper)"/>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,508 L16,506 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="48" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">MoE：容量按总参数，算力按激活参数</text>
+    <path d="M260,58 Q450,65 640,57" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="77" text-anchor="middle" font-size="13.5" fill="#6b6455">DeepSeek-V3：671B 总参数，每 token 激活 37B</text>
+  </g>
+
+  <!-- token -->
+  <g filter="url(#rough)">
+    <rect x="45" y="165" width="130" height="86" rx="6" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.8"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="110" y="199" font-size="15" font-weight="700" fill="#1a1a1a">token</text>
+    <text x="110" y="226" font-size="11.5" fill="#3a352c">输入隐状态 x</text>
+  </g>
+
+  <!-- router -->
+  <g filter="url(#rough)">
+    <rect x="225" y="160" width="180" height="96" rx="6" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.8"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="315" y="192" font-size="15" font-weight="700" fill="#1a1a1a">Router</text>
+    <text x="315" y="218" font-size="11.5" fill="#3a352c">打分 + 负载偏置</text>
+    <text x="315" y="240" font-size="11.5" fill="#3a352c">选 Top-8 专家</text>
+  </g>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="1.7">
+    <path d="M178,208 C192,205 210,211 223,208" marker-end="url(#arrowInk)"/>
+    <path d="M408,208 C428,204 448,212 466,208" marker-end="url(#arrowInk)"/>
+  </g>
+  <g filter="url(#rough2)">
+    <text x="437" y="192" text-anchor="middle" font-size="11.5" fill="#8a4b08">Top-8</text>
+  </g>
+
+  <!-- 路由专家网格：16 个示意，8 个绿色命中 -->
+  <g filter="url(#rough)">
+    <rect x="470" y="100" width="380" height="230" fill="#fbf7ee" stroke="#8a8272" stroke-width="1.6"
+          stroke-dasharray="6 6"/>
+  </g>
+  <g filter="url(#rough2)">
+    <text x="490" y="123" font-size="11.5" fill="#6b6455">256 个路由专家（示意 16 个）</text>
+    <text x="832" y="123" text-anchor="end" font-size="11.5" fill="#1f6b3a">绿色 = 被选中</text>
+  </g>
+
+  <!-- 未选中的 8 个 -->
+  <g filter="url(#rough2)" fill="#f1ede2" stroke="#b7ad98" stroke-width="1.4">
+    <rect x="511" y="142" width="64" height="34" rx="4"/>
+    <rect x="589" y="188" width="64" height="34" rx="4"/>
+    <rect x="667" y="142" width="64" height="34" rx="4"/>
+    <rect x="745" y="188" width="64" height="34" rx="4"/>
+    <rect x="511" y="234" width="64" height="34" rx="4"/>
+    <rect x="667" y="234" width="64" height="34" rx="4"/>
+    <rect x="589" y="280" width="64" height="34" rx="4"/>
+    <rect x="745" y="280" width="64" height="34" rx="4"/>
+  </g>
+
+  <!-- 选中的 8 个 -->
+  <g filter="url(#rough2)" fill="#d9efdf" stroke="#1f6b3a" stroke-width="1.6">
+    <rect x="589" y="142" width="64" height="34" rx="4"/>
+    <rect x="745" y="142" width="64" height="34" rx="4"/>
+    <rect x="511" y="188" width="64" height="34" rx="4"/>
+    <rect x="667" y="188" width="64" height="34" rx="4"/>
+    <rect x="589" y="234" width="64" height="34" rx="4"/>
+    <rect x="745" y="234" width="64" height="34" rx="4"/>
+    <rect x="511" y="280" width="64" height="34" rx="4"/>
+    <rect x="667" y="280" width="64" height="34" rx="4"/>
+  </g>
+
+  <!-- 共享专家 -->
+  <g filter="url(#rough)">
+    <rect x="470" y="360" width="180" height="72" rx="6" fill="#d9efdf" stroke="#1f6b3a" stroke-width="1.8"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="560" y="390" font-size="14.5" font-weight="700" fill="#1a1a1a">共享专家</text>
+    <text x="560" y="414" font-size="11.5" fill="#3a352c">每个 token 必经</text>
+  </g>
+
+  <!-- 加权求和 -->
+  <g filter="url(#rough)">
+    <rect x="700" y="360" width="150" height="72" rx="6" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.8"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="775" y="390" font-size="14.5" font-weight="700" fill="#1a1a1a">加权求和</text>
+    <text x="775" y="414" font-size="11.5" fill="#3a352c">→ 下一层</text>
+  </g>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="1.7">
+    <path d="M700,330 C720,345 742,352 770,359" marker-end="url(#arrowInk)"/>
+    <path d="M652,396 C668,393 683,399 698,396" marker-end="url(#arrowInk)"/>
+    <path d="M110,252 C140,330 400,360 538,360" marker-end="url(#arrowInk)"/>
+  </g>
+
+  <!-- 三条要点 -->
+  <g filter="url(#rough2)" font-size="13.5" fill="#3a352c">
+    <text x="76" y="455">① 总参数决定显存与专家通信；激活参数决定每 token 的计算量。</text>
+    <text x="76" y="481">② 路由要均衡：V3 用动态偏置做无辅助损失的负载均衡。</text>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="501" text-anchor="middle" font-size="11.5" fill="#6b6455" font-style="italic">
+      数字：V3 256 路由 + 1 共享，Top-8；Kimi K2 384 + 1，Top-8；Qwen3 128，Top-8
+    </text>
+  </g>
+</svg>

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520"
+     font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.031" numOctaves="3" seed="19" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3"
+                         xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.027" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9"
+                         xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="520" fill="url(#paper)"/>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,508 L16,506 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="48" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">训练 405B 模型，训练状态要 6.48 TB</text>
+    <path d="M275,58 Q450,65 625,57" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="77" text-anchor="middle" font-size="13.5" fill="#6b6455">混合精度 AdamW：每参数约 16 字节；这还没算激活值</text>
+  </g>
+
+  <!-- 堆叠条：2 + 2 + 4 + 4 + 4 = 16 字节/参数 -->
+  <g filter="url(#rough)">
+    <rect x="80" y="170" width="95" height="78" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.6"/>
+    <rect x="175" y="170" width="95" height="78" fill="#b9d3ee" stroke="#3f7fbf" stroke-width="1.6"/>
+    <rect x="270" y="170" width="190" height="78" fill="#f5e8d6" stroke="#8a4b08" stroke-width="1.6"/>
+    <rect x="460" y="170" width="190" height="78" fill="#e8cfa8" stroke="#8a4b08" stroke-width="1.6"/>
+    <rect x="650" y="170" width="190" height="78" fill="#d9b47c" stroke="#8a4b08" stroke-width="1.6"/>
+  </g>
+
+  <g filter="url(#rough2)" text-anchor="middle">
+    <g font-size="11.5" fill="#3a352c">
+      <text x="127" y="134">参数 BF16</text>
+      <text x="127" y="153">0.81 TB</text>
+      <text x="222" y="134">梯度 BF16</text>
+      <text x="222" y="153">0.81 TB</text>
+      <text x="365" y="134">FP32 主权重</text>
+      <text x="365" y="153">1.62 TB</text>
+      <text x="555" y="134">AdamW 动量 m</text>
+      <text x="555" y="153">1.62 TB</text>
+      <text x="745" y="134">AdamW 方差 v</text>
+      <text x="745" y="153">1.62 TB</text>
+    </g>
+  </g>
+
+  <!-- 合计标注 -->
+  <g filter="url(#rough)">
+    <path d="M80,275 L840,277" stroke="#2b2b2b" stroke-width="1.4"/>
+    <path d="M80,268 L80,284 M840,268 L840,284" stroke="#2b2b2b" stroke-width="1.4"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="450" y="266" font-size="14.5" font-weight="700" fill="#2b2b2b">405B 参数 × 16 bytes ≈ 6.48 TB</text>
+  </g>
+
+  <!-- 结论框 -->
+  <g filter="url(#rough)">
+    <rect x="150" y="305" width="600" height="86" rx="6" fill="#fdf3d8" stroke="#d4a72c" stroke-width="1.8"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="450" y="336" font-size="15" font-weight="700" fill="#2b2b2b">6.48 TB ÷ 80 GB ≈ 81 张 80GB H100</text>
+    <text x="450" y="364" font-size="12.5" fill="#6b6455">这还没算激活值、通信 buffer 和临时张量</text>
+  </g>
+
+  <!-- 三条要点 -->
+  <g filter="url(#rough2)" font-size="14" fill="#3a352c">
+    <text x="76" y="422">① 参数、梯度、优化器状态都要存；16 bytes/参数是混合精度 AdamW 的粗略口径。</text>
+    <text x="76" y="449">② ZeRO / FSDP 的本质，就是把这个账单切片分给多张卡，代价是通信。</text>
+    <text x="76" y="476">③ 同口径下 671B 模型约 10.7 TB，约 134 张 80GB 卡才放得下。</text>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="500" text-anchor="middle" font-size="12" fill="#6b6455" font-style="italic">
+      口径：BF16 权重/梯度各 2 字节；FP32 主权重、动量 m、方差 v 各 4 字节（ZeRO 论文的混合精度 Adam 估算）
+    </text>
+  </g>
+</svg>

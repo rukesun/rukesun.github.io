@@ -11,7 +11,25 @@
   <rights>All rights reserved 2026, Noah Sun</rights>
   <subtitle>技术博客 · 大模型与 AI 基础设施</subtitle>
   <title>Noah Sun's Home</title>
-  <updated>2026-12-11T16:02:30.770Z</updated>
+  <updated>2026-12-23T16:53:27.684Z</updated>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="模型训练与微调" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%BE%AE%E8%B0%83/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
+    <category term="预训练" scheme="https://blog.noahsun.top/tags/%E9%A2%84%E8%AE%AD%E7%BB%83/"/>
+    <category term="Scaling Laws" scheme="https://blog.noahsun.top/tags/Scaling-Laws/"/>
+    <category term="分布式训练" scheme="https://blog.noahsun.top/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83/"/>
+    <id>https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/"/>
+    <published>2026-12-23T16:45:00.000Z</published>
+    <summary>大模型不是训练脚本一跑就出来。本文按构造顺序拆解预训练：C≈6ND 的算力账本、数据清洗与配比、并行切分、优化器与 Loss Spike、故障恢复，以及如何判断“造出来了”。</summary>
+    <title>大模型构造全解析：预训练的数据、算力与稳定性</title>
+    <updated>2026-12-23T16:53:27.684Z</updated>
+  </entry>
   <entry>
     <author>
       <name>Noah Sun</name>
@@ -321,18 +339,5 @@
     <summary>TensorFlow 安装教程：梳理各系统与 Python 版本支持情况，分别用 virtualenv + pip 和 Docker 两种方式完成 CPU/GPU 环境搭建，并给出虚拟环境隔离的建议。</summary>
     <title>TensorFlow安装教程</title>
     <updated>2026-12-11T16:03:08.536Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>Noah Sun</name>
-    </author>
-    <category term="编程语言" scheme="https://blog.noahsun.top/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/"/>
-    <category term="技术资源" scheme="https://blog.noahsun.top/categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/%E6%8A%80%E6%9C%AF%E8%B5%84%E6%BA%90/"/>
-    <id>https://blog.noahsun.top/2019/12/01/recommended-study-resources/</id>
-    <link href="https://blog.noahsun.top/2019/12/01/recommended-study-resources/"/>
-    <published>2019-12-01T10:35:22.000Z</published>
-    <summary>推荐的学习资源合集：Golang 官方文档与教程，以及 MongoDB、Redis、SQL、Nginx 等数据库与中间件的高质量文档和入门材料。</summary>
-    <title>推荐的学习资源</title>
-    <updated>2026-12-11T16:01:25.406Z</updated>
   </entry>
 </feed>

@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<html class="theme-next pisces use-motion" lang="zh-CN,en,default">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2"/>
+<meta name="theme-color" content="#222">
+
+
+
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=6.4.2" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=6.4.2">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=6.4.2" color="#222">
+
+
+
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Pisces',
+    version: '6.4.2',
+    sidebar: {"position":"left","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: false,
+    fastclick: false,
+    lazyload: false,
+    tabs: true,
+    motion: {"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+  
+
+
+
+
+  <meta name="description" content="大模型不是训练脚本一跑就出来。本文按构造顺序拆解预训练：C≈6ND 的算力账本、数据清洗与配比、并行切分、优化器与 Loss Spike、故障恢复，以及如何判断“造出来了”。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="大模型构造全解析：预训练的数据、算力与稳定性">
+<meta property="og:url" content="https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/">
+<meta property="og:site_name" content="Noah Sun&#39;s Home">
+<meta property="og:description" content="大模型不是训练脚本一跑就出来。本文按构造顺序拆解预训练：C≈6ND 的算力账本、数据清洗与配比、并行切分、优化器与 Loss Spike、故障恢复，以及如何判断“造出来了”。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/llm-pretraining/01-pretraining-pipeline.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/llm-pretraining/02-moe-routing.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/llm-pretraining/03-training-memory.svg">
+<meta property="article:published_time" content="2026-12-23T16:45:00.000Z">
+<meta property="article:modified_time" content="2026-12-23T16:53:27.684Z">
+<meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="大模型">
+<meta property="article:tag" content="AI 工程化">
+<meta property="article:tag" content="预训练">
+<meta property="article:tag" content="Scaling Laws">
+<meta property="article:tag" content="分布式训练">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.noahsun.top/uploads/llm-pretraining/01-pretraining-pipeline.svg">
+
+
+
+  <link rel="alternate" href="/atom.xml" title="Noah Sun's Home" type="application/atom+xml" />
+
+
+
+
+  <link rel="canonical" href="https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/"/>
+
+
+
+<script type="text/javascript" id="page.configurations">
+  CONFIG.page = {
+    sidebar: "",
+  };
+</script>
+
+  
+
+  
+  
+    <meta name="keywords" content="大模型构造,预训练,Scaling Laws,分布式训练,MoE,Loss Spike,训练稳定性" />
+  
+
+
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/"},"headline":"大模型构造全解析：预训练的数据、算力与稳定性","description":"大模型不是训练脚本一跑就出来。本文按构造顺序拆解预训练：C≈6ND 的算力账本、数据清洗与配比、并行切分、优化器与 Loss Spike、故障恢复，以及如何判断“造出来了”。","datePublished":"2026-12-23T16:45:00.000Z","dateModified":"2026-12-23T16:53:27.684Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/","inLanguage":"zh-CN","keywords":["大模型构造","预训练","Scaling Laws","分布式训练","MoE","Loss Spike","训练稳定性"],"articleSection":"人工智能, 模型训练与微调"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"大模型构造全解析：预训练的数据、算力与稳定性","item":"https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/"}]}
+  </script>
+
+
+  <title>大模型构造全解析：预训练的数据、算力与稳定性 | Noah Sun's Home</title>
+  
+
+
+
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Q2L711MP3V"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-Q2L711MP3V');
+</script>
+
+
+
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?07c7e0461feabfd55d89458a5c4ae94b";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+
+
+
+
+  <noscript>
+  <style type="text/css">
+    .use-motion .motion-element,
+    .use-motion .brand,
+    .use-motion .menu-item,
+    .sidebar-inner,
+    .use-motion .post-block,
+    .use-motion .pagination,
+    .use-motion .comments,
+    .use-motion .post-header,
+    .use-motion .post-body,
+    .use-motion .collection-title { opacity: initial; }
+
+    .use-motion .logo,
+    .use-motion .site-title,
+    .use-motion .site-subtitle {
+      opacity: initial;
+      top: initial;
+    }
+
+    .use-motion {
+      .logo-line-before i { left: initial; }
+      .logo-line-after i { right: initial; }
+    }
+  </style>
+</noscript>
+
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="zh-CN">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-left page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    <div class="custom-logo-site-title">
+      <a href="/" class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Noah Sun's Home</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
+    
+  </div>
+
+  <div class="site-nav-toggle">
+    <button aria-label="切换导航栏">
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  
+    <ul id="menu" class="menu">
+      
+        
+        
+        
+          
+          <li class="menu-item menu-item-home">
+    <a href="/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-home"></i> <br />首页</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-archives">
+    <a href="/archives/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />归档</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-categories">
+    <a href="/categories/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-th"></i> <br />分类</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-tags">
+    <a href="/tags/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />标签</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-about">
+    <a href="/about/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-user"></i> <br />关于</a>
+  </li>
+
+      
+      
+        <li class="menu-item menu-item-search">
+          
+            <a href="javascript:;" class="popup-trigger">
+          
+            
+              <i class="menu-item-icon fa fa-search fa-fw"></i> <br />搜索</a>
+        </li>
+      
+    </ul>
+  
+
+  
+
+  
+    <div class="site-search">
+      
+  <div class="popup search-popup local-search-popup">
+  <div class="local-search-header clearfix">
+    <span class="search-icon">
+      <i class="fa fa-search"></i>
+    </span>
+    <span class="popup-btn-close">
+      <i class="fa fa-times-circle"></i>
+    </span>
+    <div class="local-search-input-wrapper">
+      <input autocomplete="off"
+             placeholder="搜索..." spellcheck="false"
+             type="text" id="local-search-input">
+    </div>
+  </div>
+  <div id="local-search-result"></div>
+</div>
+
+
+
+    </div>
+  
+</nav>
+
+
+
+  
+
+
+
+</div>
+    </header>
+
+    
+
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+            
+
+          
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="Noah Sun">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
+      <meta itemprop="image" content="/images/avatar.jpg">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Noah Sun's Home">
+    </span>
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">大模型构造全解析：预训练的数据、算力与稳定性
+              
+            
+          </h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+
+            
+            
+            
+
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+
+              
+                
+              
+
+              <time title="创建时间：2026-12-24 00:45:00 / 修改时间：00:53:27" itemprop="dateCreated datePublished" datetime="2026-12-24T00:45:00+08:00">2026-12-24</time>
+            
+
+            
+              
+
+              
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">分类于</span>
+              
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%BE%AE%E8%B0%83/" itemprop="url" rel="index"><span itemprop="name">模型训练与微调</span></a></span>
+
+                
+                
+              
+            </span>
+          
+
+          
+            
+              <span class="post-comments-count">
+                <span class="post-meta-divider">|</span>
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-comment-o"></i>
+                </span>
+                <a href="/2026/12/24/llm-pretraining-deep-dive/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/" itemprop="commentCount">0</span>
+                </a>
+              </span>
+            
+          
+
+          
+          
+
+          
+            <span class="post-meta-divider">|</span>
+            <span class="post-meta-item-icon"
+            >
+            <i class="fa fa-eye"></i>
+             阅读次数： 
+            <span class="busuanzi-value" id="busuanzi_value_page_pv" ></span>
+            </span>
+          
+
+          
+
+          
+              <div class="post-description">大模型不是训练脚本一跑就出来。本文按构造顺序拆解预训练：C≈6ND 的算力账本、数据清洗与配比、并行切分、优化器与 Loss Spike、故障恢复，以及如何判断“造出来了”。</div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+      
+
+      
+        <h2 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h2><p>很多人第一次接触“构造大模型”，会把它理解成“设计一个 Transformer，然后跑训练”。真正做过一次就会知道：架构往往是最先定下来、也最不需要频繁改的部分。真正卡住人的是另外四件事——<strong>数据够不够好、算力账算不算得过来、几千张卡怎么切、以及 loss 在某个凌晨三点突然炸了怎么办。</strong></p>
+<p>架构本身我已经在《<a href="/2026/02/26/transformer-architecture-deep-dive/">Transformer 架构深度解析</a>》里逐层拆过；微调与对齐在《<a href="/2026/03/19/llm-fine-tuning-deep-dive/">深入理解大模型微调</a>》里。这篇补的是中间那段：<strong>从一堆文本到一个 base model 的预训练全链路</strong>。它不重复讲 Q&#x2F;K&#x2F;V 怎么算，而是回答“把这东西真正造出来”会遇到什么。</p>
+<p><img src="/uploads/llm-pretraining/01-pretraining-pipeline.svg" alt="图 1 · 构造大模型的五段流水线：数据工程、Tokenizer、预训练、评估、后训练"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 1 · 构造大模型的五段流水线：架构只是起点</p>
+
+<blockquote>
+<p>本文的具体数字都来自公开技术报告，文末列了出处。不同报告对参数、token、算力的统计口径并不完全一致，横向比较时我会尽量标明口径。</p>
+</blockquote>
+<h2 id="一、先算账：构造大模型的算力公式"><a href="#一、先算账：构造大模型的算力公式" class="headerlink" title="一、先算账：构造大模型的算力公式"></a>一、先算账：构造大模型的算力公式</h2><h3 id="1-1-一个够用的估算：C-≈-6ND"><a href="#1-1-一个够用的估算：C-≈-6ND" class="headerlink" title="1.1 一个够用的估算：C ≈ 6ND"></a>1.1 一个够用的估算：C ≈ 6ND</h3><p>训练一个 Transformer，前向每个参数、每个 token 大约做 2 次浮点运算，反向大约是前向的 2 倍。合起来就是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">训练总算力 C ≈ 6 × N × D</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>N</code>：每个 token 实际参与计算的参数数量（不算 embedding，MoE 用<strong>激活参数</strong>）</li>
+<li><code>D</code>：训练 token 数</li>
+<li>这个公式忽略了注意力里随序列长度平方增长的项，也忽略了通信、重计算和 embedding，但用来做量级判断足够了。</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">training_flops</span>(<span class="params">n_params: <span class="built_in">float</span>, n_tokens: <span class="built_in">float</span></span>) -&gt; <span class="built_in">float</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;只算前向 + 反向的矩阵乘，忽略注意力 O(S^2) 项。&quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">return</span> <span class="number">6</span> * n_params * n_tokens</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># Llama 3 405B：405B 参数，15.6T token</span></span><br><span class="line"><span class="built_in">print</span>(<span class="string">f&quot;<span class="subst">&#123;training_flops(<span class="number">405e9</span>, <span class="number">15.6e12</span>):<span class="number">.2</span>e&#125;</span>&quot;</span>)   <span class="comment"># 3.79e+25</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># DeepSeek-V3：每 token 只激活 37B，训练 14.8T token</span></span><br><span class="line"><span class="built_in">print</span>(<span class="string">f&quot;<span class="subst">&#123;training_flops(<span class="number">37e9</span>, <span class="number">14.8e12</span>):<span class="number">.2</span>e&#125;</span>&quot;</span>)    <span class="comment"># 3.29e24</span></span><br></pre></td></tr></table></figure>
+
+<p>Llama 3 论文写 405B 模型训练用了约 <code>3.8 × 10^25</code> FLOPs，和 <code>6 × 405B × 15.6T</code> 对得上。可见这个粗糙公式已经能解释前沿训练量级。</p>
+<p>把 FLOPs 换成“需要多少张卡跑多久”，还要除以有效算力：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">GPU 小时 ≈ C / (单卡峰值 × MFU × 3600)</span><br></pre></td></tr></table></figure>
+
+<p>MFU（Model FLOPs Utilization）是实际算力占峰值的比例。Llama 3 405B 在 8K 序列长度下，8K 张和 16K 张 GPU 上的 BF16 MFU 分别是 <strong>43% 和 41%</strong>，长上下文配置降到 <strong>38%</strong>。也就是说，<strong>标称 989 TFLOPs 的 H100，实际能拿到的有效算力大约 380–430 TFLOPs</strong>。很多“训练一个模型要多久”的估算错在直接拿峰值算。</p>
+<h3 id="1-2-Chinchilla：20-token-参数，但别把它当铁律"><a href="#1-2-Chinchilla：20-token-参数，但别把它当铁律" class="headerlink" title="1.2 Chinchilla：20 token&#x2F;参数，但别把它当铁律"></a>1.2 Chinchilla：20 token&#x2F;参数，但别把它当铁律</h3><p>Chinchilla 给了一个很有用的经验：在固定训练算力下，loss 可以写成</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">L(N, D) = E + A / N^α + B / D^β</span><br></pre></td></tr></table></figure>
+
+<p>其中 <code>α ≈ 0.34</code>、<code>β ≈ 0.28</code>。把 <code>D = C / (6N)</code> 代进去对 <code>N</code> 求最优，会得到：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">N* ∝ C^0.5，D* ∝ C^0.5，D*/N* ≈ 20</span><br></pre></td></tr></table></figure>
+
+<p>这就是常说的“每个参数配 20 个 token”。Chinchilla 70B 用 1.4T token 打赢了 280B 的 Gopher，靠的正是这个配比。</p>
+<p>但要注意它回答的问题：<strong>给定训练算力，怎么把训练 loss 压到最低</strong>。它没有把推理成本算进去。</p>
+<p>大模型是要长期服务的。推理成本往往远大于一次性训练成本，于是现代模型普遍会<strong>过度训练（over-train）更小的模型</strong>：</p>
+<ul>
+<li>Llama 3 8B：15T token &#x2F; 8B 参数 &#x3D; <strong>1,875 token&#x2F;参数</strong>，远超 20。</li>
+<li>Llama 3 405B：15.6T &#x2F; 405B ≈ <strong>38.5 token&#x2F;参数</strong>。</li>
+<li>DeepSeek-V3：14.8T &#x2F; 671B（总参数）≈ 22 token&#x2F;参数；但按 37B 激活参数算是 400 token&#x2F;参数——MoE 的 <code>N/D</code> 口径本身就变模糊了。</li>
+</ul>
+<p>所以 Chinchilla 是校准直觉的起点，不是拍脑袋的规则。真正做决策时，Llama 3 的做法更值得学：先在小模型上拟合 scaling law，再外推。论文用 40M 到 16B 的模型拟合，外推到 <code>3.8 × 10^25</code> FLOPs 时预测“约 402B 参数、16.55T token”，最终选了 405B &#x2F; 15.6T。</p>
+<h3 id="1-3-从-FLOPs-到基础设施"><a href="#1-3-从-FLOPs-到基础设施" class="headerlink" title="1.3 从 FLOPs 到基础设施"></a>1.3 从 FLOPs 到基础设施</h3><p>前两行按“400 TFLOPs&#x2F;GPU 有效算力”粗算，最后一行用 Llama 3 论文的实际上报窗口：</p>
+<table>
+<thead>
+<tr>
+<th>计划</th>
+<th>FLOPs（6ND）</th>
+<th>GPU 小时</th>
+<th>折算时间</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1B 参数 × 100B token</td>
+<td>6.0e20</td>
+<td>约 420 GPU·小时</td>
+<td>8×H100 约 2 天</td>
+</tr>
+<tr>
+<td>7B 参数 × 1T token</td>
+<td>4.2e22</td>
+<td>约 29,000 GPU·小时</td>
+<td>8×H100 约 5 个月</td>
+</tr>
+<tr>
+<td>405B 参数 × 15.6T token</td>
+<td>3.8e25</td>
+<td>约 2,100 万 GPU·小时（54 天、最多 16,384 卡）</td>
+<td>54 天（实际）</td>
+</tr>
+</tbody></table>
+<p>如果用 6ND 和 400 TFLOPs&#x2F;GPU 去估算最后一行，会得到约 2,600 万 GPU 小时，比论文的 54 天窗口更多。这说明这类估算只能当量级：实际有效算力、MFU 的统计方式和“窗口”的定义并不完全一致。规划时留 20%–50% 的余量更稳妥。</p>
+<blockquote>
+<p>一个有用的自检：DeepSeek-V3 用 37B 激活参数、14.8T token，按 6ND 和 400 TFLOPs&#x2F;GPU 估出来约 230 万 GPU 小时；官方口径是 <strong>278.8 万 H800 GPU 小时</strong>（含预训练、长上下文和后训练），量级吻合。粗略公式能帮你判断一份训练计划是否自洽，但不能替代实际测量。</p>
+</blockquote>
+<p>DeepSeek-V3 技术报告给出的成本是：<strong>278.8 万 H800 GPU 小时，按每 GPU 小时 2 美元估算约 557.6 万美元</strong>。这个数字经常被简化成“500 万美元造出前沿模型”，但原报告写得很清楚：<strong>它不含此前为选择架构、算法和数据所做的研究，不含消融实验，也不含集群建设、人力和后续推理服务</strong>。看到任何训练成本数字，先问一句“包含什么”。</p>
+<h2 id="二、数据：上限是在这里定下来的"><a href="#二、数据：上限是在这里定下来的" class="headerlink" title="二、数据：上限是在这里定下来的"></a>二、数据：上限是在这里定下来的</h2><p>同一份架构，换一套数据，得到的是两个模型。数据侧的三个动作——<strong>去重、质量、配比</strong>——会直接变成 loss 曲线上的差距。</p>
+<h3 id="2-1-规模、来源与配比"><a href="#2-1-规模、来源与配比" class="headerlink" title="2.1 规模、来源与配比"></a>2.1 规模、来源与配比</h3><p>Llama 3 的预训练语料约 <strong>15T token</strong>，比 Llama 2 的 1.8T 大一个量级；它特意提高了代码和非英语数据的比例（非英语占 5% 以上），并在训练后期加入更新的网页数据、上采样数学数据、下采样识别出的低质量子集。换句话说，<strong>数据配比不是一次性写死的比例，而是随训练阶段变化的课程</strong>。</p>
+<p>Qwen3 把规模推到约 <strong>36T token</strong>，覆盖 <strong>119 种语言和方言</strong>，预训练分三段：</p>
+<ol>
+<li>第一阶段用超过 30T token、4K 上下文，铺通用语言能力和世界知识；</li>
+<li>第二阶段再训约 5T token，提高 STEM、编程和推理等知识密集型数据的比例；</li>
+<li>第三阶段用高质量长上下文数据，把窗口拉到 32K。</li>
+</ol>
+<p>这三个阶段的顺序值得注意：<strong>先铺广度，再提密度，最后拉长度</strong>。反过来做通常更贵，也更难调。</p>
+<p>Kimi K2 则强调“token 效率”：在 15.5T token 的预训练中引入合成数据，用改写（rephrasing）把知识、数学两个领域的高质量 token 做增广，同时刻意控制改写强度以避免显著过拟合。</p>
+<h3 id="2-2-清洗、去重与防污染"><a href="#2-2-清洗、去重与防污染" class="headerlink" title="2.2 清洗、去重与防污染"></a>2.2 清洗、去重与防污染</h3><p>一条工业级数据管线大致是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">抽取 → 语言识别 → 规则过滤 → 去重 → 质量打分 → 领域分类 → 配比 → 去污染</span><br></pre></td></tr></table></figure>
+
+<p>几个关键点：</p>
+<p><strong>去重不是只删重复文档。</strong> Llama 3 的管线同时做 URL 级、文档级、行级和段落级去重。重复数据会让模型把内容“背下来”，浪费 token，也会放大 benchmark 污染。网页语料里大量镜像站、转载和模板页，不做行&#x2F;段落级去重，训练集里同一段话可能出现几十次。</p>
+<p><strong>质量过滤要分层次。</strong> 常见做法包括：</p>
+<ul>
+<li>规则：乱码比例、标点密度、停用词、页面导航文本、过短文档；</li>
+<li>分类器：fastText 或小型模型给文档打质量分；</li>
+<li>统计：Llama 3 用 token 分布的 KL 散度过滤“异常 token 过多”的文档，用重复 n-gram 过滤套话。</li>
+</ul>
+<p><strong>安全与合规也是数据质量的一部分。</strong> 成人内容、PII、版权风险内容需要单独过滤或标注。这些不是“道德附赠项”，它们会直接影响模型能不能发布。</p>
+<p><strong>去污染要主动做。</strong> MMLU、GSM8K、HumanEval 这些 benchmark 的题面和答案如果混进训练集，分数就失去意义。常见做法是用 n-gram 重叠、模糊匹配把评测集从训练集中剔除，并保留一份完全不参与训练的 held-out 集。<strong>没有任何污染检查的 benchmark 分数，只能当参考，不能当结论。</strong></p>
+<p>一个反直觉的点：<strong>数据不是越“干净”越好。</strong> 过度过滤会让模型失去真实语料的长尾、噪声和多样性；究竟过滤到什么程度，应该在验证集上做消融，而不是凭感觉。</p>
+<h3 id="2-3-合成数据：从“爬”到“造”"><a href="#2-3-合成数据：从“爬”到“造”" class="headerlink" title="2.3 合成数据：从“爬”到“造”"></a>2.3 合成数据：从“爬”到“造”</h3><p>Qwen3 的数据工程里，合成数据占了重要位置：用 Qwen2.5-VL 从大量 PDF 类文档里提取文本，再用 Qwen2.5 清洗和提升提取质量；用 Qwen2.5-Math 和 Qwen2.5-Coder 合成教材、问答对和代码片段，规模达到数万亿 token 量级。Kimi K2 则用专门设计的改写管线来增广知识和数学数据。</p>
+<p>合成数据的好处是能补足真实语料里稀缺的数学、代码、长上下文和指令格式；风险是<strong>分布收缩</strong>——模型自己生成、自己训练，容易把“自己会的”越训越像。实践中的约束通常是：</p>
+<ul>
+<li>合成数据要经过过滤、验证或执行反馈，不是直接信；</li>
+<li>与真实数据混合，保持多样性；</li>
+<li>监控源分布和输出长度&#x2F;格式的偏移；</li>
+<li>在 held-out 上验证增益，而不是只看训练 loss。</li>
+</ul>
+<h3 id="2-4-Tokenizer：被低估的成本项"><a href="#2-4-Tokenizer：被低估的成本项" class="headerlink" title="2.4 Tokenizer：被低估的成本项"></a>2.4 Tokenizer：被低估的成本项</h3><p>Tokenizer 不直接决定模型的能力上限，但它决定了同一段文本要花多少 token，从而改变训练成本、序列长度和推理延迟。</p>
+<p>Llama 3 用了 <strong>128K 词表</strong>：其中 100K 来自 tiktoken，另外 28K 用于更好地覆盖非英语。论文报告，相比 Llama 2 的 tokenizer，英文压缩率从 <strong>3.17 字符&#x2F;token 提升到 3.94 字符&#x2F;token</strong>。Kimi K2 的词表是 160K；Qwen3 的词表也在 15 万量级。更大的词表能让序列更短，但 embedding 和 LM head 的参数各约 <code>V × d</code>，softmax 也更贵；对小模型来说，这部分占比可能很可观。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> transformers <span class="keyword">import</span> AutoTokenizer</span><br><span class="line"></span><br><span class="line">tok = AutoTokenizer.from_pretrained(<span class="string">&quot;meta-llama/Llama-3.1-8B&quot;</span>)</span><br><span class="line"><span class="keyword">for</span> text <span class="keyword">in</span> [</span><br><span class="line">    <span class="string">&quot;Large language models are built by pretraining.&quot;</span>,</span><br><span class="line">    <span class="string">&quot;大模型构造的关键，不只是 Transformer 架构。&quot;</span>,</span><br><span class="line">]:</span><br><span class="line">    ids = tok.encode(text, add_special_tokens=<span class="literal">False</span>)</span><br><span class="line">    <span class="built_in">print</span>(<span class="string">f&quot;<span class="subst">&#123;<span class="built_in">len</span>(text)=&#125;</span> <span class="subst">&#123;<span class="built_in">len</span>(ids)=&#125;</span> <span class="subst">&#123;<span class="built_in">len</span>(text)/<span class="built_in">len</span>(ids):<span class="number">.2</span>f&#125;</span> chars/token&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>同一段中文用不同 tokenizer 量出来的 token 数可能差很多。<strong>“我们用 10T token 训练”这句话，必须和 tokenizer 一起看才有意义。</strong></p>
+<p>Tokenizer 一旦定下就很难换。预训练后换词表，意味着重训 embedding 和输出层，还可能破坏已有表示。所以它要在一开始就按目标语言、代码、数学等场景做评估。</p>
+<h2 id="三、架构：构造时真正要做的几个选择"><a href="#三、架构：构造时真正要做的几个选择" class="headerlink" title="三、架构：构造时真正要做的几个选择"></a>三、架构：构造时真正要做的几个选择</h2><p>Transformer 的注意力、位置编码、残差和归一化已经在旧文里拆过，这里只讲<strong>会改变训练成本与稳定性</strong>的几个选择。</p>
+<h3 id="3-1-Dense-还是-MoE"><a href="#3-1-Dense-还是-MoE" class="headerlink" title="3.1 Dense 还是 MoE"></a>3.1 Dense 还是 MoE</h3><p>Dense 模型每个 token 都经过全部参数，结构简单、行为可预测；Llama 3 405B 就是 Dense。MoE 把 FFN 拆成很多专家，每个 token 只路由到其中一部分：</p>
+<ul>
+<li><strong>DeepSeek-V3</strong>：671B 总参数、37B 激活；256 个路由专家 + 1 个共享专家，每 token 选 Top-8。</li>
+<li><strong>Kimi K2</strong>：1.04T 总参数、32B 激活；384 个路由专家 + 1 个共享，Top-8。</li>
+<li><strong>Qwen3-235B-A22B</strong>：235B 总参数、22B 激活；128 个专家，每 token 选 8 个。</li>
+</ul>
+<p>MoE 的核心账本是：<strong>容量按总参数算，算力按激活参数算</strong>。但它不是免费午餐：</p>
+<ul>
+<li>总参数决定显存和专家通信量，部署时仍要存下全部专家；</li>
+<li>路由可能塌缩到少数专家，需要负载均衡；</li>
+<li>训练时专家并行的 all-to-all 通信很重；</li>
+<li>推理时 batch 小，专家利用率会下降。</li>
+</ul>
+<p><img src="/uploads/llm-pretraining/02-moe-routing.svg" alt="图 2 · MoE 路由：token 经 Router 选 Top-8 专家，另有共享专家必经，再加权求和"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 2 · MoE 的路由：总参数决定容量，激活参数决定单 token 计算</p>
+
+<p>DeepSeek-V3 用了一个很值得注意的技巧：<strong>无辅助损失的负载均衡</strong>。它不靠一个显式的 aux loss 去“惩罚”不均，而是给每个专家一个按负载动态更新的偏置项，只在选专家时使用偏置，计算门控权重时仍用原始亲和度。这样既平衡了负载，又避免辅助损失干扰主任务。</p>
+<h3 id="3-2-注意力与上下文"><a href="#3-2-注意力与上下文" class="headerlink" title="3.2 注意力与上下文"></a>3.2 注意力与上下文</h3><ul>
+<li><strong>GQA</strong>：Llama 3 405B 有 128 个 query 头、8 个 KV 头。它主要节省推理时的 KV Cache 和显存&#x2F;带宽，对长上下文部署很关键。</li>
+<li><strong>MLA</strong>：DeepSeek-V3 和 Kimi K2 用 Multi-head Latent Attention 压缩 KV，降低推理时的 KV 存储。</li>
+<li><strong>RoPE</strong>：Llama 3 的 RoPE base frequency 设为 500,000，并在预训练后做长上下文继续训练（8K → 128K）；Qwen3 在长上下文阶段把 RoPE base frequency 调到 1,000,000，并配合 YaRN 等外推方法。</li>
+</ul>
+<p><strong>“支持 128K”不等于“用 128K 训练过”。</strong> 常见做法是先按 8K&#x2F;4K 预训练，再用少量长序列数据做 continued pretraining。长上下文训练时，注意力的 <code>O(S²)</code> 成本、激活显存和通信都会上来；Llama 3 在 128K 阶段把上下文并行开到 16 路，MFU 从 41% 降到 38%。</p>
+<h3 id="3-3-归一化与激活"><a href="#3-3-归一化与激活" class="headerlink" title="3.3 归一化与激活"></a>3.3 归一化与激活</h3><p>现代 LLM 的常见组合是 RMSNorm + SwiGLU + RoPE。Qwen3 额外加了 <strong>QK-Norm</strong> 来改善训练稳定性；Kimi K2 在优化器侧用 <strong>QK-Clip</strong> 控制 attention logits。别小看这些“小改动”——在几千张卡上，它们决定的是训练能不能连续跑完几万亿 token。</p>
+<p>架构选择要服从规模：<strong>先在 1B 以下做消融，再放大</strong>。Llama 3 选择了 Dense；对要同时管理数据、16K 卡、长上下文、后训练和安全发布的团队来说，主干稳定、行为可预测本身就是重要考量。架构上的“新”，不一定比数据或训练系统上的改进更值钱。</p>
+<h2 id="四、并行：把-6-48TB-的状态分到几千张卡"><a href="#四、并行：把-6-48TB-的状态分到几千张卡" class="headerlink" title="四、并行：把 6.48TB 的状态分到几千张卡"></a>四、并行：把 6.48TB 的状态分到几千张卡</h2><h3 id="4-1-先看账单"><a href="#4-1-先看账单" class="headerlink" title="4.1 先看账单"></a>4.1 先看账单</h3><p>混合精度 AdamW 训练时，每个参数大致要存：</p>
+<ul>
+<li>BF16 权重：2 字节</li>
+<li>BF16 梯度：2 字节</li>
+<li>FP32 主权重：4 字节</li>
+<li>AdamW 动量 m：4 字节</li>
+<li>AdamW 方差 v：4 字节</li>
+</ul>
+<p>合计约 <strong>16 字节&#x2F;参数</strong>（<a target="_blank" rel="noopener" href="https://arxiv.org/abs/1910.02054">ZeRO 论文</a> 的混合精度 Adam 口径）。405B 模型就是 <strong>6.48 TB</strong>，671B 模型约 <strong>10.7 TB</strong>。这还没算激活值、通信 buffer 和临时张量。</p>
+<p><img src="/uploads/llm-pretraining/03-training-memory.svg" alt="图 3 · 405B 模型训练状态显存账单：参数、梯度、主权重与 AdamW 状态合计 6.48TB"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 3 · 405B 模型的训练状态账单：仅状态就要 6.48TB</p>
+
+<p>6.48TB ÷ 80GB ≈ <strong>81 张 H100</strong>，这还只是训练状态。所以“一张卡放不下”不是一句感慨，而是并行策略的起点。</p>
+<h3 id="4-2-五种切法"><a href="#4-2-五种切法" class="headerlink" title="4.2 五种切法"></a>4.2 五种切法</h3><table>
+<thead>
+<tr>
+<th>并行方式</th>
+<th>切什么</th>
+<th>主要通信</th>
+<th>典型位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>数据并行（DP &#x2F; FSDP）</td>
+<td>数据；FSDP 还会切参数、梯度、优化器状态</td>
+<td>all-reduce &#x2F; reduce-scatter</td>
+<td>最外层，跨节点</td>
+</tr>
+<tr>
+<td>张量并行（TP）</td>
+<td>单层内的权重矩阵</td>
+<td>每层多次 all-reduce</td>
+<td>节点内，走 NVLink</td>
+</tr>
+<tr>
+<td>流水线并行（PP）</td>
+<td>按层切成多个 stage</td>
+<td>相邻 stage 间传激活</td>
+<td>跨节点</td>
+</tr>
+<tr>
+<td>专家并行（EP）</td>
+<td>MoE 的专家</td>
+<td>all-to-all</td>
+<td>MoE 层，跨节点</td>
+</tr>
+<tr>
+<td>上下文并行（CP）</td>
+<td>序列维度</td>
+<td>ring attention 等</td>
+<td>长上下文</td>
+</tr>
+</tbody></table>
+<p>几个实践结论：</p>
+<p><strong>TP 只放在节点内。</strong> 每层前向、反向都要 all-reduce，跨节点会被网络拖死。Llama 3 的 TP 一直是 8 路，正好一台服务器 8 张 H100（TP 的经典实现是 <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1909.08053">Megatron-LM</a>）。</p>
+<p><strong>PP 的主要敌人是气泡。</strong> 流水线 stage 多、microbatch 少时，大部分时间在等。交错调度、增加 microbatch、把前向&#x2F;反向&#x2F;通信重叠，都是在压气泡。DeepSeek-V3 的 DualPipe 就是干这个的。</p>
+<p><strong>EP 的 all-to-all 是 MoE 训练的核心瓶颈。</strong> DeepSeek-V3 在 2,048 张 H800 上用了 16 路 PP、跨 8 个节点的 64 路 EP、ZeRO-1 数据并行，并且<strong>没有用 TP</strong>——它靠模型设计和内存优化把 TP 省掉了。</p>
+<p><strong>四维并行的顺序按带宽排。</strong> Llama 3 的顺序是 <code>[TP, CP, PP, DP]</code>：越靠内通信越频繁、越等不起，就放得越近；DP 在最外层，能容忍更高延迟。</p>
+<h3 id="4-3-真实配置"><a href="#4-3-真实配置" class="headerlink" title="4.3 真实配置"></a>4.3 真实配置</h3><p>Llama 3 405B 论文 Table 4 给出的几组配置很值得看：</p>
+<table>
+<thead>
+<tr>
+<th>GPU 数</th>
+<th>并行配置（TP &#x2F; CP &#x2F; PP &#x2F; DP）</th>
+<th>序列长度</th>
+<th>MFU</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>8,192</td>
+<td>8 &#x2F; 1 &#x2F; 16 &#x2F; 64</td>
+<td>8K</td>
+<td>43%</td>
+</tr>
+<tr>
+<td>16,384</td>
+<td>8 &#x2F; 1 &#x2F; 16 &#x2F; 128</td>
+<td>8K</td>
+<td>41%</td>
+</tr>
+<tr>
+<td>16,384</td>
+<td>8 &#x2F; 16 &#x2F; 16 &#x2F; 8</td>
+<td>131,072</td>
+<td>38%</td>
+</tr>
+</tbody></table>
+<p>同一模型，长上下文时把 DP 换成 CP，因为序列变长后激活和 attention 显存先爆；GPU 翻倍但每份数据变少，MFU 反而从 43% 降到 41%。</p>
+<p>一个用 FSDP 把状态切到 8 卡上的最小示意：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 真实训练还需要 activation checkpointing、梯度累积、优化器状态分片、</span></span><br><span class="line"><span class="comment"># 数据加载器状态恢复和 checkpoint 管理；这里只示意 FSDP 的接入点。</span></span><br><span class="line"><span class="keyword">import</span> torch</span><br><span class="line"><span class="keyword">from</span> torch.distributed.fsdp <span class="keyword">import</span> (</span><br><span class="line">    FullyShardedDataParallel <span class="keyword">as</span> FSDP,</span><br><span class="line">    MixedPrecision,</span><br><span class="line">    ShardingStrategy,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">model = FSDP(</span><br><span class="line">    model,</span><br><span class="line">    sharding_strategy=ShardingStrategy.FULL_SHARD,</span><br><span class="line">    mixed_precision=MixedPrecision(</span><br><span class="line">        param_dtype=torch.bfloat16,</span><br><span class="line">        reduce_dtype=torch.float32,</span><br><span class="line">    ),</span><br><span class="line">    device_id=torch.cuda.current_device(),</span><br><span class="line">    use_orig_params=<span class="literal">True</span>,</span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+
+<h2 id="五、优化器与稳定性：loss-曲线是系统状态"><a href="#五、优化器与稳定性：loss-曲线是系统状态" class="headerlink" title="五、优化器与稳定性：loss 曲线是系统状态"></a>五、优化器与稳定性：loss 曲线是系统状态</h2><h3 id="5-1-默认配方"><a href="#5-1-默认配方" class="headerlink" title="5.1 默认配方"></a>5.1 默认配方</h3><p>大模型预训练的默认优化器仍是 AdamW：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">β1 = 0.9，β2 = 0.95，weight decay = 0.1，gradient clip = 1.0</span><br><span class="line">warmup 若干千步，然后 cosine 或 WSD 衰减</span><br></pre></td></tr></table></figure>
+
+<p>Llama 3 405B 的峰值学习率是 <strong>8e-5</strong>，warmup <strong>8,000 步</strong>，之后 cosine 衰减；作为对比，Llama 3 8B 的峰值学习率是 3e-4。模型越大，学习率通常越小。</p>
+<p>Kimi K2 用的是 <strong>WSD（Warmup-Stable-Decay）</strong> 调度：500 步 warmup 到 2e-4，前 10T token 保持恒定，最后 5.5T token 用 cosine 衰减到 2e-5；全局 batch 为 67M token，weight decay 0.1。WSD 的好处是大部分训练处于稳定学习率，便于中途续训、换数据配比；末段退火再收尾。</p>
+<p>优化器也在变。Kimi K2 用 <strong>MuonClip</strong>：以 Muon 为基础（通常对 2D 隐藏层参数用 Muon，embedding、输出层、归一化等留给 AdamW），再叠加 QK-Clip 控制 attention logits。K2 报告在 15.5T token 上<strong>没有出现一次 loss spike</strong>。更早的 Moonlight 工作报告，Muon 在计算最优训练下相对 AdamW 约有 <strong>2 倍计算效率</strong>——但这是在小规模上测的，不能直接外推到 1T 模型。</p>
+<h3 id="5-2-Loss-Spike-的排查"><a href="#5-2-Loss-Spike-的排查" class="headerlink" title="5.2 Loss Spike 的排查"></a>5.2 Loss Spike 的排查</h3><p>训练到某个时刻，loss 突然跳起来，通常按这个顺序排查：</p>
+<ol>
+<li><strong>先看梯度范数和 loss 的形状</strong>：单步尖峰、持续发散，还是周期性的？</li>
+<li><strong>看数据</strong>：是否是某个异常 batch——超长样本、重复样本、脏数据、特殊字符？记录 batch 的 shard、样本 hash，否则事后无法定位。</li>
+<li><strong>看数值</strong>：attention logits 是否过大、FP16 是否溢出、累加精度是否不够？</li>
+<li><strong>看路由</strong>（MoE）：是否塌缩到少数专家、负载是否极度不均？</li>
+<li><strong>看学习率&#x2F;预热</strong>：是否 warmup 不够、峰值过高、warmup 后期突变？</li>
+</ol>
+<p>应对手段分为“训练中”和“训练前”：</p>
+<ul>
+<li>训练中：梯度裁剪、跳过异常 batch、回滚到最近 checkpoint 并调低学习率&#x2F;换数据顺序；</li>
+<li>训练前：QK-Norm、QK-Clip、z-loss、FP32 关键累加、更稳的初始化、更合理的 warmup。</li>
+</ul>
+<p>DeepSeek-V3 报告全程<strong>没有不可恢复的 loss spike，也没有回滚</strong>；Kimi K2 用 QK-Clip 做到零 spike；Qwen3 的架构里加了 QK-Norm。这些案例的共同点是：<strong>稳定性被写进了架构和优化器，而不是靠运气</strong>。但“某次训练没炸”不等于配方普适——数据、集群、精度变了，都要重新验证。</p>
+<h3 id="5-3-精度"><a href="#5-3-精度" class="headerlink" title="5.3 精度"></a>5.3 精度</h3><p>主流预训练用 <strong>BF16</strong>：动态范围大，不容易像 FP16 那样溢出；梯度累加、优化器状态、主权重通常保留 FP32。如果所有状态都用低精度，参数更新可能被“吞掉”。</p>
+<p>DeepSeek-V3 在 671B 规模上验证了 <strong>FP8 混合精度训练</strong>：权重&#x2F;激活用 FP8，按块做缩放，关键累加用更高精度，最终训练稳定、无回滚。FP8 不是“把 dtype 一改了事”，它要处理缩放因子、溢出、累加精度和通信量化；任何一环没处理好，loss 会第一时间告诉你。</p>
+<h2 id="六、训练系统：故障是常态"><a href="#六、训练系统：故障是常态" class="headerlink" title="六、训练系统：故障是常态"></a>六、训练系统：故障是常态</h2><h3 id="6-1-有效训练时间"><a href="#6-1-有效训练时间" class="headerlink" title="6.1 有效训练时间"></a>6.1 有效训练时间</h3><p>Llama 3 405B 的 54 天预训练窗口里，共发生 <strong>466 次作业中断</strong>，其中 <strong>419 次是意外中断</strong>，只有 47 次是计划维护。意外中断里约 78% 归因于已确认或疑似的硬件问题；尽管平均每 3 小时左右就有一次意外中断，<strong>有效训练时间仍保持在 90% 以上</strong>，且只有 <strong>3 次</strong>需要重大人工干预。</p>
+<p>这组数字说明：在万卡规模，故障不是异常，而是日程的一部分。真正决定效率的是：</p>
+<ul>
+<li>checkpoint 频率与写入带宽的平衡；</li>
+<li>分布式 checkpoint 的加载速度；</li>
+<li>数据加载器、优化器状态、随机数状态能否确定性恢复；</li>
+<li>健康检查、NCCL 超时、慢节点（straggler）检测；</li>
+<li>自动重启和自动化运维。</li>
+</ul>
+<p><strong>训练系统的 KPI 是有效训练时间（goodput），不是 GPU 利用率。</strong> 一个 MFU 40% 但每两小时挂一次的集群，实际产出可能不如 MFU 35% 但能连续跑两周的集群。</p>
+<h3 id="6-2-观测什么"><a href="#6-2-观测什么" class="headerlink" title="6.2 观测什么"></a>6.2 观测什么</h3><p>至少要持续记录：</p>
+<ul>
+<li>loss（按 step&#x2F;按 token）、梯度范数、学习率；</li>
+<li>step time、tokens&#x2F;s、MFU；</li>
+<li>显存、网络带宽、NCCL 错误；</li>
+<li>MoE 的专家负载（最大&#x2F;最小专家 token 数）；</li>
+<li>数据 shard、样本长度分布；</li>
+<li>checkpoint 耗时与失败次数。</li>
+</ul>
+<p><strong>把配置版本、数据 mix 版本、代码 commit 一起记录下来。</strong> 否则 loss 变了你根本不知道是数据的问题、代码的问题，还是超参的问题。</p>
+<h3 id="6-3-成本口径"><a href="#6-3-成本口径" class="headerlink" title="6.3 成本口径"></a>6.3 成本口径</h3><p>DeepSeek-V3 的 2.788M H800 GPU 小时、约 557.6 万美元，是一个很清晰的账本：预训练、长上下文扩展、后训练都算在内；按 $2&#x2F;GPU·小时估算。但它<strong>不含</strong>早期研究、消融实验、集群建设、人力和推理服务。Llama 3 405B 的 54 天、最多 16,384 张 H100 约是 <strong>2,100 万 GPU 小时</strong>的窗口，如果按 $2&#x2F;GPU·小时粗算约 4,200 万美元——但 Meta 用的是自有集群，实际成本结构完全不同。</p>
+<p>讨论成本时，至少要说清楚三件事：<strong>算力单价、统计范围、是否包含失败重跑和前期研究</strong>。否则“500 万美元造出前沿模型”这类说法只会误导。</p>
+<h2 id="七、评估：怎么知道“造出来了”"><a href="#七、评估：怎么知道“造出来了”" class="headerlink" title="七、评估：怎么知道“造出来了”"></a>七、评估：怎么知道“造出来了”</h2><h3 id="7-1-训练中看什么"><a href="#7-1-训练中看什么" class="headerlink" title="7.1 训练中看什么"></a>7.1 训练中看什么</h3><ul>
+<li><strong>验证集 loss</strong>：按固定 token 数或 bits-per-byte 统计。不同 tokenizer 的 loss 不能直接比，跨模型比较时要用 bits-per-byte 或统一 tokenizer。</li>
+<li><strong>loss 曲线</strong>：平滑下降不代表能力线性增长，但突然变差一定有问题。</li>
+<li><strong>scaling law</strong>：用多个规模、多个 token 预算拟合，外推目标规模，而不是只看一个点。</li>
+</ul>
+<h3 id="7-2-Benchmark-与污染"><a href="#7-2-Benchmark-与污染" class="headerlink" title="7.2 Benchmark 与污染"></a>7.2 Benchmark 与污染</h3><p>MMLU、GSM8K、HumanEval、MATH、GPQA 等是常用体检项，但要注意：</p>
+<ul>
+<li>base model 和 instruct model 要分开报；</li>
+<li>prompt 模板、few-shot 数、采样参数、judge 模型都会影响分数；</li>
+<li><strong>必须先做去污染</strong>，并报告检查方法；</li>
+<li>不同报告的 harness 不同，不能直接横比。</li>
+</ul>
+<p><strong>benchmark 是体检，不是健身目标。</strong> 为了刷分去调数据配比，很容易把模型调成“只会考试”。</p>
+<h3 id="7-3-长上下文与多语言"><a href="#7-3-长上下文与多语言" class="headerlink" title="7.3 长上下文与多语言"></a>7.3 长上下文与多语言</h3><p>长上下文要看长度分桶的检索&#x2F;推理成绩（如 RULER），还要确认短文本性能没有退化——位置编码外推经常出现“长文本行、短文本崩”的情况。多语言则要单独评估小语种，而不是只看英语平均分。Qwen3 把语言覆盖从 29 种扩到 119 种，这种扩展必须配合分语言的评估，否则“支持”只是 tokenizer 层面的事。</p>
+<h3 id="7-4-评估是基础设施"><a href="#7-4-评估是基础设施" class="headerlink" title="7.4 评估是基础设施"></a>7.4 评估是基础设施</h3><p>提前把 eval harness 写好、固定版本、训练中定期跑。<strong>不要等到训练结束才第一次跑评测</strong>——那时你已经没有时间改数据配比和超参了。保留一份完全隔离的 held-out 集，不要用测试集调参。Llama 3 用 scaling law 预测下游表现，Qwen3 用小型 proxy model 做数据 mixture 的实例级消融，都是在“放大之前先验证”。</p>
+<h2 id="八、后训练：预训练负责“会”，后训练负责“会用”"><a href="#八、后训练：预训练负责“会”，后训练负责“会用”" class="headerlink" title="八、后训练：预训练负责“会”，后训练负责“会用”"></a>八、后训练：预训练负责“会”，后训练负责“会用”</h2><p>Base model 只是一个 next-token predictor。要把“会预测下一个词”变成“会回答问题、会调用工具、会按指令做事”，还需要后训练：</p>
+<ul>
+<li><strong>SFT</strong>：用指令-回答数据教格式和任务；</li>
+<li><strong>偏好优化</strong>：RLHF、DPO 等方法让输出更符合人类偏好；</li>
+<li><strong>RLVR &#x2F; 推理 RL</strong>：用可验证的奖励（数学答案、代码测试）做强化学习，DeepSeek-R1 的 GRPO 是代表；</li>
+<li><strong>蒸馏</strong>：Qwen3 用强到弱蒸馏把旗舰模型的推理和模式切换能力传给小模型；</li>
+<li><strong>Agentic 数据</strong>：Kimi K2 在后训练里做大规模 agentic 数据合成和联合 RL。</li>
+</ul>
+<p><strong>预训练决定上限，后训练决定能不能把上限取出来。</strong> 预训练 loss 低但后训练配方差，模型可能“知道很多，但不会用”；反过来，后训练再强也补不回预训练缺失的世界知识。两条链路的细节可以看《<a href="/2026/03/19/llm-fine-tuning-deep-dive/">深入理解大模型微调</a>》。</p>
+<h2 id="九、四个真实配方"><a href="#九、四个真实配方" class="headerlink" title="九、四个真实配方"></a>九、四个真实配方</h2><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>架构</th>
+<th>总参数 &#x2F; 激活</th>
+<th>预训练 token</th>
+<th>算力与硬件</th>
+<th>值得注意</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Llama 3.1 405B（2024）</td>
+<td>Dense</td>
+<td>405B &#x2F; 405B</td>
+<td>15.6T</td>
+<td>3.8e25 FLOPs；最多 16,384 张 H100；54 天</td>
+<td>4D 并行；8K→128K 分阶段长上下文；MFU 38%–43%</td>
+</tr>
+<tr>
+<td>DeepSeek-V3（2024）</td>
+<td>MoE + MLA</td>
+<td>671B &#x2F; 37B</td>
+<td>14.8T</td>
+<td>2,048 张 H800；278.8 万 GPU 小时</td>
+<td>FP8 训练；DualPipe；EP64 &#x2F; PP16；无回滚</td>
+</tr>
+<tr>
+<td>Qwen3-235B-A22B（2025）</td>
+<td>MoE</td>
+<td>235B &#x2F; 22B</td>
+<td>约 36T</td>
+<td>未公开</td>
+<td>119 种语言；三阶段预训练；QK-Norm；混合思考模式</td>
+</tr>
+<tr>
+<td>Kimi K2（2025）</td>
+<td>MoE + MLA</td>
+<td>1.04T &#x2F; 32B</td>
+<td>15.5T</td>
+<td>未公开</td>
+<td>MuonClip；15.5T 零 loss spike；160K 词表；384 专家</td>
+</tr>
+</tbody></table>
+<p>读这张表时注意：</p>
+<ul>
+<li><strong>Dense 和 MoE 不能直接按参数量比。</strong> Llama 3 405B 每 token 算 405B，DeepSeek-V3 每 token 只算 37B；但 V3 要存 671B 的权重和专家通信。</li>
+<li><strong>token 数要和 tokenizer 一起看。</strong> 128K 词表和 160K 词表下，同样的 token 数对应的文本量不同。</li>
+<li><strong>硬件与精度不同。</strong> 405B 用 16K H100 的 BF16，V3 用 2,048 H800 的 FP8；直接比天数或 GPU 数没有意义。</li>
+<li><strong>成本口径不同。</strong> V3 的 557.6 万美元是官方训练账本，不含前期研究和推理。</li>
+</ul>
+<p>这四个配方代表四种设计点：<strong>Dense 的简单可控、MoE 的容量&#x2F;算力分离、数据规模的极致扩张、优化器与稳定性的协同设计</strong>。没有哪一条是唯一正确的。</p>
+<h2 id="十、给小团队的路线"><a href="#十、给小团队的路线" class="headerlink" title="十、给小团队的路线"></a>十、给小团队的路线</h2><p>如果不在前沿实验室，我建议按这个顺序走：</p>
+<p><strong>1）先用小模型跑通全链路。</strong> 1B 参数、100B token，按 400 TFLOPs&#x2F;GPU 约 420 GPU·小时，8 张 H100 约 2 天。目标不是训出好模型，而是验证数据管线、训练脚本、checkpoint、评测和恢复流程。</p>
+<p><strong>2）别低估 7B 的门槛。</strong> 7B × 1T token 约 29,000 GPU·小时；8 张 H100 约 5 个月。没有 32–64 张卡和稳定的工程团队，从零预训练 7B 并不现实。</p>
+<p><strong>3）做 continued pretraining 而不是从零开始。</strong> 拿开源 base model，在自己的领域数据上继续预训练；混入通用数据防止灾难性遗忘，学习率比预训练小，监控通用能力和领域能力两套评测。这条路比 SFT 更重，但比从零训练现实得多。</p>
+<p><strong>4）用完全开放的项目对照。</strong> OLMo 2 释放了 7B&#x2F;13B（最高 5T token）和 32B（最高 6T token）的模型、数据、训练代码、日志和中间 checkpoint；它不解决“你也成为前沿实验室”的问题，但能让你看到一份完整 recipe 长什么样。</p>
+<table>
+<thead>
+<tr>
+<th>计划</th>
+<th>6ND FLOPs</th>
+<th>GPU 小时 @400 TFLOPs</th>
+<th>8×H100 时间</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1B × 100B token</td>
+<td>6.0e20</td>
+<td>约 420</td>
+<td>约 2 天</td>
+</tr>
+<tr>
+<td>7B × 1T token</td>
+<td>4.2e22</td>
+<td>约 29,000</td>
+<td>约 5 个月</td>
+</tr>
+</tbody></table>
+<p>预算要留 2–3 倍给数据、失败重跑和调参。<strong>先在纸上算账，再买卡。</strong></p>
+<h2 id="十一、常见误区"><a href="#十一、常见误区" class="headerlink" title="十一、常见误区"></a>十一、常见误区</h2><ol>
+<li><strong>“参数量越大越好。”</strong> 数据、算力、训练配方和优化器同样决定能力；MoE 还要区分总参数与激活参数。</li>
+<li><strong>“Chinchilla 说 20 token&#x2F;参数，所以必须 1:20。”</strong> 那只是固定训练算力下的训练最优；产品要算推理成本，普遍会 over-train。</li>
+<li><strong>“数据越多越好。”</strong> 质量、去重、配比、去污染比单纯堆量更影响有效 token。</li>
+<li><strong>“MoE 的 37B 就是 37B 模型。”</strong> 显存要按 671B 算，算力按 37B 算，通信按专家并行算。</li>
+<li><strong>“开源权重 &#x3D; 可以复现。”</strong> 数据、清洗代码、训练日志、超参、评测 harness 常常没有公开；OLMo 2 这样的完全开放项目是少数。</li>
+<li><strong>“loss 没炸就成功了。”</strong> 还要看下游能力、长上下文、多语言、污染和后训练效果。</li>
+<li><strong>“支持 128K 就是训练过 128K。”</strong> 上下文扩展通常需要额外的 continued pretraining，且短文本能力可能退化。</li>
+</ol>
+<h2 id="十二、结语"><a href="#十二、结语" class="headerlink" title="十二、结语"></a>十二、结语</h2><p>构造大模型是一个循环：<strong>假设 → 小规模消融 → 放大 → 评估 → 调整</strong>。架构只是第一行；数据和训练系统是后面的几千行。</p>
+<p>如果只记三句话：</p>
+<ol>
+<li><strong>数据决定上限，算力决定你能探多高，稳定性决定你能不能走到那里。</strong></li>
+<li>每看到一个配置，先问三个问题：<strong>总参数还是激活参数？算力还是显存？训练成本还是推理成本？</strong></li>
+<li>不要迷信单个 benchmark，也不要迷信单个数字；看口径、看 recipe、看评估方法。</li>
+</ol>
+<p>推理侧的优化可以接着看《<a href="/2026/12/10/pagedattention-deep-dive/">PagedAttention 深度解析</a>》和《<a href="/2026/03/19/vllm-core-principles-deep-dive/">深度解析 vLLM</a>》；把 base model 变成助手，则看《<a href="/2026/03/19/llm-fine-tuning-deep-dive/">深入理解大模型微调</a>》。</p>
+<h2 id="参考文献"><a href="#参考文献" class="headerlink" title="参考文献"></a>参考文献</h2><ol>
+<li>Kaplan et al., <em>Scaling Laws for Neural Language Models</em>, 2020. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2001.08361">arXiv:2001.08361</a></li>
+<li>Hoffmann et al., <em>Training Compute-Optimal Large Language Models</em>, 2022. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2203.15556">arXiv:2203.15556</a></li>
+<li>Llama Team, <em>The Llama 3 Herd of Models</em>, 2024. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2407.21783">arXiv:2407.21783</a></li>
+<li>DeepSeek-AI, <em>DeepSeek-V3 Technical Report</em>, 2024. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2412.19437">arXiv:2412.19437</a></li>
+<li>Qwen Team, <em>Qwen3 Technical Report</em>, 2025. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2505.09388">arXiv:2505.09388</a>；<a target="_blank" rel="noopener" href="https://qwenlm.github.io/blog/qwen3/">Qwen3 官方博客</a></li>
+<li>Kimi Team, <em>Kimi K2: Open Agentic Intelligence</em>, 2025. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2507.20534">arXiv:2507.20534</a></li>
+<li>Liu et al., <em>Muon is Scalable for LLM Training</em>, 2025. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2502.16982">arXiv:2502.16982</a></li>
+<li>OLMo Team, <em>OLMo 2</em>, 2025. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2501.00656">arXiv:2501.00656</a>；<a target="_blank" rel="noopener" href="https://allenai.org/olmo2">AllenAI OLMo 2</a></li>
+<li>Rajbhandari et al., <em>ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</em>, 2020. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1910.02054">arXiv:1910.02054</a></li>
+<li>Shoeybi et al., <em>Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism</em>, 2019. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1909.08053">arXiv:1909.08053</a></li>
+<li>DeepSeek-AI, <em>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</em>, 2025. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2501.12948">arXiv:2501.12948</a></li>
+</ol>
+
+      
+    </div>
+
+    
+
+    
+    
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>感谢你的阅读，如果文章对你有帮助，可以请作者喝杯茶!</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>打赏</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt="Noah Sun 微信支付"/>
+        <p>微信支付</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt="Noah Sun 支付宝"/>
+        <p>支付宝</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        <ul class="post-copyright">
+  <li class="post-copyright-author">
+    <strong>本文作者： </strong>Noah Sun</li>
+  <li class="post-copyright-link">
+    <strong>本文链接：</strong>
+    <a href="https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/" title="大模型构造全解析：预训练的数据、算力与稳定性">https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/</a>
+  </li>
+  <li class="post-copyright-license">
+    <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
+</ul>
+
+      </div>
+    
+
+    <footer class="post-footer">
+      
+        <div class="post-tags">
+          
+            <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" rel="tag"># 大模型</a>
+          
+            <a href="/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/" rel="tag"># AI 工程化</a>
+          
+            <a href="/tags/%E9%A2%84%E8%AE%AD%E7%BB%83/" rel="tag"># 预训练</a>
+          
+            <a href="/tags/Scaling-Laws/" rel="tag"># Scaling Laws</a>
+          
+            <a href="/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83/" rel="tag"># 分布式训练</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/2026/12/10/pagedattention-deep-dive/" rel="next" title="PagedAttention 深度解析：从虚拟内存到 vLLM 的 KV Cache 管理">
+                <i class="fa fa-chevron-left"></i> PagedAttention 深度解析：从虚拟内存到 vLLM 的 KV Cache 管理
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+          </div>
+        </div>
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+  </div>
+
+
+          </div>
+          
+
+  
+    <div class="comments" id="comments">
+      <div class="giscus" id="giscus_thread">
+        <noscript>
+          评论由 <a target="_blank" href="https://giscus.app/zh-CN" rel="noopener noopener">giscus</a> 提供，需要启用 JavaScript。
+        </noscript>
+      </div>
+    </div>
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            文章目录
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            站点概览
+          </li>
+        </ul>
+      
+
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/avatar.jpg"
+                alt="Noah Sun" />
+            
+              <p class="site-author-name" itemprop="name">Noah Sun</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
+          </div>
+
+          
+            <nav class="site-state motion-element">
+              
+                <div class="site-state-item site-state-posts">
+                
+                  <a href="/archives/">
+                
+                    <span class="site-state-item-count">33</span>
+                    <span class="site-state-item-name">日志</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-categories">
+                  <a href="/categories/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
+                    <span class="site-state-item-name">分类</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-tags">
+                  <a href="/tags/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">52</span>
+                    <span class="site-state-item-name">标签</span>
+                  </a>
+                </div>
+              
+            </nav>
+          
+
+          
+            <div class="feed-link motion-element">
+              <a href="/atom.xml" rel="alternate">
+                <i class="fa fa-rss"></i>
+                RSS
+              </a>
+            </div>
+          
+
+          
+            <div class="links-of-author motion-element">
+              
+                <span class="links-of-author-item">
+                  <a href="https://github.com/rukesun/" target="_blank" title="GitHub"><i class="fa fa-fw fa-github"></i>GitHub</a>
+                  
+                </span>
+              
+                <span class="links-of-author-item">
+                  <a href="https://www.facebook.com/Noah.D.Sun" target="_blank" title="Facebook"><i class="fa fa-fw fa-facebook"></i>Facebook</a>
+                  
+                </span>
+              
+            </div>
+          
+
+          
+          
+
+          
+          
+
+          
+            
+          
+          
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%89%8D%E8%A8%80"><span class="nav-number">1.</span> <span class="nav-text">前言</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E5%85%88%E7%AE%97%E8%B4%A6%EF%BC%9A%E6%9E%84%E9%80%A0%E5%A4%A7%E6%A8%A1%E5%9E%8B%E7%9A%84%E7%AE%97%E5%8A%9B%E5%85%AC%E5%BC%8F"><span class="nav-number">2.</span> <span class="nav-text">一、先算账：构造大模型的算力公式</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-1-%E4%B8%80%E4%B8%AA%E5%A4%9F%E7%94%A8%E7%9A%84%E4%BC%B0%E7%AE%97%EF%BC%9AC-%E2%89%88-6ND"><span class="nav-number">2.1.</span> <span class="nav-text">1.1 一个够用的估算：C ≈ 6ND</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-2-Chinchilla%EF%BC%9A20-token-%E5%8F%82%E6%95%B0%EF%BC%8C%E4%BD%86%E5%88%AB%E6%8A%8A%E5%AE%83%E5%BD%93%E9%93%81%E5%BE%8B"><span class="nav-number">2.2.</span> <span class="nav-text">1.2 Chinchilla：20 token&#x2F;参数，但别把它当铁律</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-3-%E4%BB%8E-FLOPs-%E5%88%B0%E5%9F%BA%E7%A1%80%E8%AE%BE%E6%96%BD"><span class="nav-number">2.3.</span> <span class="nav-text">1.3 从 FLOPs 到基础设施</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81%E6%95%B0%E6%8D%AE%EF%BC%9A%E4%B8%8A%E9%99%90%E6%98%AF%E5%9C%A8%E8%BF%99%E9%87%8C%E5%AE%9A%E4%B8%8B%E6%9D%A5%E7%9A%84"><span class="nav-number">3.</span> <span class="nav-text">二、数据：上限是在这里定下来的</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-%E8%A7%84%E6%A8%A1%E3%80%81%E6%9D%A5%E6%BA%90%E4%B8%8E%E9%85%8D%E6%AF%94"><span class="nav-number">3.1.</span> <span class="nav-text">2.1 规模、来源与配比</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-%E6%B8%85%E6%B4%97%E3%80%81%E5%8E%BB%E9%87%8D%E4%B8%8E%E9%98%B2%E6%B1%A1%E6%9F%93"><span class="nav-number">3.2.</span> <span class="nav-text">2.2 清洗、去重与防污染</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-%E5%90%88%E6%88%90%E6%95%B0%E6%8D%AE%EF%BC%9A%E4%BB%8E%E2%80%9C%E7%88%AC%E2%80%9D%E5%88%B0%E2%80%9C%E9%80%A0%E2%80%9D"><span class="nav-number">3.3.</span> <span class="nav-text">2.3 合成数据：从“爬”到“造”</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-4-Tokenizer%EF%BC%9A%E8%A2%AB%E4%BD%8E%E4%BC%B0%E7%9A%84%E6%88%90%E6%9C%AC%E9%A1%B9"><span class="nav-number">3.4.</span> <span class="nav-text">2.4 Tokenizer：被低估的成本项</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81%E6%9E%B6%E6%9E%84%EF%BC%9A%E6%9E%84%E9%80%A0%E6%97%B6%E7%9C%9F%E6%AD%A3%E8%A6%81%E5%81%9A%E7%9A%84%E5%87%A0%E4%B8%AA%E9%80%89%E6%8B%A9"><span class="nav-number">4.</span> <span class="nav-text">三、架构：构造时真正要做的几个选择</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-Dense-%E8%BF%98%E6%98%AF-MoE"><span class="nav-number">4.1.</span> <span class="nav-text">3.1 Dense 还是 MoE</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-%E6%B3%A8%E6%84%8F%E5%8A%9B%E4%B8%8E%E4%B8%8A%E4%B8%8B%E6%96%87"><span class="nav-number">4.2.</span> <span class="nav-text">3.2 注意力与上下文</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-%E5%BD%92%E4%B8%80%E5%8C%96%E4%B8%8E%E6%BF%80%E6%B4%BB"><span class="nav-number">4.3.</span> <span class="nav-text">3.3 归一化与激活</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E5%B9%B6%E8%A1%8C%EF%BC%9A%E6%8A%8A-6-48TB-%E7%9A%84%E7%8A%B6%E6%80%81%E5%88%86%E5%88%B0%E5%87%A0%E5%8D%83%E5%BC%A0%E5%8D%A1"><span class="nav-number">5.</span> <span class="nav-text">四、并行：把 6.48TB 的状态分到几千张卡</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-%E5%85%88%E7%9C%8B%E8%B4%A6%E5%8D%95"><span class="nav-number">5.1.</span> <span class="nav-text">4.1 先看账单</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E4%BA%94%E7%A7%8D%E5%88%87%E6%B3%95"><span class="nav-number">5.2.</span> <span class="nav-text">4.2 五种切法</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-%E7%9C%9F%E5%AE%9E%E9%85%8D%E7%BD%AE"><span class="nav-number">5.3.</span> <span class="nav-text">4.3 真实配置</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E4%BC%98%E5%8C%96%E5%99%A8%E4%B8%8E%E7%A8%B3%E5%AE%9A%E6%80%A7%EF%BC%9Aloss-%E6%9B%B2%E7%BA%BF%E6%98%AF%E7%B3%BB%E7%BB%9F%E7%8A%B6%E6%80%81"><span class="nav-number">6.</span> <span class="nav-text">五、优化器与稳定性：loss 曲线是系统状态</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-%E9%BB%98%E8%AE%A4%E9%85%8D%E6%96%B9"><span class="nav-number">6.1.</span> <span class="nav-text">5.1 默认配方</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-Loss-Spike-%E7%9A%84%E6%8E%92%E6%9F%A5"><span class="nav-number">6.2.</span> <span class="nav-text">5.2 Loss Spike 的排查</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-%E7%B2%BE%E5%BA%A6"><span class="nav-number">6.3.</span> <span class="nav-text">5.3 精度</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD%E3%80%81%E8%AE%AD%E7%BB%83%E7%B3%BB%E7%BB%9F%EF%BC%9A%E6%95%85%E9%9A%9C%E6%98%AF%E5%B8%B8%E6%80%81"><span class="nav-number">7.</span> <span class="nav-text">六、训练系统：故障是常态</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#6-1-%E6%9C%89%E6%95%88%E8%AE%AD%E7%BB%83%E6%97%B6%E9%97%B4"><span class="nav-number">7.1.</span> <span class="nav-text">6.1 有效训练时间</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-2-%E8%A7%82%E6%B5%8B%E4%BB%80%E4%B9%88"><span class="nav-number">7.2.</span> <span class="nav-text">6.2 观测什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-3-%E6%88%90%E6%9C%AC%E5%8F%A3%E5%BE%84"><span class="nav-number">7.3.</span> <span class="nav-text">6.3 成本口径</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%83%E3%80%81%E8%AF%84%E4%BC%B0%EF%BC%9A%E6%80%8E%E4%B9%88%E7%9F%A5%E9%81%93%E2%80%9C%E9%80%A0%E5%87%BA%E6%9D%A5%E4%BA%86%E2%80%9D"><span class="nav-number">8.</span> <span class="nav-text">七、评估：怎么知道“造出来了”</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#7-1-%E8%AE%AD%E7%BB%83%E4%B8%AD%E7%9C%8B%E4%BB%80%E4%B9%88"><span class="nav-number">8.1.</span> <span class="nav-text">7.1 训练中看什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-2-Benchmark-%E4%B8%8E%E6%B1%A1%E6%9F%93"><span class="nav-number">8.2.</span> <span class="nav-text">7.2 Benchmark 与污染</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-3-%E9%95%BF%E4%B8%8A%E4%B8%8B%E6%96%87%E4%B8%8E%E5%A4%9A%E8%AF%AD%E8%A8%80"><span class="nav-number">8.3.</span> <span class="nav-text">7.3 长上下文与多语言</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-4-%E8%AF%84%E4%BC%B0%E6%98%AF%E5%9F%BA%E7%A1%80%E8%AE%BE%E6%96%BD"><span class="nav-number">8.4.</span> <span class="nav-text">7.4 评估是基础设施</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AB%E3%80%81%E5%90%8E%E8%AE%AD%E7%BB%83%EF%BC%9A%E9%A2%84%E8%AE%AD%E7%BB%83%E8%B4%9F%E8%B4%A3%E2%80%9C%E4%BC%9A%E2%80%9D%EF%BC%8C%E5%90%8E%E8%AE%AD%E7%BB%83%E8%B4%9F%E8%B4%A3%E2%80%9C%E4%BC%9A%E7%94%A8%E2%80%9D"><span class="nav-number">9.</span> <span class="nav-text">八、后训练：预训练负责“会”，后训练负责“会用”</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B9%9D%E3%80%81%E5%9B%9B%E4%B8%AA%E7%9C%9F%E5%AE%9E%E9%85%8D%E6%96%B9"><span class="nav-number">10.</span> <span class="nav-text">九、四个真实配方</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8D%81%E3%80%81%E7%BB%99%E5%B0%8F%E5%9B%A2%E9%98%9F%E7%9A%84%E8%B7%AF%E7%BA%BF"><span class="nav-number">11.</span> <span class="nav-text">十、给小团队的路线</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8D%81%E4%B8%80%E3%80%81%E5%B8%B8%E8%A7%81%E8%AF%AF%E5%8C%BA"><span class="nav-number">12.</span> <span class="nav-text">十一、常见误区</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8D%81%E4%BA%8C%E3%80%81%E7%BB%93%E8%AF%AD"><span class="nav-number">13.</span> <span class="nav-text">十二、结语</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E6%96%87%E7%8C%AE"><span class="nav-number">14.</span> <span class="nav-text">参考文献</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <div class="copyright"> &copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love" id="animate">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Noah Sun</span>
+
+  
+
+  
+</div>
+
+
+
+
+  <div class="powered-by">由 <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a> 强力驱动 v6.3.0</div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">主题 – <a class="theme-link" target="_blank" href="https://theme-next.org">NexT.Pisces</a> v6.4.2</div>
+
+
+
+
+        
+<div class="busuanzi-count">
+  
+    <span class="site-uv" title="总访客量">
+      <i class="fa fa-user"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_uv"></span>
+    </span>
+  
+
+  
+    <span class="site-pv" title="总访问量">
+      <i class="fa fa-eye"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_pv"></span>
+    </span>
+  
+</div>
+
+
+<script>
+  (function () {
+    'use strict';
+    var cb = 'BusuanziCB_' + Math.floor(Math.random() * 1e12);
+    function put(id, value) {
+      var el = document.getElementById(id);
+      if (el && value !== undefined) el.textContent = value;
+    }
+    window[cb] = function (d) {
+      put('busuanzi_value_site_uv', d.site_uv);
+      put('busuanzi_value_site_pv', d.site_pv);
+      put('busuanzi_value_page_pv', d.page_pv);
+    };
+    var s = document.createElement('script');
+    s.referrerPolicy = 'no-referrer-when-downgrade';
+    s.src = 'https://busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb;
+    document.head.appendChild(s);
+  })();
+</script>
+
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+	
+    
+
+    
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=3.7.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/velocity-animate@1.2.1/velocity.min.js"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/velocity/1.2.1/velocity.ui.min.js"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=6.4.2"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=6.4.2"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=6.4.2"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=6.4.2"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=6.4.2"></script>
+
+
+
+  
+
+<script>
+  (function () {
+    'use strict';
+    var API = 'https://api.github.com/repos/rukesun/rukesun.github.io/discussions?per_page=100&t=' + Date.now();
+
+    function fill(counts) {
+      var nodes = document.querySelectorAll('.post-comments-count[data-href]');
+      for (var i = 0; i < nodes.length; i++) {
+        var href = nodes[i].getAttribute('data-href') || '';
+        var path = '';
+        try { path = decodeURIComponent(new URL(href, location.href).pathname); } catch (e) { continue; }
+        // 去掉首尾斜杠后再比对，兼容 giscus 生成的标题格式
+        var key = path.replace(/^\/+|\/+$/g, '');
+        if (Object.prototype.hasOwnProperty.call(counts, key)) {
+          nodes[i].textContent = counts[key];
+        }
+      }
+    }
+
+    function load() {
+      fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (list) {
+          var counts = {};
+          for (var i = 0; i < list.length; i++) {
+            var title = (list[i].title || '').replace(/^\/+|\/+$/g, '');
+            counts[title] = list[i].comments;
+          }
+          fill(counts);
+        })
+        .catch(function () { /* API 不可用时保留原值 0 */ });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', load);
+    } else {
+      load();
+    }
+  })();
+</script>
+
+
+
+
+
+  
+    <script src="https://giscus.app/client.js"
+            data-repo="rukesun/rukesun.github.io"
+            data-repo-id="MDEwOlJlcG9zaXRvcnk5NDY4OTkzMg=="
+            data-category="Announcements"
+            data-category-id="DIC_kwDOBaTajM4DNTOu"
+            data-mapping="pathname"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="1"
+            data-input-position="bottom"
+            data-theme="preferred_color_scheme"
+            data-lang="zh-CN"
+            data-loading="lazy"
+            crossorigin="anonymous"
+            async>
+    </script>
+
+    
+    <script>
+      (function () {
+        'use strict';
+        function fillCommentCount(data) {
+          var discussion = data && data.discussion;
+          if (!discussion) return;
+          var count = discussion.totalCommentCount;
+          if (typeof count !== 'number') return;
+          // 主题的评论数 span 会带 fb-/valine-/disqus- 等前缀 class，
+          // 但它们都共有 post-comments-count；只选带计数字段的叶子节点，
+          // 且排除外层 wrapper（wrapper 没有 itemprop=commentCount）。
+          var nodes = document.querySelectorAll('.post-comments-count[itemprop="commentCount"]');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = count;
+          }
+        }
+        window.addEventListener('message', function (event) {
+          if (event.origin !== 'https://giscus.app') return;
+          if (!event.data || typeof event.data !== 'object' || !event.data.giscus) return;
+          fillCommentCount(event.data.giscus);
+        }, false);
+      })();
+    </script>
+  
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+  
+
+  <script type="text/javascript">
+    // Popup Window;
+    var isfetched = false;
+    var isXml = true;
+    // Search DB path;
+    var search_path = "search.xml";
+    if (search_path.length === 0) {
+      search_path = "search.xml";
+    } else if (/json$/i.test(search_path)) {
+      isXml = false;
+    }
+    var path = "/" + search_path;
+    // monitor main search box;
+
+    var onPopupClose = function (e) {
+      $('.popup').hide();
+      $('#local-search-input').val('');
+      $('.search-result-list').remove();
+      $('#no-result').remove();
+      $(".local-search-pop-overlay").remove();
+      $('body').css('overflow', '');
+    }
+
+    function proceedsearch() {
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay"></div>')
+        .css('overflow', 'hidden');
+      $('.search-popup-overlay').click(onPopupClose);
+      $('.popup').toggle();
+      var $localSearchInput = $('#local-search-input');
+      $localSearchInput.attr("autocapitalize", "none");
+      $localSearchInput.attr("autocorrect", "off");
+      $localSearchInput.focus();
+    }
+
+    // search function;
+    var searchFunc = function(path, search_id, content_id) {
+      'use strict';
+
+      // start loading animation
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay">' +
+          '<div id="search-loading-icon">' +
+          '<i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>' +
+          '</div>' +
+          '</div>')
+        .css('overflow', 'hidden');
+      $("#search-loading-icon").css('margin', '20% auto 0 auto').css('text-align', 'center');
+
+      
+
+      $.ajax({
+        url: path,
+        dataType: isXml ? "xml" : "json",
+        async: true,
+        success: function(res) {
+          // get the contents from search data
+          isfetched = true;
+          $('.popup').detach().appendTo('.header-inner');
+          var datas = isXml ? $("entry", res).map(function() {
+            return {
+              title: $("title", this).text(),
+              content: $("content",this).text(),
+              url: $("url" , this).text()
+            };
+          }).get() : res;
+          var input = document.getElementById(search_id);
+          var resultContent = document.getElementById(content_id);
+          var inputEventFunction = function() {
+            var searchText = input.value.trim().toLowerCase();
+            var keywords = searchText.split(/[\s\-]+/);
+            if (keywords.length > 1) {
+              keywords.push(searchText);
+            }
+            var resultItems = [];
+            if (searchText.length > 0) {
+              // perform local searching
+              datas.forEach(function(data) {
+                var isMatch = false;
+                var hitCount = 0;
+                var searchTextCount = 0;
+                var title = data.title.trim();
+                var titleInLowerCase = title.toLowerCase();
+                var content = data.content.trim().replace(/<[^>]+>/g,"");
+                
+                var contentInLowerCase = content.toLowerCase();
+                var articleUrl = decodeURIComponent(data.url);
+                var indexOfTitle = [];
+                var indexOfContent = [];
+                // only match articles with not empty titles
+                if(title != '') {
+                  keywords.forEach(function(keyword) {
+                    function getIndexByWord(word, text, caseSensitive) {
+                      var wordLen = word.length;
+                      if (wordLen === 0) {
+                        return [];
+                      }
+                      var startPosition = 0, position = [], index = [];
+                      if (!caseSensitive) {
+                        text = text.toLowerCase();
+                        word = word.toLowerCase();
+                      }
+                      while ((position = text.indexOf(word, startPosition)) > -1) {
+                        index.push({position: position, word: word});
+                        startPosition = position + wordLen;
+                      }
+                      return index;
+                    }
+
+                    indexOfTitle = indexOfTitle.concat(getIndexByWord(keyword, titleInLowerCase, false));
+                    indexOfContent = indexOfContent.concat(getIndexByWord(keyword, contentInLowerCase, false));
+                  });
+                  if (indexOfTitle.length > 0 || indexOfContent.length > 0) {
+                    isMatch = true;
+                    hitCount = indexOfTitle.length + indexOfContent.length;
+                  }
+                }
+
+                // show search results
+
+                if (isMatch) {
+                  // sort index by position of keyword
+
+                  [indexOfTitle, indexOfContent].forEach(function (index) {
+                    index.sort(function (itemLeft, itemRight) {
+                      if (itemRight.position !== itemLeft.position) {
+                        return itemRight.position - itemLeft.position;
+                      } else {
+                        return itemLeft.word.length - itemRight.word.length;
+                      }
+                    });
+                  });
+
+                  // merge hits into slices
+
+                  function mergeIntoSlice(text, start, end, index) {
+                    var item = index[index.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    var hits = [];
+                    var searchTextCountInSlice = 0;
+                    while (position + word.length <= end && index.length != 0) {
+                      if (word === searchText) {
+                        searchTextCountInSlice++;
+                      }
+                      hits.push({position: position, length: word.length});
+                      var wordEnd = position + word.length;
+
+                      // move to next position of hit
+
+                      index.pop();
+                      while (index.length != 0) {
+                        item = index[index.length - 1];
+                        position = item.position;
+                        word = item.word;
+                        if (wordEnd > position) {
+                          index.pop();
+                        } else {
+                          break;
+                        }
+                      }
+                    }
+                    searchTextCount += searchTextCountInSlice;
+                    return {
+                      hits: hits,
+                      start: start,
+                      end: end,
+                      searchTextCount: searchTextCountInSlice
+                    };
+                  }
+
+                  var slicesOfTitle = [];
+                  if (indexOfTitle.length != 0) {
+                    slicesOfTitle.push(mergeIntoSlice(title, 0, title.length, indexOfTitle));
+                  }
+
+                  var slicesOfContent = [];
+                  while (indexOfContent.length != 0) {
+                    var item = indexOfContent[indexOfContent.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    // cut out 100 characters
+                    var start = position - 20;
+                    var end = position + 80;
+                    if(start < 0){
+                      start = 0;
+                    }
+                    if (end < position + word.length) {
+                      end = position + word.length;
+                    }
+                    if(end > content.length){
+                      end = content.length;
+                    }
+                    slicesOfContent.push(mergeIntoSlice(content, start, end, indexOfContent));
+                  }
+
+                  // sort slices in content by search text's count and hits' count
+
+                  slicesOfContent.sort(function (sliceLeft, sliceRight) {
+                    if (sliceLeft.searchTextCount !== sliceRight.searchTextCount) {
+                      return sliceRight.searchTextCount - sliceLeft.searchTextCount;
+                    } else if (sliceLeft.hits.length !== sliceRight.hits.length) {
+                      return sliceRight.hits.length - sliceLeft.hits.length;
+                    } else {
+                      return sliceLeft.start - sliceRight.start;
+                    }
+                  });
+
+                  // select top N slices in content
+
+                  var upperBound = parseInt('1');
+                  if (upperBound >= 0) {
+                    slicesOfContent = slicesOfContent.slice(0, upperBound);
+                  }
+
+                  // highlight title and content
+
+                  function highlightKeyword(text, slice) {
+                    var result = '';
+                    var prevEnd = slice.start;
+                    slice.hits.forEach(function (hit) {
+                      result += text.substring(prevEnd, hit.position);
+                      var end = hit.position + hit.length;
+                      result += '<b class="search-keyword">' + text.substring(hit.position, end) + '</b>';
+                      prevEnd = end;
+                    });
+                    result += text.substring(prevEnd, slice.end);
+                    return result;
+                  }
+
+                  var resultItem = '';
+
+                  if (slicesOfTitle.length != 0) {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + highlightKeyword(title, slicesOfTitle[0]) + "</a>";
+                  } else {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + title + "</a>";
+                  }
+
+                  slicesOfContent.forEach(function (slice) {
+                    resultItem += "<a href='" + articleUrl + "'>" +
+                      "<p class=\"search-result\">" + highlightKeyword(content, slice) +
+                      "...</p>" + "</a>";
+                  });
+
+                  resultItem += "</li>";
+                  resultItems.push({
+                    item: resultItem,
+                    searchTextCount: searchTextCount,
+                    hitCount: hitCount,
+                    id: resultItems.length
+                  });
+                }
+              })
+            };
+            if (keywords.length === 1 && keywords[0] === "") {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-search fa-5x" /></div>'
+            } else if (resultItems.length === 0) {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-frown-o fa-5x" /></div>'
+            } else {
+              resultItems.sort(function (resultLeft, resultRight) {
+                if (resultLeft.searchTextCount !== resultRight.searchTextCount) {
+                  return resultRight.searchTextCount - resultLeft.searchTextCount;
+                } else if (resultLeft.hitCount !== resultRight.hitCount) {
+                  return resultRight.hitCount - resultLeft.hitCount;
+                } else {
+                  return resultRight.id - resultLeft.id;
+                }
+              });
+              var searchResultList = '<ul class=\"search-result-list\">';
+              resultItems.forEach(function (result) {
+                searchResultList += result.item;
+              })
+              searchResultList += "</ul>";
+              resultContent.innerHTML = searchResultList;
+            }
+          }
+
+          if ('auto' === 'auto') {
+            input.addEventListener('input', inputEventFunction);
+          } else {
+            $('.search-icon').click(inputEventFunction);
+            input.addEventListener('keypress', function (event) {
+              if (event.keyCode === 13) {
+                inputEventFunction();
+              }
+            });
+          }
+
+          // remove loading animation
+          $(".local-search-pop-overlay").remove();
+          $('body').css('overflow', '');
+
+          proceedsearch();
+        }
+      });
+    }
+
+    // handle and trigger popup window;
+    $('.popup-trigger').click(function(e) {
+      e.stopPropagation();
+      if (isfetched === false) {
+        searchFunc(path, 'local-search-input', 'local-search-result');
+      } else {
+        proceedsearch();
+      };
+    });
+
+    $('.popup-btn-close').click(onPopupClose);
+    $('.popup').click(function(e){
+      e.stopPropagation();
+    });
+    $(document).on('keyup', function (event) {
+      var shouldDismissSearchPopup = event.which === 27 &&
+        $('.search-popup').is(':visible');
+      if (shouldDismissSearchPopup) {
+        onPopupClose();
+      }
+    });
+  </script>
+
+
+
+
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>
