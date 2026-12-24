@@ -213,8 +213,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="深度学习基础" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%9F%BA%E7%A1%80/"/>
-    <category term="深度学习" scheme="https://blog.noahsun.top/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"/>
     <category term="Transformer" scheme="https://blog.noahsun.top/tags/Transformer/"/>
+    <category term="深度学习" scheme="https://blog.noahsun.top/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
     <id>https://blog.noahsun.top/2026/02/26/transformer-architecture-deep-dive/</id>
     <link href="https://blog.noahsun.top/2026/02/26/transformer-architecture-deep-dive/"/>
@@ -331,8 +331,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="深度学习基础" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%9F%BA%E7%A1%80/"/>
-    <category term="TensorFlow" scheme="https://blog.noahsun.top/tags/TensorFlow/"/>
     <category term="深度学习" scheme="https://blog.noahsun.top/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"/>
+    <category term="TensorFlow" scheme="https://blog.noahsun.top/tags/TensorFlow/"/>
     <id>https://blog.noahsun.top/2020/03/01/tensorflow-install/</id>
     <link href="https://blog.noahsun.top/2020/03/01/tensorflow-install/"/>
     <published>2020-03-01T14:28:18.000Z</published>
