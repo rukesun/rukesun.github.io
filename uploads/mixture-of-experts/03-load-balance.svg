@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="19" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.026" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="560" fill="url(#paper)"/>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,548 L16,546 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="48" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">训练 MoE：负载不均衡这道坎</text>
+    <path d="M300,58 Q450,66 600,57" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="78" text-anchor="middle" font-size="13.5" fill="#6b6455">路由是自选的，模型会偷懒：几个热门专家被挤爆，其余闲置</text>
+  </g>
+
+  <!-- 左：赢家通吃 -->
+  <g filter="url(#rough)">
+    <text x="230" y="118" text-anchor="middle" font-size="16" font-weight="700" fill="#2b2b2b">现象：赢家通吃</text>
+    <g stroke-width="1.9">
+      <rect x="120" y="134" width="110" height="34" rx="3" fill="#f5e8d6" stroke="#8a4b08"/>
+      <rect x="120" y="176" width="110" height="34" rx="3" fill="#f5f1e6" stroke="#8a8272"/>
+      <rect x="120" y="218" width="110" height="34" rx="3" fill="#f5f1e6" stroke="#8a8272"/>
+      <rect x="120" y="260" width="110" height="34" rx="3" fill="#f5f1e6" stroke="#8a8272"/>
+    </g>
+    <g font-size="13" text-anchor="middle">
+      <text x="175" y="156" fill="#8a4b08" font-weight="700">专家 A（挤爆）</text>
+      <text x="175" y="198" fill="#8a8272">专家 B（闲）</text>
+      <text x="175" y="240" fill="#8a8272">专家 C（闲）</text>
+      <text x="175" y="282" fill="#8a8272">专家 D（闲）</text>
+    </g>
+    <!-- 容量线 -->
+    <path d="M112,146 L318,146" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="5 5"/>
+    <text x="326" y="150" font-size="12" fill="#c0392b">容量上限</text>
+    <!-- 挤爆的 token 堆 -->
+    <g fill="#c0392b" opacity="0.85">
+      <rect x="236" y="120" width="12" height="10" rx="1"/>
+      <rect x="250" y="120" width="12" height="10" rx="1"/>
+      <rect x="264" y="120" width="12" height="10" rx="1"/>
+      <rect x="236" y="134" width="12" height="10" rx="1"/>
+      <rect x="250" y="134" width="12" height="10" rx="1"/>
+    </g>
+    <text x="230" y="326" text-anchor="middle" font-size="12.5" fill="#8a4b08">超出容量的 token 被丢弃（drop），</text>
+    <text x="230" y="344" text-anchor="middle" font-size="12.5" fill="#8a4b08">剩下的专家梯度稀疏 → 学不出来</text>
+  </g>
+
+  <!-- 虚线分隔 -->
+  <path d="M450,110 L450,400" stroke="#d8cfb8" stroke-width="1.6" stroke-dasharray="5 6"/>
+
+  <!-- 右：三个解法 -->
+  <g filter="url(#rough2)">
+    <text x="668" y="118" text-anchor="middle" font-size="16" font-weight="700" fill="#2b2b2b">解法（按时间顺序）</text>
+    <g font-size="13.5" fill="#3a352c">
+      <text x="486" y="150">① 辅助损失：给损失加一项「均衡税」</text>
+    </g>
+    <rect x="486" y="162" width="300" height="44" rx="4" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.9"/>
+    <text x="636" y="184" text-anchor="middle" font-size="13.5" fill="#3f7fbf">L = L_task + α·N·Σ fᵢ·Pᵢ</text>
+    <text x="636" y="200" text-anchor="middle" font-size="11.5" fill="#6b6455">fᵢ=被分到的比例，Pᵢ=平均门控概率</text>
+    <g font-size="13.5" fill="#3a352c">
+      <text x="486" y="240">② z-loss：稳定路由 logits 的数值</text>
+      <text x="486" y="276">③ DeepSeek-V3：辅助损失无关的偏置法</text>
+    </g>
+    <rect x="486" y="288" width="366" height="60" rx="4" fill="#fdf3d8" stroke="#d4a72c" stroke-width="1.9"/>
+    <text x="668" y="312" text-anchor="middle" font-size="13" fill="#8a4b08">每个专家带一个偏置 bᵢ：只调整「谁被选中」，</text>
+    <text x="668" y="332" text-anchor="middle" font-size="13" fill="#8a4b08">不进入门控权重 → 均衡与质量解耦</text>
+  </g>
+
+  <g filter="url(#rough2)">
+    <path d="M480,386 C520,382 700,380 840,384" fill="none" stroke="#2b2b2b" stroke-width="2" marker-end="url(#arrowInk)"/>
+    <text x="500" y="376" font-size="11.5" fill="#8a8272">负载偏差反馈给偏置</text>
+  </g>
+
+  <!-- 底部要点 -->
+  <g filter="url(#rough2)">
+    <path d="M36,420 L864,422" stroke="#d8cfb8" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <text x="450" y="450" text-anchor="middle" font-size="16" fill="#2b2b2b" font-weight="700">要点：均衡是隐式博弈</text>
+    <g font-size="14" fill="#3a352c">
+      <text x="100" y="478">① 辅助损失权重 α 太大 → 模型被迫均匀路由，牺牲任务效果；太小 → 赢家通吃</text>
+      <text x="100" y="502">② 偏置法的优势：均衡目标不污染梯度，任务损失保持干净</text>
+      <text x="100" y="526">③ 容量因子（capacity factor）控制每个专家最多接多少 token，宁丢不堵</text>
+    </g>
+  </g>
+</svg>

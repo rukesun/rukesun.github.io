@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#c0392b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="520" fill="url(#paper)"/>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,508 L16,506 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="48" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">路由细节：打分 → 选人 → 加权</text>
+    <path d="M310,58 Q450,65 590,57" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="78" text-anchor="middle" font-size="13.5" fill="#6b6455">门控分数经过 softmax 变成概率，取最大的 K 个做加权组合</text>
+  </g>
+
+  <!-- 步骤 1：logits -->
+  <g filter="url(#rough)">
+    <rect x="56" y="150" width="150" height="120" rx="5" fill="#fbf6e8" stroke="#2b2b2b" stroke-width="2"/>
+    <text x="131" y="184" text-anchor="middle" font-size="14.5" font-weight="700" fill="#2b2b2b">打分 logits</text>
+    <text x="131" y="212" text-anchor="middle" font-size="13" fill="#3f7fbf">s = W·x</text>
+    <text x="131" y="234" text-anchor="middle" font-size="12" fill="#8a8272">8 个数：谁擅长</text>
+    <text x="131" y="252" text-anchor="middle" font-size="12" fill="#8a8272">处理这个 token</text>
+  </g>
+
+  <!-- 步骤 2：概率条形图 -->
+  <g filter="url(#rough2)">
+    <text x="392" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="#2b2b2b">softmax 概率（示意）</text>
+    <g stroke-width="1.8">
+      <rect x="300" y="152" width="66" height="24" rx="2" fill="#f5f1e6" stroke="#8a8272"/>
+      <rect x="300" y="184" width="182" height="24" rx="2" fill="#d9efdf" stroke="#1f6b3a"/>
+      <rect x="300" y="216" width="90" height="24" rx="2" fill="#f5f1e6" stroke="#8a8272"/>
+      <rect x="300" y="248" width="42" height="24" rx="2" fill="#f5f1e6" stroke="#8a8272"/>
+      <rect x="300" y="280" width="120" height="24" rx="2" fill="#f5f1e6" stroke="#8a8272"/>
+      <rect x="300" y="312" width="152" height="24" rx="2" fill="#d9efdf" stroke="#1f6b3a"/>
+      <rect x="300" y="344" width="26" height="24" rx="2" fill="#f5f1e6" stroke="#8a8272"/>
+      <rect x="300" y="376" width="18" height="24" rx="2" fill="#f5f1e6" stroke="#8a8272"/>
+    </g>
+    <g font-size="12.5" text-anchor="middle">
+      <text x="333" y="169" fill="#8a8272">.11</text>
+      <text x="391" y="201" fill="#1f6b3a" font-weight="700">.31 ✓</text>
+      <text x="345" y="233" fill="#8a8272">.15</text>
+      <text x="321" y="265" fill="#8a8272">.07</text>
+      <text x="360" y="297" fill="#8a8272">.20</text>
+      <text x="376" y="329" fill="#1f6b3a" font-weight="700">.25 ✓</text>
+      <text x="313" y="361" fill="#8a8272">.04</text>
+      <text x="309" y="393" fill="#8a8272">.03</text>
+    </g>
+    <text x="500" y="412" font-size="12" fill="#6b6455">Top-2：专家 2 与 专家 5 入选</text>
+  </g>
+
+  <!-- 步骤 3：输出 -->
+  <g filter="url(#rough)">
+    <rect x="612" y="210" width="240" height="110" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2.1"/>
+    <text x="732" y="244" text-anchor="middle" font-size="15.5" font-weight="700" fill="#1a1a1a">加权组合</text>
+    <text x="732" y="272" text-anchor="middle" font-size="14" fill="#3f7fbf">y = g₂·E₂(x) + g₅·E₅(x)</text>
+    <text x="732" y="296" text-anchor="middle" font-size="12" fill="#6b6455">g₂+g₅=0.56，常再归一化到 1</text>
+  </g>
+
+  <g filter="url(#rough2)" fill="none" stroke="#2b2b2b" stroke-width="2" stroke-linecap="round">
+    <path d="M208,208 C236,208 262,204 294,200" marker-end="url(#arrowInk)"/>
+    <path d="M500,250 C540,252 570,258 606,262" marker-end="url(#arrowInk)"/>
+  </g>
+
+  <!-- 输出权重红色映射 -->
+  <g filter="url(#rough2)">
+    <path d="M484,196 C560,170 640,180 704,204" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrowRed)"/>
+    <text x="566" y="168" font-size="12" fill="#c0392b">入选概率即门控权重 g</text>
+  </g>
+
+  <!-- 底部要点 -->
+  <g filter="url(#rough2)">
+    <path d="M36,436 L864,438" stroke="#d8cfb8" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <text x="450" y="462" text-anchor="middle" font-size="16" fill="#2b2b2b" font-weight="700">要点：两个可调旋钮</text>
+  </g>
+  <g filter="url(#rough2)" font-size="13.5" fill="#3a352c">
+    <text x="96" y="486">① K 值：Switch 用 Top-1，Mixtral 用 Top-2——K 越大越稳但越贵</text>
+    <text x="96" y="506">② 专家数 N：加专家不增加单 token 计算量，只摊薄路由压力</text>
+  </g>
+</svg>

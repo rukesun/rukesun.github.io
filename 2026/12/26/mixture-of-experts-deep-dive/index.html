@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<html class="theme-next pisces use-motion" lang="zh-CN,en,default">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2"/>
+<meta name="theme-color" content="#222">
+
+
+
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=6.4.2" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=6.4.2">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=6.4.2" color="#222">
+
+
+
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Pisces',
+    version: '6.4.2',
+    sidebar: {"position":"left","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: false,
+    fastclick: false,
+    lazyload: false,
+    tabs: true,
+    motion: {"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+  
+
+
+
+
+  <meta name="description" content="MoE 用「门控路由 + 专家并联」把 FFN 换成稀疏激活层，让模型在每 token 算力不变的前提下扩大总参数量。本文拆解 MoE 层结构、Top-K 路由的数学、负载均衡三招与参数量&#x2F;算力解耦的经济学，并给出工程实践清单。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="深入理解 MoE：稀疏激活如何撬动大模型">
+<meta property="og:url" content="https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/">
+<meta property="og:site_name" content="Noah Sun&#39;s Home">
+<meta property="og:description" content="MoE 用「门控路由 + 专家并联」把 FFN 换成稀疏激活层，让模型在每 token 算力不变的前提下扩大总参数量。本文拆解 MoE 层结构、Top-K 路由的数学、负载均衡三招与参数量&#x2F;算力解耦的经济学，并给出工程实践清单。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/mixture-of-experts/01-architecture.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/mixture-of-experts/02-router-topk.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/mixture-of-experts/03-load-balance.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/mixture-of-experts/04-cost-compare.svg">
+<meta property="article:published_time" content="2026-12-26T02:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-26T01:54:14.272Z">
+<meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="大模型">
+<meta property="article:tag" content="MoE">
+<meta property="article:tag" content="Transformer">
+<meta property="article:tag" content="DeepSeek">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.noahsun.top/uploads/mixture-of-experts/01-architecture.svg">
+
+
+
+  <link rel="alternate" href="/atom.xml" title="Noah Sun's Home" type="application/atom+xml" />
+
+
+
+
+  <link rel="canonical" href="https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/"/>
+
+
+
+<script type="text/javascript" id="page.configurations">
+  CONFIG.page = {
+    sidebar: "",
+  };
+</script>
+
+  
+
+  
+  
+    <meta name="keywords" content="MoE,Mixture of Experts,稀疏激活,负载均衡,Top-K 路由" />
+  
+
+
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/"},"headline":"深入理解 MoE：稀疏激活如何撬动大模型","description":"MoE 用「门控路由 + 专家并联」把 FFN 换成稀疏激活层，让模型在每 token 算力不变的前提下扩大总参数量。本文拆解 MoE 层结构、Top-K 路由的数学、负载均衡三招与参数量/算力解耦的经济学，并给出工程实践清单。","datePublished":"2026-12-26T02:30:00.000Z","dateModified":"2026-12-26T01:54:14.272Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/","inLanguage":"zh-CN","keywords":["MoE","Mixture of Experts","稀疏激活","负载均衡","Top-K 路由"],"articleSection":"人工智能, 大模型推理"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"深入理解 MoE：稀疏激活如何撬动大模型","item":"https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/"}]}
+  </script>
+
+
+  <title>深入理解 MoE：稀疏激活如何撬动大模型 | Noah Sun's Home</title>
+  
+
+
+
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Q2L711MP3V"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-Q2L711MP3V');
+</script>
+
+
+
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?07c7e0461feabfd55d89458a5c4ae94b";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+
+
+
+
+  <noscript>
+  <style type="text/css">
+    .use-motion .motion-element,
+    .use-motion .brand,
+    .use-motion .menu-item,
+    .sidebar-inner,
+    .use-motion .post-block,
+    .use-motion .pagination,
+    .use-motion .comments,
+    .use-motion .post-header,
+    .use-motion .post-body,
+    .use-motion .collection-title { opacity: initial; }
+
+    .use-motion .logo,
+    .use-motion .site-title,
+    .use-motion .site-subtitle {
+      opacity: initial;
+      top: initial;
+    }
+
+    .use-motion {
+      .logo-line-before i { left: initial; }
+      .logo-line-after i { right: initial; }
+    }
+  </style>
+</noscript>
+
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="zh-CN">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-left page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    <div class="custom-logo-site-title">
+      <a href="/" class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Noah Sun's Home</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
+    
+  </div>
+
+  <div class="site-nav-toggle">
+    <button aria-label="切换导航栏">
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  
+    <ul id="menu" class="menu">
+      
+        
+        
+        
+          
+          <li class="menu-item menu-item-home">
+    <a href="/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-home"></i> <br />首页</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-archives">
+    <a href="/archives/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />归档</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-categories">
+    <a href="/categories/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-th"></i> <br />分类</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-tags">
+    <a href="/tags/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />标签</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-about">
+    <a href="/about/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-user"></i> <br />关于</a>
+  </li>
+
+      
+      
+        <li class="menu-item menu-item-search">
+          
+            <a href="javascript:;" class="popup-trigger">
+          
+            
+              <i class="menu-item-icon fa fa-search fa-fw"></i> <br />搜索</a>
+        </li>
+      
+    </ul>
+  
+
+  
+
+  
+    <div class="site-search">
+      
+  <div class="popup search-popup local-search-popup">
+  <div class="local-search-header clearfix">
+    <span class="search-icon">
+      <i class="fa fa-search"></i>
+    </span>
+    <span class="popup-btn-close">
+      <i class="fa fa-times-circle"></i>
+    </span>
+    <div class="local-search-input-wrapper">
+      <input autocomplete="off"
+             placeholder="搜索..." spellcheck="false"
+             type="text" id="local-search-input">
+    </div>
+  </div>
+  <div id="local-search-result"></div>
+</div>
+
+
+
+    </div>
+  
+</nav>
+
+
+
+  
+
+
+
+</div>
+    </header>
+
+    
+
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+            
+
+          
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="Noah Sun">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
+      <meta itemprop="image" content="/images/avatar.jpg">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Noah Sun's Home">
+    </span>
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">深入理解 MoE：稀疏激活如何撬动大模型
+              
+            
+          </h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+
+            
+            
+            
+
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+
+              
+                
+              
+
+              <time title="创建时间：2026-12-26 10:30:00 / 修改时间：09:54:14" itemprop="dateCreated datePublished" datetime="2026-12-26T10:30:00+08:00">2026-12-26</time>
+            
+
+            
+              
+
+              
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">分类于</span>
+              
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/" itemprop="url" rel="index"><span itemprop="name">大模型推理</span></a></span>
+
+                
+                
+              
+            </span>
+          
+
+          
+            
+              <span class="post-comments-count">
+                <span class="post-meta-divider">|</span>
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-comment-o"></i>
+                </span>
+                <a href="/2026/12/26/mixture-of-experts-deep-dive/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/" itemprop="commentCount">0</span>
+                </a>
+              </span>
+            
+          
+
+          
+          
+
+          
+            <span class="post-meta-divider">|</span>
+            <span class="post-meta-item-icon"
+            >
+            <i class="fa fa-eye"></i>
+             阅读次数： 
+            <span class="busuanzi-value" id="busuanzi_value_page_pv" ></span>
+            </span>
+          
+
+          
+
+          
+              <div class="post-description">MoE 用「门控路由 + 专家并联」把 FFN 换成稀疏激活层，让模型在每 token 算力不变的前提下扩大总参数量。本文拆解 MoE 层结构、Top-K 路由的数学、负载均衡三招与参数量/算力解耦的经济学，并给出工程实践清单。</div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+      
+
+      
+        <p>MoE（Mixture of Experts，混合专家）是近几年大模型军备竞赛的核心武器：Mixtral 8x7B、DeepSeek-V3、Qwen 系列的 MoE 版本都靠它把总参数量推到几百 B，同时把每个 token 的实际计算量压在几十 B 的水平。但它不是一个新想法——1991 年 Jacobs 等人就提出了门控专家的雏形，2017 年 Shazeer 等人把它搬进 LSTM，2020 年后 GShard、Switch Transformer 才让它在 Transformer 上真正规模化。</p>
+<p>这篇文章拆解四个问题：MoE 层到底长什么样？路由器怎么选专家？训练时为什么会出现「赢家通吃」，业界怎么治？以及 MoE 的经济学——省了什么、没省什么。</p>
+<h2 id="一、从稠密到稀疏：为什么需要-MoE"><a href="#一、从稠密到稀疏：为什么需要-MoE" class="headerlink" title="一、从稠密到稀疏：为什么需要 MoE"></a>一、从稠密到稀疏：为什么需要 MoE</h2><p>稠密 Transformer（dense）里，每个 token 都要过<strong>全部</strong>参数。想变强只有两条路：加深加宽（参数变多），或者喂更多数据。两者都贵——训练算力与每 token 计算量成正比，参数翻倍，成本翻倍。</p>
+<p>MoE 的思路是<strong>条件计算</strong>（conditional computation）：模型里放一堆「专家」子网络，每个 token 只挑最相关的少数几个来算。于是出现了一个关键解耦：</p>
+<blockquote>
+<p><strong>总参数量</strong>决定模型的知识容量，<strong>激活参数量</strong>决定每个 token 的计算成本。</p>
+</blockquote>
+<p>参数可以堆到 671B（DeepSeek-V3），但每个 token 只激活 37B——容量上去了，单 token 成本没跟着涨。</p>
+<p>MoE 不是整个模型的结构，而是<strong>替换 Transformer 中的 FFN 层</strong>。注意力层保持共享（所有 token 看同一套 Q&#x2F;K&#x2F;V 参数），只有 FFN 被换成「门控 + N 个并联专家」。对 Transformer 整体架构不熟的话，建议先看《<a href="/2026/02/26/transformer-architecture-deep-dive/">Transformer 架构深度解析</a>》。</p>
+<p><img src="/uploads/mixture-of-experts/01-architecture.svg" alt="图 1 · MoE 层结构：FFN 换成门控加专家团，token 只走 Top-2 个专家"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 1 · MoE 层结构：FFN 换成门控加专家团，token 只走 Top-2 个专家</p>
+
+<h2 id="二、MoE-层的结构"><a href="#二、MoE-层的结构" class="headerlink" title="二、MoE 层的结构"></a>二、MoE 层的结构</h2><h3 id="2-1-门控与专家"><a href="#2-1-门控与专家" class="headerlink" title="2.1 门控与专家"></a>2.1 门控与专家</h3><p>一个 MoE 层由两部分组成：</p>
+<ol>
+<li><strong>N 个并联的专家网络</strong>（expert），每个通常就是一个标准 FFN；</li>
+<li><strong>一个门控网络</strong>（router&#x2F;gate），一个小线性层，负责给每个 token 的 N 个专家打分。</li>
+</ol>
+<p>以 Mixtral 8x7B 为例（<code>modeling_mixtral.py</code> 中的 <code>MixtralSparseMoeBlock</code>），前向过程可以浓缩成几行：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 伪代码，对应 MixtralSparseMoeBlock.forward</span></span><br><span class="line">router_logits = gate(hidden_states)              <span class="comment"># (batch, seq, n_experts)</span></span><br><span class="line">weights = softmax(router_logits, dim=-<span class="number">1</span>)        <span class="comment"># 8 个专家的概率</span></span><br><span class="line">topk_weights, topk_ids = torch.topk(weights, k=<span class="number">2</span>)   <span class="comment"># 取 Top-2</span></span><br><span class="line"></span><br><span class="line">out = torch.zeros_like(hidden_states)</span><br><span class="line"><span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">8</span>):                              <span class="comment"># 只有被选中的专家参与</span></span><br><span class="line">    <span class="keyword">if</span> i <span class="keyword">in</span> topk_ids:</span><br><span class="line">        out += topk_weights[:, :, id_pos(i)] * experts[i](hidden_states)</span><br></pre></td></tr></table></figure>
+
+<p>三个细节值得注意：</p>
+<ul>
+<li><strong>打分发生在 token 级</strong>：同一个句子里的不同 token 可以走完全不同的专家，这就是「每个 token 视角」的稀疏。</li>
+<li><strong>门控权重参与输出</strong>：专家输出乘以对应的门控概率再相加，router 本身也是可训练参数，它学习的是「怎么分工」。</li>
+<li><strong>未被选中的专家完全不计算</strong>：没有近似、没有低秩压缩，就是跳过，所以省的是真 FLOPs。</li>
+</ul>
+<h3 id="2-2-Top-K-与归一化"><a href="#2-2-Top-K-与归一化" class="headerlink" title="2.2 Top-K 与归一化"></a>2.2 Top-K 与归一化</h3><p><img src="/uploads/mixture-of-experts/02-router-topk.svg" alt="图 2 · 路由细节：softmax 打分、Top-K 选择、门控加权求和"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 2 · 路由细节：softmax 打分、Top-K 选择、门控加权求和</p>
+
+<p>Top-K 之后通常会把 K 个权重<strong>重新归一化</strong>（除以它们的和），让输出尺度不随 K 变化。两个经典旋钮：</p>
+<ul>
+<li><strong>K&#x3D;1</strong>（Switch Transformer）：最便宜，但路由错误的代价大，训练更不稳定；</li>
+<li><strong>K&#x3D;2</strong>（Mixtral、GShard）：主流选择，鲁棒性和成本之间比较平衡。</li>
+</ul>
+<p>专家数 N 是另一个旋钮。单 token 的计算量只和 K 有关，与 N 无关——N 从 8 涨到 256（DeepSeek-V3），每 token 的 FFN 计算量不变，只是「分工更细」。代价是路由更难训、参数更难均衡。</p>
+<p>DeepSeek 系列还引入了<strong>共享专家</strong>（shared expert）：1 个专家所有 token 必选，负责捕捉共性知识；其余 256 个细分专家按路由选。这样共性知识不必在每个专家里重复学，进一步压缩了「专家冗余」。</p>
+<h2 id="三、训练-MoE：负载不均衡这道坎"><a href="#三、训练-MoE：负载不均衡这道坎" class="headerlink" title="三、训练 MoE：负载不均衡这道坎"></a>三、训练 MoE：负载不均衡这道坎</h2><p>MoE 最难的不在推理，在训练。因为路由是<strong>模型自己学出来的</strong>，而梯度下降天然喜欢走捷径：一旦某个专家早期碰巧学得好一点，更多 token 就会流向它 → 它得到更多梯度 → 变得更好 → 更挤。正反馈滚起来就是「赢家通吃」：</p>
+<ul>
+<li>热门专家超出处理容量，多余的 token 被<strong>丢弃</strong>（token dropping），信息直接损失；</li>
+<li>冷门专家几乎收不到梯度，训练几十亿参数却闲着；</li>
+<li>均衡被破坏后，等效模型容量骤降，训练效果接近一个小的稠密模型。</li>
+</ul>
+<p><img src="/uploads/mixture-of-experts/03-load-balance.svg" alt="图 3 · 负载不均衡现象与三类解法"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 3 · 负载不均衡现象与三类解法：辅助损失、z-loss、DeepSeek 的偏置法</p>
+
+<h3 id="3-1-辅助负载均衡损失"><a href="#3-1-辅助负载均衡损失" class="headerlink" title="3.1 辅助负载均衡损失"></a>3.1 辅助负载均衡损失</h3><p>Shazeer 2017 就提出了可微的负载均衡项，Switch Transformer 给出了最常用的形式：</p>
+<p>$$L_{aux} &#x3D; \alpha \cdot N \sum_{i&#x3D;1}^{N} f_i \cdot P_i$$</p>
+<p>其中 $f_i$ 是分到专家 $i$ 的 token 比例，$P_i$ 是门控给专家 $i$ 的平均概率。想压低这项，就得让「实际流量」和「平均概率」同时均匀化。α 是一个很难伺候的超参：太大，模型被迫均匀路由、牺牲任务效果；太小，均衡目标形同虚设。</p>
+<h3 id="3-2-容量因子与-token-丢弃"><a href="#3-2-容量因子与-token-丢弃" class="headerlink" title="3.2 容量因子与 token 丢弃"></a>3.2 容量因子与 token 丢弃</h3><p>每个专家设一个容量上限（capacity factor × 平均负载），超出上限的 token 直接丢弃（或残差直通）。这是工程上的止损阀：宁可丢一点，也不能让单卡队列堵死。GC、过掉峰的时候容量因子会调低——这是 MoE 训练里「loss 突刺」的常见来源之一。</p>
+<h3 id="3-3-DeepSeek-的辅助损失无关方法"><a href="#3-3-DeepSeek-的辅助损失无关方法" class="headerlink" title="3.3 DeepSeek 的辅助损失无关方法"></a>3.3 DeepSeek 的辅助损失无关方法</h3><p>DeepSeek-V3 放弃了对门控权重的均衡惩罚，改为每个专家维护一个<strong>只影响选路、不进权重</strong>的偏置 $b_i$：哪位专家最近超载，就下调它的偏置，让路由「绕开」它，但梯度流经的权重完全不受均衡目标污染。这样「均衡」和「质量」解耦，同时只保留一个权重极小的序列级辅助损失（α&#x3D;0.0001 量级）兜底。这是 DeepSeek-V3 训练稳定性方案里的关键一环，细节见其技术报告 §2.1.2。</p>
+<h2 id="四、MoE-的经济学：参数量-≠-算力"><a href="#四、MoE-的经济学：参数量-≠-算力" class="headerlink" title="四、MoE 的经济学：参数量 ≠ 算力"></a>四、MoE 的经济学：参数量 ≠ 算力</h2><p><img src="/uploads/mixture-of-experts/04-cost-compare.svg" alt="图 4 · 参数量与算力解耦：省 FLOPs 不省显存"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 4 · 参数量与算力解耦：省 FLOPs 不省显存</p>
+
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>总参数</th>
+<th>每 token 激活</th>
+<th>路由</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>稠密 Llama-70B</td>
+<td>70B</td>
+<td>70B</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Mixtral 8x7B</td>
+<td>46.7B</td>
+<td>12.9B</td>
+<td>top-2 &#x2F; 8</td>
+</tr>
+<tr>
+<td>DeepSeek-V3</td>
+<td>671B</td>
+<td>37B</td>
+<td>top-k &#x2F; 256 + 1 共享</td>
+</tr>
+</tbody></table>
+<p>看懂这张表，MoE 的收益和代价就都清楚了：</p>
+<p><strong>收益</strong>：同等训练算力预算下，MoE 模型的验证 loss 一致更低（Switch Transformer、DeepSeek-V3 报告均验证了这一点）；推理时每 token 的 FLOPs 只有激活参数对应的那份，37B 的激活量配上 671B 的知识容量，是稠密模型给不出的性价比。</p>
+<p><strong>代价</strong>：FLOPs 省了，<strong>显存没省</strong>。所有专家的权重都要驻留显存，671B 参数哪怕量化到 4-bit 也要三四百 GB——所以 MoE 推理天然走向多卡甚至多机（专家并行 EP），或者像 DeepSeek-V3 官方部署那样把专家分散到大量廉价节点上。显存紧张的小卡场景，一个 7B 稠密模型可能比一个「总参数很大」的 MoE 更实在。</p>
+<p>另一个工程暗坑是<strong>批大小</strong>：MoE 每层只有 K&#x2F;N 的流量到单个专家，等效把 batch 拆碎了。专家并行时单个专家收到的 token 数太少会导致 GPU 利用率崩塌，所以 MoE 训练普遍需要远大于稠密模型的 batch size——这也是「MoE 不好伺候」的来源之一。</p>
+<h2 id="五、工程实践清单"><a href="#五、工程实践清单" class="headerlink" title="五、工程实践清单"></a>五、工程实践清单</h2><p>把前面四节收拢成一张可操作的清单：</p>
+<ol>
+<li><strong>路由</strong>：优先 Top-2 + 权重重归一化；追求极限成本可用 Top-1，但要配更强的均衡手段。</li>
+<li><strong>专家数</strong>：小模型 8 个足够，规模化时按算力预算上探（DeepSeek-V3 的 256 个对训机房和 EP 基础设施要求很高）。</li>
+<li><strong>均衡</strong>：从辅助损失（α 从小调起）入手；如果均衡惩罚明显压低任务表现，考虑偏置法（参考 DeepSeek-V3 论文开源的实现思路）。</li>
+<li><strong>容量因子</strong>：训练期 1.0–1.25 起步，观察 token drop 率；drop 率高说明路由正在恶化，先查均衡而不是盲目加大容量。</li>
+<li><strong>部署</strong>：MoE 推理吃显存、省算力——选型前先算显存账；专家并行要预留足够大的全局 batch。</li>
+</ol>
+<p>如果关心 MoE 模型的训练流程本身（数据、并行、损失曲线），可以接着读《<a href="/2026/12/24/llm-pretraining-deep-dive/">LLM 预训练全景解析</a>》；想了解 MoE 模型上线后的推理服务与 KV Cache 管理，见《<a href="/2026/03/19/vllm-core-principles-deep-dive/">vLLM 核心原理深度解析</a>》。</p>
+<h2 id="六、小结"><a href="#六、小结" class="headerlink" title="六、小结"></a>六、小结</h2><ul>
+<li>MoE 用「门控路由 + 专家并联」替换 FFN，实现<strong>总参数量与每 token 算力解耦</strong>：容量与成本各算各的账。</li>
+<li>路由是 token 级的 Top-K 选择，K 与专家数 N 是两个独立旋钮；共享专家负责共性知识。</li>
+<li>训练的难点是负载均衡：辅助损失、z-loss、容量因子是经典三件套，DeepSeek-V3 的偏置法把均衡与质量解耦，是当前的主流改进方向。</li>
+<li>MoE 省 FLOPs 不省显存，且训练需要大 batch——它适合算力预算充足、追求同等成本下更优能力的场景，而不是所有场景的默认答案。</li>
+</ul>
+<p>MoE 本质上是把「模型该有多大」这个问题拆成了两个问题：<strong>记住多少</strong>（总参数）和<strong>思考多深</strong>（激活参数）。这轮大模型军备竞赛里最激进的几家，都在这两个旋钮上找到了自己的平衡点。</p>
+
+      
+    </div>
+
+    
+
+    
+    
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>感谢你的阅读，如果文章对你有帮助，可以请作者喝杯茶!</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>打赏</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt="Noah Sun 微信支付"/>
+        <p>微信支付</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt="Noah Sun 支付宝"/>
+        <p>支付宝</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        <ul class="post-copyright">
+  <li class="post-copyright-author">
+    <strong>本文作者： </strong>Noah Sun</li>
+  <li class="post-copyright-link">
+    <strong>本文链接：</strong>
+    <a href="https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/" title="深入理解 MoE：稀疏激活如何撬动大模型">https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/</a>
+  </li>
+  <li class="post-copyright-license">
+    <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
+</ul>
+
+      </div>
+    
+
+    <footer class="post-footer">
+      
+        <div class="post-tags">
+          
+            <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" rel="tag"># 大模型</a>
+          
+            <a href="/tags/MoE/" rel="tag"># MoE</a>
+          
+            <a href="/tags/Transformer/" rel="tag"># Transformer</a>
+          
+            <a href="/tags/DeepSeek/" rel="tag"># DeepSeek</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/2026/12/24/llm-pretraining-deep-dive/" rel="next" title="大模型构造全解析：预训练的数据、算力与稳定性">
+                <i class="fa fa-chevron-left"></i> 大模型构造全解析：预训练的数据、算力与稳定性
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+          </div>
+        </div>
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+  </div>
+
+
+          </div>
+          
+
+  
+    <div class="comments" id="comments">
+      <div class="giscus" id="giscus_thread">
+        <noscript>
+          评论由 <a target="_blank" href="https://giscus.app/zh-CN" rel="noopener noopener">giscus</a> 提供，需要启用 JavaScript。
+        </noscript>
+      </div>
+    </div>
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            文章目录
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            站点概览
+          </li>
+        </ul>
+      
+
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/avatar.jpg"
+                alt="Noah Sun" />
+            
+              <p class="site-author-name" itemprop="name">Noah Sun</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
+          </div>
+
+          
+            <nav class="site-state motion-element">
+              
+                <div class="site-state-item site-state-posts">
+                
+                  <a href="/archives/">
+                
+                    <span class="site-state-item-count">34</span>
+                    <span class="site-state-item-name">日志</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-categories">
+                  <a href="/categories/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
+                    <span class="site-state-item-name">分类</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-tags">
+                  <a href="/tags/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">54</span>
+                    <span class="site-state-item-name">标签</span>
+                  </a>
+                </div>
+              
+            </nav>
+          
+
+          
+            <div class="feed-link motion-element">
+              <a href="/atom.xml" rel="alternate">
+                <i class="fa fa-rss"></i>
+                RSS
+              </a>
+            </div>
+          
+
+          
+            <div class="links-of-author motion-element">
+              
+                <span class="links-of-author-item">
+                  <a href="https://github.com/rukesun/" target="_blank" title="GitHub"><i class="fa fa-fw fa-github"></i>GitHub</a>
+                  
+                </span>
+              
+                <span class="links-of-author-item">
+                  <a href="https://www.facebook.com/Noah.D.Sun" target="_blank" title="Facebook"><i class="fa fa-fw fa-facebook"></i>Facebook</a>
+                  
+                </span>
+              
+            </div>
+          
+
+          
+          
+
+          
+          
+
+          
+            
+          
+          
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E4%BB%8E%E7%A8%A0%E5%AF%86%E5%88%B0%E7%A8%80%E7%96%8F%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81-MoE"><span class="nav-number">1.</span> <span class="nav-text">一、从稠密到稀疏：为什么需要 MoE</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81MoE-%E5%B1%82%E7%9A%84%E7%BB%93%E6%9E%84"><span class="nav-number">2.</span> <span class="nav-text">二、MoE 层的结构</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-%E9%97%A8%E6%8E%A7%E4%B8%8E%E4%B8%93%E5%AE%B6"><span class="nav-number">2.1.</span> <span class="nav-text">2.1 门控与专家</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-Top-K-%E4%B8%8E%E5%BD%92%E4%B8%80%E5%8C%96"><span class="nav-number">2.2.</span> <span class="nav-text">2.2 Top-K 与归一化</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81%E8%AE%AD%E7%BB%83-MoE%EF%BC%9A%E8%B4%9F%E8%BD%BD%E4%B8%8D%E5%9D%87%E8%A1%A1%E8%BF%99%E9%81%93%E5%9D%8E"><span class="nav-number">3.</span> <span class="nav-text">三、训练 MoE：负载不均衡这道坎</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-%E8%BE%85%E5%8A%A9%E8%B4%9F%E8%BD%BD%E5%9D%87%E8%A1%A1%E6%8D%9F%E5%A4%B1"><span class="nav-number">3.1.</span> <span class="nav-text">3.1 辅助负载均衡损失</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-%E5%AE%B9%E9%87%8F%E5%9B%A0%E5%AD%90%E4%B8%8E-token-%E4%B8%A2%E5%BC%83"><span class="nav-number">3.2.</span> <span class="nav-text">3.2 容量因子与 token 丢弃</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-DeepSeek-%E7%9A%84%E8%BE%85%E5%8A%A9%E6%8D%9F%E5%A4%B1%E6%97%A0%E5%85%B3%E6%96%B9%E6%B3%95"><span class="nav-number">3.3.</span> <span class="nav-text">3.3 DeepSeek 的辅助损失无关方法</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81MoE-%E7%9A%84%E7%BB%8F%E6%B5%8E%E5%AD%A6%EF%BC%9A%E5%8F%82%E6%95%B0%E9%87%8F-%E2%89%A0-%E7%AE%97%E5%8A%9B"><span class="nav-number">4.</span> <span class="nav-text">四、MoE 的经济学：参数量 ≠ 算力</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5%E6%B8%85%E5%8D%95"><span class="nav-number">5.</span> <span class="nav-text">五、工程实践清单</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD%E3%80%81%E5%B0%8F%E7%BB%93"><span class="nav-number">6.</span> <span class="nav-text">六、小结</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <div class="copyright"> &copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love" id="animate">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Noah Sun</span>
+
+  
+
+  
+</div>
+
+
+
+
+  <div class="powered-by">由 <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a> 强力驱动 v6.3.0</div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">主题 – <a class="theme-link" target="_blank" href="https://theme-next.org">NexT.Pisces</a> v6.4.2</div>
+
+
+
+
+        
+<div class="busuanzi-count">
+  
+    <span class="site-uv" title="总访客量">
+      <i class="fa fa-user"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_uv"></span>
+    </span>
+  
+
+  
+    <span class="site-pv" title="总访问量">
+      <i class="fa fa-eye"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_pv"></span>
+    </span>
+  
+</div>
+
+
+<script>
+  (function () {
+    'use strict';
+    var cb = 'BusuanziCB_' + Math.floor(Math.random() * 1e12);
+    function put(id, value) {
+      var el = document.getElementById(id);
+      if (el && value !== undefined) el.textContent = value;
+    }
+    window[cb] = function (d) {
+      put('busuanzi_value_site_uv', d.site_uv);
+      put('busuanzi_value_site_pv', d.site_pv);
+      put('busuanzi_value_page_pv', d.page_pv);
+    };
+    var s = document.createElement('script');
+    s.referrerPolicy = 'no-referrer-when-downgrade';
+    s.src = 'https://busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb;
+    document.head.appendChild(s);
+  })();
+</script>
+
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+	
+    
+
+    
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=3.7.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/velocity-animate@1.2.1/velocity.min.js"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/velocity/1.2.1/velocity.ui.min.js"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=6.4.2"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=6.4.2"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=6.4.2"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=6.4.2"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=6.4.2"></script>
+
+
+
+  
+
+<script>
+  (function () {
+    'use strict';
+    var API = 'https://api.github.com/repos/rukesun/rukesun.github.io/discussions?per_page=100&t=' + Date.now();
+
+    function fill(counts) {
+      var nodes = document.querySelectorAll('.post-comments-count[data-href]');
+      for (var i = 0; i < nodes.length; i++) {
+        var href = nodes[i].getAttribute('data-href') || '';
+        var path = '';
+        try { path = decodeURIComponent(new URL(href, location.href).pathname); } catch (e) { continue; }
+        // 去掉首尾斜杠后再比对，兼容 giscus 生成的标题格式
+        var key = path.replace(/^\/+|\/+$/g, '');
+        if (Object.prototype.hasOwnProperty.call(counts, key)) {
+          nodes[i].textContent = counts[key];
+        }
+      }
+    }
+
+    function load() {
+      fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (list) {
+          var counts = {};
+          for (var i = 0; i < list.length; i++) {
+            var title = (list[i].title || '').replace(/^\/+|\/+$/g, '');
+            counts[title] = list[i].comments;
+          }
+          fill(counts);
+        })
+        .catch(function () { /* API 不可用时保留原值 0 */ });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', load);
+    } else {
+      load();
+    }
+  })();
+</script>
+
+
+
+
+
+  
+    <script src="https://giscus.app/client.js"
+            data-repo="rukesun/rukesun.github.io"
+            data-repo-id="MDEwOlJlcG9zaXRvcnk5NDY4OTkzMg=="
+            data-category="Announcements"
+            data-category-id="DIC_kwDOBaTajM4DNTOu"
+            data-mapping="pathname"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="1"
+            data-input-position="bottom"
+            data-theme="preferred_color_scheme"
+            data-lang="zh-CN"
+            data-loading="lazy"
+            crossorigin="anonymous"
+            async>
+    </script>
+
+    
+    <script>
+      (function () {
+        'use strict';
+        function fillCommentCount(data) {
+          var discussion = data && data.discussion;
+          if (!discussion) return;
+          var count = discussion.totalCommentCount;
+          if (typeof count !== 'number') return;
+          // 主题的评论数 span 会带 fb-/valine-/disqus- 等前缀 class，
+          // 但它们都共有 post-comments-count；只选带计数字段的叶子节点，
+          // 且排除外层 wrapper（wrapper 没有 itemprop=commentCount）。
+          var nodes = document.querySelectorAll('.post-comments-count[itemprop="commentCount"]');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = count;
+          }
+        }
+        window.addEventListener('message', function (event) {
+          if (event.origin !== 'https://giscus.app') return;
+          if (!event.data || typeof event.data !== 'object' || !event.data.giscus) return;
+          fillCommentCount(event.data.giscus);
+        }, false);
+      })();
+    </script>
+  
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+  
+
+  <script type="text/javascript">
+    // Popup Window;
+    var isfetched = false;
+    var isXml = true;
+    // Search DB path;
+    var search_path = "search.xml";
+    if (search_path.length === 0) {
+      search_path = "search.xml";
+    } else if (/json$/i.test(search_path)) {
+      isXml = false;
+    }
+    var path = "/" + search_path;
+    // monitor main search box;
+
+    var onPopupClose = function (e) {
+      $('.popup').hide();
+      $('#local-search-input').val('');
+      $('.search-result-list').remove();
+      $('#no-result').remove();
+      $(".local-search-pop-overlay").remove();
+      $('body').css('overflow', '');
+    }
+
+    function proceedsearch() {
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay"></div>')
+        .css('overflow', 'hidden');
+      $('.search-popup-overlay').click(onPopupClose);
+      $('.popup').toggle();
+      var $localSearchInput = $('#local-search-input');
+      $localSearchInput.attr("autocapitalize", "none");
+      $localSearchInput.attr("autocorrect", "off");
+      $localSearchInput.focus();
+    }
+
+    // search function;
+    var searchFunc = function(path, search_id, content_id) {
+      'use strict';
+
+      // start loading animation
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay">' +
+          '<div id="search-loading-icon">' +
+          '<i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>' +
+          '</div>' +
+          '</div>')
+        .css('overflow', 'hidden');
+      $("#search-loading-icon").css('margin', '20% auto 0 auto').css('text-align', 'center');
+
+      
+
+      $.ajax({
+        url: path,
+        dataType: isXml ? "xml" : "json",
+        async: true,
+        success: function(res) {
+          // get the contents from search data
+          isfetched = true;
+          $('.popup').detach().appendTo('.header-inner');
+          var datas = isXml ? $("entry", res).map(function() {
+            return {
+              title: $("title", this).text(),
+              content: $("content",this).text(),
+              url: $("url" , this).text()
+            };
+          }).get() : res;
+          var input = document.getElementById(search_id);
+          var resultContent = document.getElementById(content_id);
+          var inputEventFunction = function() {
+            var searchText = input.value.trim().toLowerCase();
+            var keywords = searchText.split(/[\s\-]+/);
+            if (keywords.length > 1) {
+              keywords.push(searchText);
+            }
+            var resultItems = [];
+            if (searchText.length > 0) {
+              // perform local searching
+              datas.forEach(function(data) {
+                var isMatch = false;
+                var hitCount = 0;
+                var searchTextCount = 0;
+                var title = data.title.trim();
+                var titleInLowerCase = title.toLowerCase();
+                var content = data.content.trim().replace(/<[^>]+>/g,"");
+                
+                var contentInLowerCase = content.toLowerCase();
+                var articleUrl = decodeURIComponent(data.url);
+                var indexOfTitle = [];
+                var indexOfContent = [];
+                // only match articles with not empty titles
+                if(title != '') {
+                  keywords.forEach(function(keyword) {
+                    function getIndexByWord(word, text, caseSensitive) {
+                      var wordLen = word.length;
+                      if (wordLen === 0) {
+                        return [];
+                      }
+                      var startPosition = 0, position = [], index = [];
+                      if (!caseSensitive) {
+                        text = text.toLowerCase();
+                        word = word.toLowerCase();
+                      }
+                      while ((position = text.indexOf(word, startPosition)) > -1) {
+                        index.push({position: position, word: word});
+                        startPosition = position + wordLen;
+                      }
+                      return index;
+                    }
+
+                    indexOfTitle = indexOfTitle.concat(getIndexByWord(keyword, titleInLowerCase, false));
+                    indexOfContent = indexOfContent.concat(getIndexByWord(keyword, contentInLowerCase, false));
+                  });
+                  if (indexOfTitle.length > 0 || indexOfContent.length > 0) {
+                    isMatch = true;
+                    hitCount = indexOfTitle.length + indexOfContent.length;
+                  }
+                }
+
+                // show search results
+
+                if (isMatch) {
+                  // sort index by position of keyword
+
+                  [indexOfTitle, indexOfContent].forEach(function (index) {
+                    index.sort(function (itemLeft, itemRight) {
+                      if (itemRight.position !== itemLeft.position) {
+                        return itemRight.position - itemLeft.position;
+                      } else {
+                        return itemLeft.word.length - itemRight.word.length;
+                      }
+                    });
+                  });
+
+                  // merge hits into slices
+
+                  function mergeIntoSlice(text, start, end, index) {
+                    var item = index[index.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    var hits = [];
+                    var searchTextCountInSlice = 0;
+                    while (position + word.length <= end && index.length != 0) {
+                      if (word === searchText) {
+                        searchTextCountInSlice++;
+                      }
+                      hits.push({position: position, length: word.length});
+                      var wordEnd = position + word.length;
+
+                      // move to next position of hit
+
+                      index.pop();
+                      while (index.length != 0) {
+                        item = index[index.length - 1];
+                        position = item.position;
+                        word = item.word;
+                        if (wordEnd > position) {
+                          index.pop();
+                        } else {
+                          break;
+                        }
+                      }
+                    }
+                    searchTextCount += searchTextCountInSlice;
+                    return {
+                      hits: hits,
+                      start: start,
+                      end: end,
+                      searchTextCount: searchTextCountInSlice
+                    };
+                  }
+
+                  var slicesOfTitle = [];
+                  if (indexOfTitle.length != 0) {
+                    slicesOfTitle.push(mergeIntoSlice(title, 0, title.length, indexOfTitle));
+                  }
+
+                  var slicesOfContent = [];
+                  while (indexOfContent.length != 0) {
+                    var item = indexOfContent[indexOfContent.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    // cut out 100 characters
+                    var start = position - 20;
+                    var end = position + 80;
+                    if(start < 0){
+                      start = 0;
+                    }
+                    if (end < position + word.length) {
+                      end = position + word.length;
+                    }
+                    if(end > content.length){
+                      end = content.length;
+                    }
+                    slicesOfContent.push(mergeIntoSlice(content, start, end, indexOfContent));
+                  }
+
+                  // sort slices in content by search text's count and hits' count
+
+                  slicesOfContent.sort(function (sliceLeft, sliceRight) {
+                    if (sliceLeft.searchTextCount !== sliceRight.searchTextCount) {
+                      return sliceRight.searchTextCount - sliceLeft.searchTextCount;
+                    } else if (sliceLeft.hits.length !== sliceRight.hits.length) {
+                      return sliceRight.hits.length - sliceLeft.hits.length;
+                    } else {
+                      return sliceLeft.start - sliceRight.start;
+                    }
+                  });
+
+                  // select top N slices in content
+
+                  var upperBound = parseInt('1');
+                  if (upperBound >= 0) {
+                    slicesOfContent = slicesOfContent.slice(0, upperBound);
+                  }
+
+                  // highlight title and content
+
+                  function highlightKeyword(text, slice) {
+                    var result = '';
+                    var prevEnd = slice.start;
+                    slice.hits.forEach(function (hit) {
+                      result += text.substring(prevEnd, hit.position);
+                      var end = hit.position + hit.length;
+                      result += '<b class="search-keyword">' + text.substring(hit.position, end) + '</b>';
+                      prevEnd = end;
+                    });
+                    result += text.substring(prevEnd, slice.end);
+                    return result;
+                  }
+
+                  var resultItem = '';
+
+                  if (slicesOfTitle.length != 0) {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + highlightKeyword(title, slicesOfTitle[0]) + "</a>";
+                  } else {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + title + "</a>";
+                  }
+
+                  slicesOfContent.forEach(function (slice) {
+                    resultItem += "<a href='" + articleUrl + "'>" +
+                      "<p class=\"search-result\">" + highlightKeyword(content, slice) +
+                      "...</p>" + "</a>";
+                  });
+
+                  resultItem += "</li>";
+                  resultItems.push({
+                    item: resultItem,
+                    searchTextCount: searchTextCount,
+                    hitCount: hitCount,
+                    id: resultItems.length
+                  });
+                }
+              })
+            };
+            if (keywords.length === 1 && keywords[0] === "") {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-search fa-5x" /></div>'
+            } else if (resultItems.length === 0) {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-frown-o fa-5x" /></div>'
+            } else {
+              resultItems.sort(function (resultLeft, resultRight) {
+                if (resultLeft.searchTextCount !== resultRight.searchTextCount) {
+                  return resultRight.searchTextCount - resultLeft.searchTextCount;
+                } else if (resultLeft.hitCount !== resultRight.hitCount) {
+                  return resultRight.hitCount - resultLeft.hitCount;
+                } else {
+                  return resultRight.id - resultLeft.id;
+                }
+              });
+              var searchResultList = '<ul class=\"search-result-list\">';
+              resultItems.forEach(function (result) {
+                searchResultList += result.item;
+              })
+              searchResultList += "</ul>";
+              resultContent.innerHTML = searchResultList;
+            }
+          }
+
+          if ('auto' === 'auto') {
+            input.addEventListener('input', inputEventFunction);
+          } else {
+            $('.search-icon').click(inputEventFunction);
+            input.addEventListener('keypress', function (event) {
+              if (event.keyCode === 13) {
+                inputEventFunction();
+              }
+            });
+          }
+
+          // remove loading animation
+          $(".local-search-pop-overlay").remove();
+          $('body').css('overflow', '');
+
+          proceedsearch();
+        }
+      });
+    }
+
+    // handle and trigger popup window;
+    $('.popup-trigger').click(function(e) {
+      e.stopPropagation();
+      if (isfetched === false) {
+        searchFunc(path, 'local-search-input', 'local-search-result');
+      } else {
+        proceedsearch();
+      };
+    });
+
+    $('.popup-btn-close').click(onPopupClose);
+    $('.popup').click(function(e){
+      e.stopPropagation();
+    });
+    $(document).on('keyup', function (event) {
+      var shouldDismissSearchPopup = event.which === 27 &&
+        $('.search-popup').is(':visible');
+      if (shouldDismissSearchPopup) {
+        onPopupClose();
+      }
+    });
+  </script>
+
+
+
+
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

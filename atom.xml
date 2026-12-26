@@ -11,7 +11,24 @@
   <rights>All rights reserved 2026, Noah Sun</rights>
   <subtitle>技术博客 · 大模型与 AI 基础设施</subtitle>
   <title>Noah Sun's Home</title>
-  <updated>2026-12-23T16:53:27.684Z</updated>
+  <updated>2026-12-26T01:54:14.272Z</updated>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="大模型推理" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="MoE" scheme="https://blog.noahsun.top/tags/MoE/"/>
+    <category term="Transformer" scheme="https://blog.noahsun.top/tags/Transformer/"/>
+    <category term="DeepSeek" scheme="https://blog.noahsun.top/tags/DeepSeek/"/>
+    <id>https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/12/26/mixture-of-experts-deep-dive/"/>
+    <published>2026-12-26T02:30:00.000Z</published>
+    <summary>MoE 用「门控路由 + 专家并联」把 FFN 换成稀疏激活层，让模型在每 token 算力不变的前提下扩大总参数量。本文拆解 MoE 层结构、Top-K 路由的数学、负载均衡三招与参数量/算力解耦的经济学，并给出工程实践清单。</summary>
+    <title>深入理解 MoE：稀疏激活如何撬动大模型</title>
+    <updated>2026-12-26T01:54:14.272Z</updated>
+  </entry>
   <entry>
     <author>
       <name>Noah Sun</name>
@@ -37,9 +54,9 @@
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="大模型推理" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
     <category term="vLLM" scheme="https://blog.noahsun.top/tags/vLLM/"/>
+    <category term="大模型推理" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
     <category term="PagedAttention" scheme="https://blog.noahsun.top/tags/PagedAttention/"/>
     <category term="KV Cache" scheme="https://blog.noahsun.top/tags/KV-Cache/"/>
-    <category term="大模型推理" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
     <category term="Prefix Caching" scheme="https://blog.noahsun.top/tags/Prefix-Caching/"/>
     <id>https://blog.noahsun.top/2026/12/10/pagedattention-deep-dive/</id>
     <link href="https://blog.noahsun.top/2026/12/10/pagedattention-deep-dive/"/>
@@ -71,8 +88,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
     <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
@@ -90,11 +107,11 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LangGraph" scheme="https://blog.noahsun.top/tags/LangGraph/"/>
     <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="工作流" scheme="https://blog.noahsun.top/tags/%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
-    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <id>https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/</id>
     <link href="https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/"/>
     <published>2026-03-23T12:30:00.000Z</published>
@@ -108,9 +125,9 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="向量数据库" scheme="https://blog.noahsun.top/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/"/>
+    <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
     <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
@@ -127,8 +144,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
-    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="MCP" scheme="https://blog.noahsun.top/tags/MCP/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="A2A" scheme="https://blog.noahsun.top/tags/A2A/"/>
     <category term="ACP" scheme="https://blog.noahsun.top/tags/ACP/"/>
     <category term="Agent 协议" scheme="https://blog.noahsun.top/tags/Agent-%E5%8D%8F%E8%AE%AE/"/>
@@ -147,8 +164,8 @@
     <category term="大模型推理" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
     <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="vLLM" scheme="https://blog.noahsun.top/tags/vLLM/"/>
-    <category term="PagedAttention" scheme="https://blog.noahsun.top/tags/PagedAttention/"/>
     <category term="大模型推理" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/"/>
+    <category term="PagedAttention" scheme="https://blog.noahsun.top/tags/PagedAttention/"/>
     <category term="高性能计算" scheme="https://blog.noahsun.top/tags/%E9%AB%98%E6%80%A7%E8%83%BD%E8%AE%A1%E7%AE%97/"/>
     <id>https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/</id>
     <link href="https://blog.noahsun.top/2026/03/19/vllm-core-principles-deep-dive/"/>
@@ -324,20 +341,5 @@
     <summary>Git Flow 分支管理规范参考：master 与 develop 两条主要分支，配合 feature、release、hotfix 等辅助分支，梳理新功能开发、紧急修复、测试发布与生产上线的完整流程。</summary>
     <title>Git开发规范参考</title>
     <updated>2026-12-11T16:02:44.310Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>Noah Sun</name>
-    </author>
-    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
-    <category term="深度学习基础" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%9F%BA%E7%A1%80/"/>
-    <category term="深度学习" scheme="https://blog.noahsun.top/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"/>
-    <category term="TensorFlow" scheme="https://blog.noahsun.top/tags/TensorFlow/"/>
-    <id>https://blog.noahsun.top/2020/03/01/tensorflow-install/</id>
-    <link href="https://blog.noahsun.top/2020/03/01/tensorflow-install/"/>
-    <published>2020-03-01T14:28:18.000Z</published>
-    <summary>TensorFlow 安装教程：梳理各系统与 Python 版本支持情况，分别用 virtualenv + pip 和 Docker 两种方式完成 CPU/GPU 环境搭建，并给出虚拟环境隔离的建议。</summary>
-    <title>TensorFlow安装教程</title>
-    <updated>2026-12-11T16:03:08.536Z</updated>
   </entry>
 </feed>
