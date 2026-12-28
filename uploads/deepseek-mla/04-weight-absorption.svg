@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="900" height="600" font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="37" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.026" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="600" fill="url(#paper)"/>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,588 L16,586 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="46" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">矩阵吸收：decode 只读 576 维 cache</text>
+    <path d="M215,56 Q450,64 690,55" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="76" text-anchor="middle" font-size="13.5" fill="#6b6455">两条路径数学等价：差别只是把 K/V 的展开放在历史 token 侧，还是当前 query / 输出侧</text>
+  </g>
+
+  <path d="M450,100 L450,432" fill="none" stroke="#d8cfb8" stroke-width="1.6" stroke-dasharray="5 6"/>
+
+  <!-- 左：朴素路径 -->
+  <g filter="url(#rough)">
+    <text x="230" y="120" text-anchor="middle" font-size="16.5" font-weight="700" fill="#2b2b2b">朴素路径（compute-friendly）</text>
+    <text x="230" y="140" text-anchor="middle" font-size="11.5" fill="#6b6455">prefill：查询多，计算密度高</text>
+
+    <rect x="45" y="160" width="132" height="56" rx="4" fill="#d9efdf" stroke="#1f6b3a" stroke-width="1.8"/>
+    <text x="111" y="183" text-anchor="middle" font-size="13" font-weight="700" fill="#1f6b3a">c_j^KV</text>
+    <text x="111" y="201" text-anchor="middle" font-size="10.5" fill="#3f5f4a">缓存 512 维</text>
+
+    <rect x="210" y="160" width="112" height="56" rx="4" fill="#fffdf7" stroke="#2b2b2b" stroke-width="1.7"/>
+    <text x="266" y="182" text-anchor="middle" font-size="13" fill="#1a1a1a">W_UK / W_UV</text>
+    <text x="266" y="200" text-anchor="middle" font-size="10.5" fill="#6b6455">展开每头 K/V</text>
+
+    <rect x="356" y="160" width="112" height="56" rx="4" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.8"/>
+    <text x="412" y="182" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1a">k_j^C, v_j^C</text>
+    <text x="412" y="200" text-anchor="middle" font-size="10.5" fill="#4f5f70">128 头 × 128 维</text>
+
+    <rect x="45" y="250" width="132" height="50" rx="4" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.8"/>
+    <text x="111" y="281" text-anchor="middle" font-size="14" font-weight="700" fill="#1a1a1a">q_t^C</text>
+
+    <rect x="210" y="250" width="258" height="50" rx="4" fill="#fffdf7" stroke="#2b2b2b" stroke-width="1.7"/>
+    <text x="339" y="273" text-anchor="middle" font-size="12.5" fill="#1a1a1a">score → softmax → Σ a_j v_j^C</text>
+    <text x="339" y="290" text-anchor="middle" font-size="10.5" fill="#6b6455">每个历史 token 都参与展开</text>
+
+    <rect x="210" y="325" width="112" height="48" rx="4" fill="#fffdf7" stroke="#2b2b2b" stroke-width="1.7"/>
+    <text x="266" y="355" text-anchor="middle" font-size="14" fill="#1a1a1a">W_O</text>
+
+    <text x="230" y="402" text-anchor="middle" font-size="13.5" fill="#c0392b">历史 token 侧：K/V 逐个展开，读得多</text>
+
+    <g fill="none" stroke="#2b2b2b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M179,188 C189,188 194,188 206,188" marker-end="url(#arrowInk)"/>
+      <path d="M324,188 C334,188 340,188 352,188" marker-end="url(#arrowInk)"/>
+      <path d="M179,275 C189,275 194,275 206,275" marker-end="url(#arrowInk)"/>
+      <path d="M412,216 C412,228 410,235 405,246" marker-end="url(#arrowInk)"/>
+      <path d="M339,302 C339,309 320,314 292,322" marker-end="url(#arrowInk)"/>
+    </g>
+  </g>
+
+  <!-- 右：吸收路径 -->
+  <g filter="url(#rough)">
+    <text x="675" y="120" text-anchor="middle" font-size="16.5" font-weight="700" fill="#2b2b2b">吸收路径（data-movement friendly）</text>
+    <text x="675" y="140" text-anchor="middle" font-size="11.5" fill="#6b6455">decode：查询少，省的是访存</text>
+
+    <rect x="478" y="160" width="110" height="50" rx="4" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.8"/>
+    <text x="533" y="191" text-anchor="middle" font-size="14" font-weight="700" fill="#1a1a1a">q_t^C</text>
+
+    <rect x="612" y="160" width="92" height="50" rx="4" fill="#fffdf7" stroke="#2b2b2b" stroke-width="1.7"/>
+    <text x="658" y="184" text-anchor="middle" font-size="13" fill="#1a1a1a">W_UK^T</text>
+    <text x="658" y="200" text-anchor="middle" font-size="10.5" fill="#6b6455">Q 侧吸收</text>
+
+    <rect x="728" y="160" width="120" height="50" rx="4" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.8"/>
+    <text x="788" y="184" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1a">q̃_t^C</text>
+    <text x="788" y="200" text-anchor="middle" font-size="10.5" fill="#4f5f70">每头 512 维</text>
+
+    <rect x="478" y="242" width="110" height="56" rx="4" fill="#d9efdf" stroke="#1f6b3a" stroke-width="1.8"/>
+    <text x="533" y="265" text-anchor="middle" font-size="13" font-weight="700" fill="#1f6b3a">c_j^KV</text>
+    <text x="533" y="283" text-anchor="middle" font-size="10.5" fill="#3f5f4a">512 + k^R（64）</text>
+
+    <rect x="612" y="242" width="236" height="56" rx="4" fill="#fffdf7" stroke="#2b2b2b" stroke-width="1.7"/>
+    <text x="730" y="265" text-anchor="middle" font-size="13" fill="#1a1a1a">score_j = q̃_t^C · c_j^KV</text>
+    <text x="730" y="283" text-anchor="middle" font-size="10.5" fill="#6b6455">不再为每个 j 还原 K/V</text>
+
+    <rect x="612" y="318" width="236" height="56" rx="4" fill="#fffdf7" stroke="#2b2b2b" stroke-width="1.7"/>
+    <text x="730" y="341" text-anchor="middle" font-size="13" fill="#1a1a1a">Σ_j a_tj c_j^KV → W_UV → W_O</text>
+    <text x="730" y="359" text-anchor="middle" font-size="10.5" fill="#6b6455">先在 latent 空间加权求和</text>
+
+    <text x="675" y="402" text-anchor="middle" font-size="13.5" fill="#1f6b3a">历史 token 侧：只读 576 维（图示仅画 512 维 c^KV）</text>
+
+    <g fill="none" stroke="#2b2b2b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M588,185 C598,185 602,185 608,185" marker-end="url(#arrowInk)"/>
+      <path d="M704,185 C714,185 718,185 724,185" marker-end="url(#arrowInk)"/>
+      <path d="M788,210 C788,224 780,232 770,238" marker-end="url(#arrowInk)"/>
+      <path d="M588,268 C598,268 602,268 608,268" marker-end="url(#arrowInk)"/>
+      <path d="M533,298 C533,320 540,340 580,342" marker-end="url(#arrowInk)"/>
+      <path d="M730,298 C730,308 730,312 730,314" marker-end="url(#arrowInk)"/>
+    </g>
+  </g>
+
+  <!-- 说明 -->
+  <g filter="url(#rough2)">
+    <path d="M50,436 L850,438" fill="none" stroke="#d8cfb8" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <g font-size="14" fill="#3a352c">
+      <text x="70" y="466">① 两条路径只用到矩阵乘法结合律，数值严格等价（只有浮点求和顺序的差异）。</text>
+      <text x="70" y="494">② 朴素：每个历史 token 展开 K/V；吸收：W_UK 挪到 Q 侧、W_UV 挪到输出侧。</text>
+      <text x="70" y="522">③ prefill 偏展开、decode 偏吸收是引擎的实现选择，不是论文强制的分工。</text>
+    </g>
+    <text x="450" y="566" text-anchor="middle" font-size="12" fill="#6b6455" font-style="italic">
+      源码：DeepSeek-V3 inference/model.py @9b4e978（attn_impl 默认 absorb）；vLLM 的 forward_mha / forward_mqa 为同构两路
+    </text>
+  </g>
+</svg>

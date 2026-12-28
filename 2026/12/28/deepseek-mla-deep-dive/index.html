@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<html class="theme-next pisces use-motion" lang="zh-CN,en,default">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2"/>
+<meta name="theme-color" content="#222">
+
+
+
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=6.4.2" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=6.4.2">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=6.4.2" color="#222">
+
+
+
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Pisces',
+    version: '6.4.2',
+    sidebar: {"position":"left","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: false,
+    fastclick: false,
+    lazyload: false,
+    tabs: true,
+    motion: {"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+  
+
+
+
+
+  <meta name="description" content="MLA 用一个低秩潜向量同时压住 K 和 V，再用一段解耦 RoPE 保住位置信息。本文从 KV Cache 账本、RoPE 冲突、矩阵吸收拆到 DeepSeek-V2&#x2F;V3 源码与真实数字，讲清它为何既省显存又保能力。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="DeepSeek MLA 深度解析：多头隐注意力与低秩压缩">
+<meta property="og:url" content="https://blog.noahsun.top/2026/12/28/deepseek-mla-deep-dive/">
+<meta property="og:site_name" content="Noah Sun&#39;s Home">
+<meta property="og:description" content="MLA 用一个低秩潜向量同时压住 K 和 V，再用一段解耦 RoPE 保住位置信息。本文从 KV Cache 账本、RoPE 冲突、矩阵吸收拆到 DeepSeek-V2&#x2F;V3 源码与真实数字，讲清它为何既省显存又保能力。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-mla/01-kv-cache-compare.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-mla/02-kv-compression.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-mla/03-decoupled-rope.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-mla/04-weight-absorption.svg">
+<meta property="article:published_time" content="2026-12-28T15:40:00.000Z">
+<meta property="article:modified_time" content="2026-12-28T15:46:03.642Z">
+<meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="DeepSeek">
+<meta property="article:tag" content="MLA">
+<meta property="article:tag" content="KV Cache">
+<meta property="article:tag" content="Transformer">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.noahsun.top/uploads/deepseek-mla/01-kv-cache-compare.svg">
+
+
+
+  <link rel="alternate" href="/atom.xml" title="Noah Sun's Home" type="application/atom+xml" />
+
+
+
+
+  <link rel="canonical" href="https://blog.noahsun.top/2026/12/28/deepseek-mla-deep-dive/"/>
+
+
+
+<script type="text/javascript" id="page.configurations">
+  CONFIG.page = {
+    sidebar: "",
+  };
+</script>
+
+  
+
+  
+  
+    <meta name="keywords" content="MLA,Multi-head Latent Attention,多头隐注意力,KV Cache,DeepSeek-V2,DeepSeek-V3,RoPE,矩阵吸收" />
+  
+
+
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/12/28/deepseek-mla-deep-dive/"},"headline":"DeepSeek MLA 深度解析：多头隐注意力与低秩压缩","description":"MLA 用一个低秩潜向量同时压住 K 和 V，再用一段解耦 RoPE 保住位置信息。本文从 KV Cache 账本、RoPE 冲突、矩阵吸收拆到 DeepSeek-V2/V3 源码与真实数字，讲清它为何既省显存又保能力。","datePublished":"2026-12-28T15:40:00.000Z","dateModified":"2026-12-28T15:46:03.642Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/12/28/deepseek-mla-deep-dive/","inLanguage":"zh-CN","keywords":["MLA","Multi-head Latent Attention","多头隐注意力","KV Cache","DeepSeek-V2","DeepSeek-V3","RoPE","矩阵吸收"],"articleSection":"人工智能, 大模型推理"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"DeepSeek MLA 深度解析：多头隐注意力与低秩压缩","item":"https://blog.noahsun.top/2026/12/28/deepseek-mla-deep-dive/"}]}
+  </script>
+
+
+  <title>DeepSeek MLA 深度解析：多头隐注意力与低秩压缩 | Noah Sun's Home</title>
+  
+
+
+
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Q2L711MP3V"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-Q2L711MP3V');
+</script>
+
+
+
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?07c7e0461feabfd55d89458a5c4ae94b";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+
+
+
+
+  <noscript>
+  <style type="text/css">
+    .use-motion .motion-element,
+    .use-motion .brand,
+    .use-motion .menu-item,
+    .sidebar-inner,
+    .use-motion .post-block,
+    .use-motion .pagination,
+    .use-motion .comments,
+    .use-motion .post-header,
+    .use-motion .post-body,
+    .use-motion .collection-title { opacity: initial; }
+
+    .use-motion .logo,
+    .use-motion .site-title,
+    .use-motion .site-subtitle {
+      opacity: initial;
+      top: initial;
+    }
+
+    .use-motion {
+      .logo-line-before i { left: initial; }
+      .logo-line-after i { right: initial; }
+    }
+  </style>
+</noscript>
+
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="zh-CN">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-left page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    <div class="custom-logo-site-title">
+      <a href="/" class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Noah Sun's Home</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
+    
+  </div>
+
+  <div class="site-nav-toggle">
+    <button aria-label="切换导航栏">
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  
+    <ul id="menu" class="menu">
+      
+        
+        
+        
+          
+          <li class="menu-item menu-item-home">
+    <a href="/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-home"></i> <br />首页</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-archives">
+    <a href="/archives/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />归档</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-categories">
+    <a href="/categories/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-th"></i> <br />分类</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-tags">
+    <a href="/tags/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />标签</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-about">
+    <a href="/about/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-user"></i> <br />关于</a>
+  </li>
+
+      
+      
+        <li class="menu-item menu-item-search">
+          
+            <a href="javascript:;" class="popup-trigger">
+          
+            
+              <i class="menu-item-icon fa fa-search fa-fw"></i> <br />搜索</a>
+        </li>
+      
+    </ul>
+  
+
+  
+
+  
+    <div class="site-search">
+      
+  <div class="popup search-popup local-search-popup">
+  <div class="local-search-header clearfix">
+    <span class="search-icon">
+      <i class="fa fa-search"></i>
+    </span>
+    <span class="popup-btn-close">
+      <i class="fa fa-times-circle"></i>
+    </span>
+    <div class="local-search-input-wrapper">
+      <input autocomplete="off"
+             placeholder="搜索..." spellcheck="false"
+             type="text" id="local-search-input">
+    </div>
+  </div>
+  <div id="local-search-result"></div>
+</div>
+
+
+
+    </div>
+  
+</nav>
+
+
+
+  
+
+
+
+</div>
+    </header>
+
+    
+
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+            
+
+          
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/12/28/deepseek-mla-deep-dive/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="Noah Sun">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
+      <meta itemprop="image" content="/images/avatar.jpg">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Noah Sun's Home">
+    </span>
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">DeepSeek MLA 深度解析：多头隐注意力与低秩压缩
+              
+            
+          </h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+
+            
+            
+            
+
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+
+              
+                
+              
+
+              <time title="创建时间：2026-12-28 23:40:00 / 修改时间：23:46:03" itemprop="dateCreated datePublished" datetime="2026-12-28T23:40:00+08:00">2026-12-28</time>
+            
+
+            
+              
+
+              
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">分类于</span>
+              
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86/" itemprop="url" rel="index"><span itemprop="name">大模型推理</span></a></span>
+
+                
+                
+              
+            </span>
+          
+
+          
+            
+              <span class="post-comments-count">
+                <span class="post-meta-divider">|</span>
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-comment-o"></i>
+                </span>
+                <a href="/2026/12/28/deepseek-mla-deep-dive/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/12/28/deepseek-mla-deep-dive/" itemprop="commentCount">0</span>
+                </a>
+              </span>
+            
+          
+
+          
+          
+
+          
+            <span class="post-meta-divider">|</span>
+            <span class="post-meta-item-icon"
+            >
+            <i class="fa fa-eye"></i>
+             阅读次数： 
+            <span class="busuanzi-value" id="busuanzi_value_page_pv" ></span>
+            </span>
+          
+
+          
+
+          
+              <div class="post-description">MLA 用一个低秩潜向量同时压住 K 和 V，再用一段解耦 RoPE 保住位置信息。本文从 KV Cache 账本、RoPE 冲突、矩阵吸收拆到 DeepSeek-V2/V3 源码与真实数字，讲清它为何既省显存又保能力。</div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+      
+
+      
+        <p>DeepSeek-V2 在 2024 年 5 月发布时，技术报告摘要里有两个很抓眼的数字：KV Cache 相比上一代 DeepSeek 67B 减少 <strong>93.3%</strong>，最大生成吞吐提升到 <strong>5.76 倍</strong>。这两个数字背后，除了大名鼎鼎的 DeepSeekMoE，还有一项专门的注意力改造——<strong>Multi-head Latent Attention（MLA，多头隐注意力，也常译作多头潜在注意力）</strong>。</p>
+<p>MLA 要解决的问题很具体：标准 MHA 的 KV Cache 太大，GQA 和 MQA 虽然省了缓存，却在困难评测上掉点。MLA 的答案不是「少存几个头」，而是<strong>把 K 和 V 联合压缩进一个低秩潜向量</strong>，再用一小段<strong>解耦 RoPE</strong> 把位置信息单独带出来。结果是在 DeepSeek-V3 里，每层每 token 只缓存 512 + 64 &#x3D; 576 个元素，却仍然维持了多头注意力的表达能力——论文 Table 1 给它的能力标注甚至写着「Stronger than MHA」。</p>
+<p>这篇文章按五个问题展开：KV Cache 的账本怎么算？MLA 压了什么？RoPE 为什么会冲突？推理期的矩阵吸收怎么工作？省下来的数字、代价和实现细节分别是什么？对 Transformer 注意力不熟的话，可以先看《<a href="/2026/02/26/transformer-architecture-deep-dive/">Transformer 架构深度解析</a>》；MoE 是 DeepSeek 的另一半故事，见《<a href="/2026/12/26/mixture-of-experts-deep-dive/">深入理解 MoE：稀疏激活如何撬动大模型</a>》。</p>
+<h2 id="一、先把-KV-Cache-的账本摊开"><a href="#一、先把-KV-Cache-的账本摊开" class="headerlink" title="一、先把 KV Cache 的账本摊开"></a>一、先把 KV Cache 的账本摊开</h2><h3 id="1-1-解码阶段到底在反复读什么"><a href="#1-1-解码阶段到底在反复读什么" class="headerlink" title="1.1 解码阶段到底在反复读什么"></a>1.1 解码阶段到底在反复读什么</h3><p>自回归生成时，每生成一个新 token，当前层的 query 都要和<strong>此前所有 token</strong> 的 key 做点积，再用得到的权重去加权此前所有 token 的 value。为了避免每个解码步都重算历史，推理引擎会把历史 K&#x2F;V 缓存下来。</p>
+<p>这笔账按「每层、每 token」计算。设层数为 $l$，注意力头数为 $n_h$，每头维度为 $d_h$，标准 MHA 的缓存元素数是：</p>
+<p>$$
+2n_h d_h l
+$$</p>
+<p>其中 2 是 K 和 V 各一份，$l$ 层再乘一次。以 DeepSeek-V3 的形状（61 层、128 头、头维 128）为例，单层每 token 是 $2 \times 128 \times 128 = 32768$ 个元素，61 层就是约 200 万元素；换成 BF16，每生成一个 token 的 KV Cache 就接近 3.8 MiB，128K 上下文则接近 488 GiB。模型权重还没算，光缓存就已经把显存吃干净了。</p>
+<p>更麻烦的是，decode 阶段每步只产生一个 query token，却要读一遍全部历史 KV，因而是一个非常典型的<strong>访存瓶颈</strong>：GPU 的计算单元大部分时间在等 HBM 把 KV 搬过来。减少 KV Cache 的体积，既省显存、能开更大的 batch，也直接减少每步要读的字节数。</p>
+<h3 id="1-2-MHA、GQA、MQA-分别怎么省"><a href="#1-2-MHA、GQA、MQA-分别怎么省" class="headerlink" title="1.2 MHA、GQA、MQA 分别怎么省"></a>1.2 MHA、GQA、MQA 分别怎么省</h3><p>三者的差别，一句话就能说完：<strong>query 头数不变，变的是 K&#x2F;V 头数</strong>。</p>
+<ul>
+<li><strong>MHA</strong>：每个 query 头都有自己的一对 K&#x2F;V，缓存 $2n_h d_h$。</li>
+<li><strong>GQA</strong>：把 query 头分成 $n_g$ 组，每组共享一对 K&#x2F;V，缓存 $2n_g d_h$。</li>
+<li><strong>MQA</strong>：全部 query 头共享一对 K&#x2F;V，缓存 $2d_h$。</li>
+</ul>
+<p>从缓存大小看，GQA 和 MQA 确实立竿见影。但 DeepSeek-V2 论文 Appendix D.1 做过一组对齐参数量的 7B dense 消融（Table 8），在 BBH、MMLU、C-Eval、CMMLU 上，结果都是 MHA 占优：</p>
+<table>
+<thead>
+<tr>
+<th>7B dense 注意力变体</th>
+<th align="right">BBH</th>
+<th align="right">MMLU</th>
+<th align="right">C-Eval</th>
+<th align="right">CMMLU</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MHA</td>
+<td align="right">37.0</td>
+<td align="right">45.2</td>
+<td align="right">42.9</td>
+<td align="right">43.5</td>
+</tr>
+<tr>
+<td>GQA（8 组）</td>
+<td align="right">35.6</td>
+<td align="right">41.2</td>
+<td align="right">37.7</td>
+<td align="right">38.4</td>
+</tr>
+<tr>
+<td>MQA</td>
+<td align="right">33.2</td>
+<td align="right">37.9</td>
+<td align="right">30.0</td>
+<td align="right">34.6</td>
+</tr>
+</tbody></table>
+<p>这组数字正是 MLA 的出发点：如果只是把 K&#x2F;V 的头数砍掉，缓存是省了，但模型的表达能力也跟着掉。DeepSeek 想要的是「MHA 的能力 + 接近 MQA 的缓存」，于是转向了另一种压缩方式。</p>
+<h3 id="1-3-MLA-的位置：不是砍头，是压缩内容"><a href="#1-3-MLA-的位置：不是砍头，是压缩内容" class="headerlink" title="1.3 MLA 的位置：不是砍头，是压缩内容"></a>1.3 MLA 的位置：不是砍头，是压缩内容</h3><p>把四种机制放在同一张表里（下表是每 token、每层的缓存元素数）：</p>
+<table>
+<thead>
+<tr>
+<th>机制</th>
+<th>每 token 每层缓存</th>
+<th>论文 Table 1 的能力标注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MHA</td>
+<td>$2n_h d_h$</td>
+<td>Strong</td>
+</tr>
+<tr>
+<td>GQA</td>
+<td>$2n_g d_h$</td>
+<td>Moderate</td>
+</tr>
+<tr>
+<td>MQA</td>
+<td>$2d_h$</td>
+<td>Weak</td>
+</tr>
+<tr>
+<td>MLA</td>
+<td>$d_c + d_h^R$</td>
+<td>Stronger than MHA</td>
+</tr>
+</tbody></table>
+<p>注意 MLA 的缓存表达式里<strong>没有头数</strong>。这就是它和 GQA&#x2F;MQA 最本质的区别：GQA&#x2F;MQA 是让多个查询头共享少数几个 K&#x2F;V 头，MLA 是把整层的 K&#x2F;V 联合压进一个低秩潜向量。按 DeepSeek-V2 的取值 $d_c = 4d_h$、$d_h^R = d_h/2$，MLA 每层每 token 的缓存是 $(4 + 0.5)d_h = 4.5d_h$，等价于 <strong>GQA 2.25 组</strong>的缓存，但论文标注的能力是「Stronger than MHA」。</p>
+<p><img src="/uploads/deepseek-mla/01-kv-cache-compare.svg" alt="图 1 · 每层每 token 的 KV Cache 对比：MHA &#x2F; GQA-8 &#x2F; MQA &#x2F; MLA"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 1 · 每层每 token 的 KV Cache 对比：按 DeepSeek-V3 的形状，MLA 576 个元素约为 MHA 32768 的 1/57</p>
+
+<p>图里是 DeepSeek-V3 的形状。顺带说明一个容易被忽略的点：<strong>MQA 的 256 个元素其实比 MLA 的 576 还小</strong>。MLA 不是「缓存绝对最小」的方案，它追求的是能力与缓存的折中；MQA 确实更小，但论文把它标为 Weak，而 MLA 标为 Stronger than MHA。</p>
+<h2 id="二、MLA-的第一层：联合压缩-K-和-V"><a href="#二、MLA-的第一层：联合压缩-K-和-V" class="headerlink" title="二、MLA 的第一层：联合压缩 K 和 V"></a>二、MLA 的第一层：联合压缩 K 和 V</h2><h3 id="2-1-从「每个头各自生成」到「先存一条-latent」"><a href="#2-1-从「每个头各自生成」到「先存一条-latent」" class="headerlink" title="2.1 从「每个头各自生成」到「先存一条 latent」"></a>2.1 从「每个头各自生成」到「先存一条 latent」</h3><p>标准 MHA 里，输入 $\mathbf{h}_t \in \mathbb{R}^{d}$ 分别经过 $W^Q$、$W^K$、$W^V$，得到每个头的 query、key、value。MLA 则在 K&#x2F;V 这一侧先加一个<strong>下投影</strong>：</p>
+<p>$$
+\mathbf{c}_t^{KV} = W^{DKV}\mathbf{h}_t
+$$</p>
+<p>其中 $\mathbf{c}_t^{KV} \in \mathbb{R}^{d_c}$ 是 K&#x2F;V 共享的压缩潜向量，$d_c \ll d_h n_h$。然后分别用两个上投影矩阵，还原出每个头的 key 和 value：</p>
+<p>$$
+\mathbf{k}_t^C = W^{UK}\mathbf{c}_t^{KV}, \qquad
+\mathbf{v}_t^C = W^{UV}\mathbf{c}_t^{KV}
+$$</p>
+<p>这里 $W^{UK}, W^{UV} \in \mathbb{R}^{d_h n_h \times d_c}$。$\mathbf{k}_t^C$ 和 $\mathbf{v}_t^C$ 是把所有头拼在一起的维度，真正算注意力时再按头切片。关键点是：<strong>所有头共享同一条 $\mathbf{c}_t^{KV}$</strong>，每个头看到的 K&#x2F;V 只是这条 latent 的不同线性投影。</p>
+<p><img src="/uploads/deepseek-mla/02-kv-compression.svg" alt="图 2 · MLA 压缩结构：一条 latent 同时还原 K 和 V"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 2 · 一条 $\mathbf{c}_t^{KV}$ 同时承担 K 和 V 的上投影；所有头共享这份缓存</p>
+
+<p>DeepSeek-V3 的配置是 $d=7168$、$d_c=512$、$n_h=128$、$d_h=128$。因此每层每 token 的 K&#x2F;V latent 只有 512 个元素，从原来的「128 头 × 128 维 × 2」压到了「一条 512 维向量」。这是 MLA 省缓存的第一层。</p>
+<h3 id="2-2-缓存里到底存什么"><a href="#2-2-缓存里到底存什么" class="headerlink" title="2.2 缓存里到底存什么"></a>2.2 缓存里到底存什么</h3><p>如果只有上面的压缩，MLA 在推理时仍需要知道每条历史 token 的 K&#x2F;V 内容。论文给出的做法是：<strong>缓存 $\mathbf{c}_t^{KV}$，不缓存展开后的 K&#x2F;V</strong>。解码时如果要用 K&#x2F;V，再用上投影算出来；或者干脆用下一节的矩阵吸收，连展开都省掉。</p>
+<p>除此之外，还要为位置编码单独留一小块。解耦 RoPE（3.2 节）产生一个所有头共享的 key 分量 $\mathbf{k}_t^R \in \mathbb{R}^{d_h^R}$，它也要进缓存。因此：</p>
+<p>$$
+\text{每层每 token 的 KV 缓存元素数} = d_c + d_h^R
+$$</p>
+<p>DeepSeek-V2&#x2F;V3 都取 $d_c=512$、$d_h^R=64$，即每层每 token <strong>576</strong> 个元素。注意这个 576 里既有 KV 内容，也有位置分量；它不是「512 维 latent 单独」那么简单。</p>
+<h3 id="2-3-Query-侧的低秩压缩：省的是训练激活"><a href="#2-3-Query-侧的低秩压缩：省的是训练激活" class="headerlink" title="2.3 Query 侧的低秩压缩：省的是训练激活"></a>2.3 Query 侧的低秩压缩：省的是训练激活</h3><p>MLA 对 query 也做了低秩压缩：</p>
+<p>$$
+\mathbf{c}_t^Q = W^{DQ}\mathbf{h}_t, \qquad
+\mathbf{q}_t^C = W^{UQ}\mathbf{c}_t^Q
+$$</p>
+<p>DeepSeek-V3 里 $d_c' = 1536$，而 $\mathbf{c}_t^Q$ 的维度是 1536。这项设计的首要目的，按 DeepSeek-V2 论文 §2.1.2 的原话，是<strong>减少训练期间的激活显存</strong>，它并不能减少 KV Cache——KV Cache 里根本不存 query。</p>
+<p>这也是读 MLA 论文时很常见的混淆点：$d_c=512$ 和 $d_c'=1536$ 不是一回事。前者是 K&#x2F;V 压缩，直接影响推理缓存；后者是 query 压缩，主要影响训练时的中间激活。把这两个数字混在一起，就会得出错误的显存估算。</p>
+<h2 id="三、MLA-的第二层：解耦-RoPE"><a href="#三、MLA-的第二层：解耦-RoPE" class="headerlink" title="三、MLA 的第二层：解耦 RoPE"></a>三、MLA 的第二层：解耦 RoPE</h2><h3 id="3-1-为什么-RoPE-和低秩压缩会打架"><a href="#3-1-为什么-RoPE-和低秩压缩会打架" class="headerlink" title="3.1 为什么 RoPE 和低秩压缩会打架"></a>3.1 为什么 RoPE 和低秩压缩会打架</h3><p>标准 Transformer 的 RoPE 是一个位置相关的旋转矩阵：位置 $t$ 的 query 被 $R_t$ 旋转，位置 $j$ 的 key 被 $R_j$ 旋转，注意力分数里出现的是它们的相对旋转 $R_{j-t}$：</p>
+<p>$$
+(R_t\mathbf{q}_{t,i}^C)^T (R_j W_i^{UK}\mathbf{c}_j^{KV})
+= (\mathbf{q}_{t,i}^C)^T R_{j-t} W_i^{UK} \mathbf{c}_j^{KV}
+$$</p>
+<p>如果直接把 RoPE 作用在低秩还原出来的 key 上，也就是令 $\mathbf{k}_{j,i}^C = R_j W_i^{UK}\mathbf{c}_j^{KV}$，那么 $R_{j-t}$ 就夹在了 query 和 $W_i^{UK}$ 中间。它依赖 $j$（也就是相对位置），不能预先合并进当前 query 的投影，也不满足「把 $W^{UK}$ 吸收到 $W^Q$」所需的结合律条件。</p>
+<p>后果很直接：在线性投影之前，每个历史 token 的 key 都要重新做一次 RoPE，或者先把 latent 展开、再旋转、再做点积。<strong>原本希望靠低秩缓存省掉的解码开销，又在「每个前缀 token 都要重算」这一步还了回去。</strong></p>
+<h3 id="3-2-解耦方案：内容走-latent，位置走旁路"><a href="#3-2-解耦方案：内容走-latent，位置走旁路" class="headerlink" title="3.2 解耦方案：内容走 latent，位置走旁路"></a>3.2 解耦方案：内容走 latent，位置走旁路</h3><p>MLA 的解法是把 key 拆成两个部分：</p>
+<p>$$
+\mathbf{k}_{t,i} = [\mathbf{k}_{t,i}^C;\, \mathbf{k}_t^R]
+$$</p>
+<p>其中内容部分 $\mathbf{k}_{t,i}^C$ 来自 $\mathbf{c}_t^{KV}$ 的上投影，<strong>不做 RoPE</strong>；位置部分 $\mathbf{k}_t^R$ 是一条所有头共享的、专门携带 RoPE 的 key：</p>
+<p>$$
+\mathbf{k}_t^R = \operatorname{RoPE}(W^{KR}\mathbf{h}_t)
+$$</p>
+<p>query 也同样拆开：</p>
+<p>$$
+\mathbf{q}_{t,i} = [\mathbf{q}_{t,i}^C;\, \mathbf{q}_{t,i}^R], \qquad
+\mathbf{q}_{t,i}^R = \operatorname{RoPE}(W_i^{QR}\mathbf{c}_t^Q)
+$$</p>
+<p>注意两个不对称的地方：$\mathbf{q}_{t,i}^R$ 是<strong>每个头</strong>一份，而 $\mathbf{k}_t^R$ 是<strong>所有头共享</strong>一份，只占 $d_h^R=64$ 维。拼起来以后，每个头的注意力分数是：</p>
+<p>$$
+\text{score}_{t,j,i}
+= \frac{(\mathbf{q}_{t,i}^C)^T \mathbf{k}_{j,i}^C
+      + (\mathbf{q}_{t,i}^R)^T \mathbf{k}_j^R}
+     {\sqrt{d_h + d_h^R}}
+$$</p>
+<p>在 DeepSeek-V3 里分母就是 $\sqrt{128+64}=\sqrt{192}$。这样一来：</p>
+<ul>
+<li>内容 K&#x2F;V 不带位置，$W^{UK}$ 和 $W^{UV}$ 可以继续被吸收；</li>
+<li>位置信息由一个 64 维的共享 key 携带，缓存里多存 64 个元素即可；</li>
+<li>query 的位置分量仍按头计算，保留多头的位置表达能力。</li>
+</ul>
+<p><img src="/uploads/deepseek-mla/03-decoupled-rope.svg" alt="图 3 · 解耦 RoPE：为什么位置旁路是必要的"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 3 · 直接对 $\mathbf{k}^C$ 做 RoPE 会让吸收失效；解耦后内容与位置各走一条路</p>
+
+<h3 id="3-3-一个附赠的好处：长上下文扩展更容易"><a href="#3-3-一个附赠的好处：长上下文扩展更容易" class="headerlink" title="3.3 一个附赠的好处：长上下文扩展更容易"></a>3.3 一个附赠的好处：长上下文扩展更容易</h3><p>DeepSeek-V2 用 YaRN 把上下文从 4K 扩到 128K；技术报告特别写明，<strong>YaRN 只作用在解耦的共享 key $\mathbf{k}_t^R$ 上</strong>，因为它才是携带 RoPE 的那部分。DeepSeek-V3 也沿用了同样的做法（§4.3）。</p>
+<p>位置相关的参数被集中在一个 64 维的小向量里，这让长上下文扩展的改动面很小，不会动到庞大的 latent 内容表示。这是解耦设计在工程上的一个额外收益。</p>
+<h2 id="四、推理期的矩阵吸收"><a href="#四、推理期的矩阵吸收" class="headerlink" title="四、推理期的矩阵吸收"></a>四、推理期的矩阵吸收</h2><h3 id="4-1-把-K-侧上投影挪到-query-一侧"><a href="#4-1-把-K-侧上投影挪到-query-一侧" class="headerlink" title="4.1 把 K 侧上投影挪到 query 一侧"></a>4.1 把 K 侧上投影挪到 query 一侧</h3><p>再看内容部分的点积。固定一个头 $i$，对历史 token $j$：</p>
+<p>$$
+(\mathbf{q}_{t,i}^C)^T \left(W_i^{UK}\mathbf{c}_j^{KV}\right)
+= \left((W_i^{UK})^T \mathbf{q}_{t,i}^C\right)^T \mathbf{c}_j^{KV}
+$$</p>
+<p>定义吸收后的 query：</p>
+<p>$$
+\tilde{\mathbf{q}}_{t,i}^C = (W_i^{UK})^T \mathbf{q}_{t,i}^C
+$$</p>
+<p>这样，注意力分数可以直接用 $\tilde{\mathbf{q}}_{t,i}^C$ 与缓存的 $\mathbf{c}_j^{KV}$ 做内积，<strong>不需要为每个历史 token 展开 key</strong>。$W^{UK}$ 原本在 K 侧，现在被「吸收」进了 Q 侧的投影；论文说的「$W^{UK}$ 可以吸收进 $W^Q$」就是这件事（附录 C 里写作吸收进 $W^{UQ}$）。</p>
+<h3 id="4-2-把-V-侧上投影挪到输出一侧"><a href="#4-2-把-V-侧上投影挪到输出一侧" class="headerlink" title="4.2 把 V 侧上投影挪到输出一侧"></a>4.2 把 V 侧上投影挪到输出一侧</h3><p>value 侧同理。每个头的输出是：</p>
+<p>$$
+\mathbf{o}_{t,i}
+= \sum_j a_{t,j,i} \, W_i^{UV}\mathbf{c}_j^{KV}
+= W_i^{UV} \left(\sum_j a_{t,j,i}\,\mathbf{c}_j^{KV}\right)
+$$</p>
+<p>也就是说，先在 latent 空间里按注意力权重对 $\mathbf{c}_j^{KV}$ 加权求和，最后再乘一次 $W^{UV}$。更进一步，$W_i^{UV}$ 还可以和输出投影 $W^O$ 合并：令 $\tilde{W}_i^O = W_i^O W_i^{UV}$，输出就能写成：</p>
+<p>$$
+\mathbf{u}_t
+= \sum_i \tilde{W}_i^O
+  \left(\sum_j a_{t,j,i}\,\mathbf{c}_j^{KV}\right)
+$$</p>
+<p>这就是「$W^{UV}$ 可以吸收进 $W^O$」。整个过程只用到矩阵乘法的结合律，<strong>数学上严格等价</strong>，不是近似。</p>
+<h3 id="4-3-两条路径：展开还是吸收"><a href="#4-3-两条路径：展开还是吸收" class="headerlink" title="4.3 两条路径：展开还是吸收"></a>4.3 两条路径：展开还是吸收</h3><p>把上面的变换串起来，MLA 的注意力有两条实现路径：</p>
+<ol>
+<li><strong>朴素路径（compute-friendly）</strong>：对历史 token 显式展开 $\mathbf{k}^C$、$\mathbf{v}^C$，再做标准 attention。历史 KV 展开得多，但计算密度高，适合 <strong>prefill</strong>（query 序列长、与 KV 长度接近）。</li>
+<li><strong>吸收路径（data-movement-friendly）</strong>：query 侧先吸收 $W^{UK}$，直接在 latent 上算分数；value 侧在 latent 上加权求和，最后再乘 $W^{UV}$ &#x2F; $W^O$。每个历史 token 只读 $\mathbf{c}^{KV}$ 和 $\mathbf{k}^R$，适合 <strong>decode</strong>（query 只有 1 个，历史很长）。</li>
+</ol>
+<p>DeepSeek-V3 官方推理代码 <code>inference/model.py</code> 同时保留了两条路径，并把 <code>attn_impl</code> 的默认值设成了 <code>&quot;absorb&quot;</code>（commit <code>9b4e978</code>）。缓存布局上，<code>naive</code> 存展开后的 <code>k_cache</code> &#x2F; <code>v_cache</code>，<code>absorb</code> 只存 <code>kv_cache</code>（<code>kv_lora_rank</code> 维）与 <code>pe_cache</code>（<code>qk_rope_head_dim</code> 维）。核心代码只有几行：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># DeepSeek-V3 inference/model.py @9b4e978（absorb 分支节选）</span></span><br><span class="line">q_nope = torch.einsum(<span class="string">&quot;bshd,hdc-&gt;bshc&quot;</span>, q_nope, wkv_b[:, :<span class="variable language_">self</span>.qk_nope_head_dim])</span><br><span class="line"><span class="variable language_">self</span>.kv_cache[:bsz, start_pos:end_pos] = <span class="variable language_">self</span>.kv_norm(kv)</span><br><span class="line"><span class="variable language_">self</span>.pe_cache[:bsz, start_pos:end_pos] = k_pe.squeeze(<span class="number">2</span>)</span><br><span class="line">scores = (torch.einsum(<span class="string">&quot;bshc,btc-&gt;bsht&quot;</span>, q_nope, <span class="variable language_">self</span>.kv_cache[:bsz, :end_pos]) +</span><br><span class="line">          torch.einsum(<span class="string">&quot;bshr,btr-&gt;bsht&quot;</span>, q_pe, <span class="variable language_">self</span>.pe_cache[:bsz, :end_pos])) * <span class="variable language_">self</span>.softmax_scale</span><br></pre></td></tr></table></figure>
+
+<p>代码里的 <code>einsum(&quot;bshd,hdc-&gt;bshc&quot;, ...)</code> 正是把 <code>W_UK</code> 吸收到 query 侧；后面 <code>scores</code> 分别用 latent 内积和 RoPE 内积相加，就是 3.2 节的 $\text{score}$。</p>
+<p><img src="/uploads/deepseek-mla/04-weight-absorption.svg" alt="图 4 · 矩阵吸收：decode 只读 576 维 cache"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 4 · 朴素路径在历史 token 侧展开 K/V，吸收路径把展开挪到 query / 输出侧；两条路径数值等价</p>
+
+<p>需要强调：<strong>prefill 用展开、decode 用吸收，是推理引擎的实现选择，不是论文强制的分工</strong>。vLLM 的 MLA 文档就把两条路径分别命名为 <code>forward_mha</code>（compute-friendly，对应 prefill）与 <code>forward_mqa</code>（data-movement-friendly，对应 decode），并说明两者的取舍取决于 query 与 KV 的长度比。理解这一点，读 vLLM&#x2F;SGLang 的 MLA 源码时就不会把实现策略误当成模型定义。</p>
+<h2 id="五、把数字算清楚"><a href="#五、把数字算清楚" class="headerlink" title="五、把数字算清楚"></a>五、把数字算清楚</h2><h3 id="5-1-DeepSeek-V3-的-KV-Cache-账本"><a href="#5-1-DeepSeek-V3-的-KV-Cache-账本" class="headerlink" title="5.1 DeepSeek-V3 的 KV Cache 账本"></a>5.1 DeepSeek-V3 的 KV Cache 账本</h3><p>把 DeepSeek-V3 的形状代进去：61 层、128 头、$d_h=128$、$d_c=512$、$d_h^R=64$，BF16（每元素 2 字节）。下表里的 GQA-8 和 MHA 都是<strong>同形状假设</strong>，用来对比 MLA 的结构收益，不是官方模型：</p>
+<table>
+<thead>
+<tr>
+<th>方案（V3 形状）</th>
+<th align="right">每层每 token 元素</th>
+<th align="right">61 层每 token 元素</th>
+<th align="right">BF16 每 token</th>
+<th align="right">128K 上下文缓存</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MHA</td>
+<td align="right">32768</td>
+<td align="right">1,998,848</td>
+<td align="right">3,812.5 KiB</td>
+<td align="right">488 GiB</td>
+</tr>
+<tr>
+<td>GQA-8</td>
+<td align="right">2048</td>
+<td align="right">124,928</td>
+<td align="right">244 KiB</td>
+<td align="right">30.5 GiB</td>
+</tr>
+<tr>
+<td>MQA</td>
+<td align="right">256</td>
+<td align="right">15,616</td>
+<td align="right">30.5 KiB</td>
+<td align="right">3.81 GiB</td>
+</tr>
+<tr>
+<td><strong>MLA</strong></td>
+<td align="right"><strong>576</strong></td>
+<td align="right"><strong>35,136</strong></td>
+<td align="right"><strong>68.6 KiB</strong></td>
+<td align="right"><strong>8.58 GiB</strong></td>
+</tr>
+</tbody></table>
+<p>两个结论：</p>
+<ul>
+<li><strong>MLA 对同形状 MHA：32768 → 576，约 1&#x2F;57，减少 98.2%</strong>。注意这是纯结构压缩，不涉及量化。</li>
+<li><strong>MLA 对 MQA 并不更小</strong>：576 vs 256，MLA 的缓存大约是 MQA 的 2.25 倍。它换来的是能力——论文把 MQA 标为 Weak，把 MLA 标为 Stronger than MHA。</li>
+</ul>
+<p>128K 这一列只算 KV Cache 本身，不含模型权重、临时激活、分页对齐等开销，但已经足够说明数量级：MLA 让长上下文的缓存从「单独一项就吃掉整张卡」回到「可以纳入显存预算」的区间。</p>
+<h3 id="5-2-「93-3-」到底在和谁比"><a href="#5-2-「93-3-」到底在和谁比" class="headerlink" title="5.2 「93.3%」到底在和谁比"></a>5.2 「93.3%」到底在和谁比</h3><p>论文摘要里的 <strong>93.3%</strong> 经常被引用成「MLA 对 MHA 的压缩率」，这其实是一个混了口径的数字。DeepSeek-V2 的对比对象是上一代 <strong>DeepSeek 67B</strong>，而且包含了部署时的 <strong>KV Cache 6-bit 量化</strong>。</p>
+<p>按同一套 BF16 口径重新算：</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th align="right">层数</th>
+<th>KV 结构</th>
+<th align="right">每 token 元素</th>
+<th align="right">BF16 每 token</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DeepSeek 67B</td>
+<td align="right">95</td>
+<td>GQA-8，2×8×128</td>
+<td align="right">194,560</td>
+<td align="right">389,120 B（约 380 KiB）</td>
+</tr>
+<tr>
+<td>DeepSeek-V2</td>
+<td align="right">60</td>
+<td>MLA，512+64</td>
+<td align="right">34,560</td>
+<td align="right">69,120 B（约 67.5 KiB）</td>
+</tr>
+</tbody></table>
+<p>只算结构，V2 的 BF16 缓存约为 67B 的 17.8%，减少约 <strong>82.2%</strong>。再叠加 V2 部署时把每个 KV 元素平均压到 6 bit（§3.2.3），缓存变成约 25,920 B&#x2F;token，这才得到 $1 - 25920/389120 \approx 93.3\%$。</p>
+<p>所以更准确的表述是：<strong>93.3% 是「对上一代模型 + 部署量化」的端到端口径，不是 MLA 对同形状 MHA 的结构压缩率</strong>。同样，<strong>5.76 倍的生成吞吐</strong>也是 8×H800 节点上叠加了 FP8 权重、KV 量化等优化后的结果，不能全部记在 MLA 一项上。把结构收益和部署收益拆开，数字才经得起追问。</p>
+<h3 id="5-3-能力消融：MLA-真的没掉点吗"><a href="#5-3-能力消融：MLA-真的没掉点吗" class="headerlink" title="5.3 能力消融：MLA 真的没掉点吗"></a>5.3 能力消融：MLA 真的没掉点吗</h3><p>DeepSeek-V2 论文 Table 9 做过 MLA vs MHA 的成对消融，两组模型分别约 16B 和 250B 总参数，每组内部除注意力机制外架构相同：</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>注意力</th>
+<th align="right">每 token KV 元素</th>
+<th align="right">MMLU</th>
+<th align="right">BBH</th>
+<th align="right">C-Eval</th>
+<th align="right">CMMLU</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>小 MoE（15.8B &#x2F; 15.7B）</td>
+<td>MHA</td>
+<td align="right">110.6K</td>
+<td align="right">48.7</td>
+<td align="right">37.9</td>
+<td align="right">51.6</td>
+<td align="right">52.3</td>
+</tr>
+<tr>
+<td>小 MoE（15.8B &#x2F; 15.7B）</td>
+<td>MLA</td>
+<td align="right">15.6K</td>
+<td align="right">50.0</td>
+<td align="right">39.0</td>
+<td align="right">50.9</td>
+<td align="right">53.4</td>
+</tr>
+<tr>
+<td>大 MoE（250.8B &#x2F; 247.4B）</td>
+<td>MHA</td>
+<td align="right">860.2K</td>
+<td align="right">57.5</td>
+<td align="right">46.6</td>
+<td align="right">57.9</td>
+<td align="right">60.7</td>
+</tr>
+<tr>
+<td>大 MoE（250.8B &#x2F; 247.4B）</td>
+<td>MLA</td>
+<td align="right">34.6K</td>
+<td align="right">59.0</td>
+<td align="right">50.7</td>
+<td align="right">59.2</td>
+<td align="right">62.5</td>
+</tr>
+</tbody></table>
+<p>小模型的 KV 缓存降到约 14%（约 1&#x2F;7），大模型降到约 4%（约 1&#x2F;25）。效果上，大模型四个基准全是 MLA 更高；小模型四项里三项更高，只有 C-Eval 低了 0.7 分。这是一组支持「MLA 至少不弱于 MHA」的实测数据，而不是一句口号。</p>
+<h2 id="六、代价、边界与工程影响"><a href="#六、代价、边界与工程影响" class="headerlink" title="六、代价、边界与工程影响"></a>六、代价、边界与工程影响</h2><h3 id="6-1-论文的-576-维缓存，不是加载模型就自动生效"><a href="#6-1-论文的-576-维缓存，不是加载模型就自动生效" class="headerlink" title="6.1 论文的 576 维缓存，不是加载模型就自动生效"></a>6.1 论文的 576 维缓存，不是加载模型就自动生效</h3><p>这里有一个很容易踩的认知坑。MLA 的 576 维缓存是<strong>数学上可以做到</strong>的缓存布局，但是否真的按这个布局落盘，取决于推理实现。</p>
+<p>以 DeepSeek-V3 官方仓库为例：<code>inference/model.py</code> 默认走 <code>absorb</code>，缓存确实只有 <code>kv_lora_rank + qk_rope_head_dim</code>；但 HuggingFace 的 <a target="_blank" rel="noopener" href="https://huggingface.co/deepseek-ai/DeepSeek-V3/blob/main/modeling_deepseek.py"><code>modeling_deepseek.py</code></a> 为了兼容 Transformers 的标准 attention 和 Cache 接口，在前向里会先通过 <code>kv_b_proj</code> 把每个头的 <code>k_nope</code> 和 <code>value_states</code> 展开出来，再把展开后的 <code>key_states/value_states</code> 交给常规 cache。也就是说，<strong>参考实现里看到的 K&#x2F;V 仍是展开的</strong>，要拿到论文描述的显存收益，需要推理引擎实现吸收路径。</p>
+<p>这解释了为什么同一个 DeepSeek-V3，用不同框架部署，KV Cache 的实测占用会差出几十倍。选型或复现性能时，先确认引擎走的是 <code>naive</code> 还是 <code>absorb</code>，比只看显存估算公式更有意义。</p>
+<h3 id="6-2-吸收不是免费：算力与带宽的再平衡"><a href="#6-2-吸收不是免费：算力与带宽的再平衡" class="headerlink" title="6.2 吸收不是免费：算力与带宽的再平衡"></a>6.2 吸收不是免费：算力与带宽的再平衡</h3><p>吸收路径把「每个历史 token 展开 K&#x2F;V」的计算，变成了「当前 query 侧做一次吸收投影 + 在 latent 上做 attention」。它省的是 decode 阶段大量历史 token 的访存，代价是：</p>
+<ul>
+<li>query 侧多了一次 $W^{UK}$ 的投影（以及输出侧 $W^{UV}$ 的投影）；</li>
+<li>在 prefill 这种 query 很长、历史也很长的场景里，展开路径可能反而更划算；</li>
+<li>吸收路径会改变一些算子的形状和量化方式，这也是 vLLM、SGLang 等引擎要专门实现 MLA kernel 的原因。</li>
+</ul>
+<p>所以更准确的说法是：<strong>矩阵吸收是「用计算换带宽」</strong>。decode 里一次只来一个 query，历史有成千上万个 token，这笔交换很划算；prefill 里 query 数量和历史长度相当，交换就不一定划算。</p>
+<h3 id="6-3-和-PagedAttention、KV-量化是正交的"><a href="#6-3-和-PagedAttention、KV-量化是正交的" class="headerlink" title="6.3 和 PagedAttention、KV 量化是正交的"></a>6.3 和 PagedAttention、KV 量化是正交的</h3><p>MLA 改变的是每个 token 的 KV Cache <strong>长什么样</strong>——从「每头一份 K 和 V」变成「一条共享 latent + 64 维 RoPE」。PagedAttention 改变的是 KV Cache <strong>怎么分块、怎么映射</strong>。两者并不冲突，可以叠加使用；DeepSeek-V2 在部署时也做了 KV Cache 量化，进一步把每个元素压到平均 6 bit。</p>
+<p>想了解分页管理的细节，可以看《<a href="/2026/12/10/pagedattention-deep-dive/">PagedAttention 深度解析：从虚拟内存到 vLLM 的 KV Cache 管理</a>》和《<a href="/2026/03/19/vllm-core-principles-deep-dive/">深度解析 vLLM：重新定义大模型推理的性能革命</a>》。MLA 把「每块的内容」变小，PagedAttention 把「块怎么分配」做细，两者分别从字节量和碎片率两个方向降成本。</p>
+<h3 id="6-4-分布式并行下的新问题"><a href="#6-4-分布式并行下的新问题" class="headerlink" title="6.4 分布式并行下的新问题"></a>6.4 分布式并行下的新问题</h3><p>MLA 的 latent 是所有头共享的。传统 MHA 做张量并行时，可以把头分到不同 GPU，每张卡只存自己那部分头的 K&#x2F;V；但 MLA 的 $\mathbf{c}^{KV}$ 不按头切分。SGLang 的文档在介绍 decode context parallelism 时说得很直白：<strong>TP 可以切头和权重，却切不开这份共享的 latent，所以每个 attention TP rank 仍然要存储和读取同一份上下文</strong>。这也是后续推理引擎为 MLA 引入 attention data parallelism、decode context parallelism 等机制的原因之一。</p>
+<p>这并不否定 MLA，而是提醒：MLA 省的是<strong>模型结构层面</strong>的缓存，到了分布式部署，还要再加一层调度和切分策略，才能把省下来的显存和带宽真正变成吞吐。</p>
+<h3 id="6-5-迁移成本与适用边界"><a href="#6-5-迁移成本与适用边界" class="headerlink" title="6.5 迁移成本与适用边界"></a>6.5 迁移成本与适用边界</h3><p>最后列出几条实际采用时的边界：</p>
+<ul>
+<li><strong>不能只改推理</strong>：MLA 是预训练时就定下的注意力结构，K&#x2F;V 的压缩矩阵、解耦 RoPE 的投影矩阵都是训练出来的；不能指望把一个已训练好的 MHA 模型在推理时「套一层低秩压缩」就得到 MLA 的效果。</li>
+<li><strong>RoPE 旁路不是免费的</strong>：64 维的 $\mathbf{k}^R$ 让 MLA 缓存比 MQA 大；好在它只占每层每 token 64 个元素，相比省下的 128 头 K&#x2F;V 微不足道。</li>
+<li><strong>latent 维度是超参数</strong>：$d_c$ 太大省得少，太小可能损失表达能力；DeepSeek-V2&#x2F;V3 选择 512，是在效果与缓存之间做的一个工程折中。</li>
+<li><strong>实现决定收益</strong>：是否走吸收路径、prefill&#x2F;decode 如何分工、KV Cache 用什么精度，都会影响实际显存和吞吐；看论文数字时要先把这些口径拆开。</li>
+</ul>
+<h2 id="七、总结：MLA-的三步棋"><a href="#七、总结：MLA-的三步棋" class="headerlink" title="七、总结：MLA 的三步棋"></a>七、总结：MLA 的三步棋</h2><p>如果只记三件事，可以把 MLA 概括为：</p>
+<ol>
+<li><strong>联合压缩</strong>：用一条低秩 $\mathbf{c}_t^{KV}$ 同时生成所有头的 K 和 V，缓存大小与头数解耦，每层每 token 的 KV 内容从 32768 个元素降到 512 个（另有 64 维 RoPE key）。</li>
+<li><strong>解耦 RoPE</strong>：内容 K&#x2F;V 不做位置旋转，另用 64 维共享的 $\mathbf{k}_t^R$ 携带位置；这样既保住 RoPE，又不破坏矩阵吸收。</li>
+<li><strong>矩阵吸收</strong>：推理时把 $W^{UK}$ 挪到 query 侧、把 $W^{UV}$ 挪到输出侧，decode 直接读 576 维 cache；prefill 和 decode 可以各选各的路径。</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>要解决的问题</th>
+<th>MLA 的做法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>KV Cache 随头数线性增长</td>
+<td>把 K&#x2F;V 联合压成一个共享 latent</td>
+</tr>
+<tr>
+<td>RoPE 与低秩压缩不兼容</td>
+<td>内容走 latent，位置走 64 维共享旁路</td>
+</tr>
+<tr>
+<td>decode 展开 K&#x2F;V 太贵</td>
+<td>矩阵吸收到 Q &#x2F; O 侧，直接读 latent</td>
+</tr>
+<tr>
+<td>训练激活显存</td>
+<td>query 也做低秩压缩（与 KV Cache 无关）</td>
+</tr>
+</tbody></table>
+<p>MLA 不是「免费的午餐」，它把一部分问题从存储侧挪到了计算侧和工程实现侧；但在 decode 这个访存主导的场景里，这个交换非常值。也正因为如此，它从 DeepSeek-V2 一路沿用到了 DeepSeek-V3，成为 DeepSeek 系列推理效率的底层支柱之一。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2405.04434">DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model</a>（§2.1、Table 1、Table 8–9、附录 C、§3.2.3）</li>
+<li><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 Technical Report</a>（§2.1.1、§4.2–4.3）</li>
+<li><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2401.02954">DeepSeek LLM: Scaling Open-Source Language Models with Longtermism</a>（DeepSeek 67B 的架构配置）</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/model.py#L439-L495">DeepSeek-V3 官方推理代码 <code>inference/model.py</code></a>（commit <code>9b4e978</code>）与 <a target="_blank" rel="noopener" href="https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/configs/config_671B.json"><code>config_671B.json</code></a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/latest/api/vllm/model_executor/layers/attention/mla_attention/">vLLM 的 MLA attention 实现文档</a>（<code>forward_mha</code> &#x2F; <code>forward_mqa</code> 两条路径）</li>
+<li><a target="_blank" rel="noopener" href="https://docs.sglang.io/docs/advanced_features/dcp">SGLang: Decode Context Parallelism</a>（MLA 共享 latent 在 TP&#x2F;DP 下的切分问题）</li>
+<li><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2305.13245">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a></li>
+<li><a target="_blank" rel="noopener" href="https://arxiv.org/abs/1911.02150">Fast Transformer Decoding: One Write-Head is All You Need</a>（MQA）</li>
+</ul>
+
+      
+    </div>
+
+    
+
+    
+    
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>感谢你的阅读，如果文章对你有帮助，可以请作者喝杯茶!</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>打赏</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt="Noah Sun 微信支付"/>
+        <p>微信支付</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt="Noah Sun 支付宝"/>
+        <p>支付宝</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        <ul class="post-copyright">
+  <li class="post-copyright-author">
+    <strong>本文作者： </strong>Noah Sun</li>
+  <li class="post-copyright-link">
+    <strong>本文链接：</strong>
+    <a href="https://blog.noahsun.top/2026/12/28/deepseek-mla-deep-dive/" title="DeepSeek MLA 深度解析：多头隐注意力与低秩压缩">https://blog.noahsun.top/2026/12/28/deepseek-mla-deep-dive/</a>
+  </li>
+  <li class="post-copyright-license">
+    <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
+</ul>
+
+      </div>
+    
+
+    <footer class="post-footer">
+      
+        <div class="post-tags">
+          
+            <a href="/tags/DeepSeek/" rel="tag"># DeepSeek</a>
+          
+            <a href="/tags/MLA/" rel="tag"># MLA</a>
+          
+            <a href="/tags/KV-Cache/" rel="tag"># KV Cache</a>
+          
+            <a href="/tags/Transformer/" rel="tag"># Transformer</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/2026/12/26/mixture-of-experts-deep-dive/" rel="next" title="深入理解 MoE：稀疏激活如何撬动大模型">
+                <i class="fa fa-chevron-left"></i> 深入理解 MoE：稀疏激活如何撬动大模型
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+          </div>
+        </div>
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+  </div>
+
+
+          </div>
+          
+
+  
+    <div class="comments" id="comments">
+      <div class="giscus" id="giscus_thread">
+        <noscript>
+          评论由 <a target="_blank" href="https://giscus.app/zh-CN" rel="noopener noopener">giscus</a> 提供，需要启用 JavaScript。
+        </noscript>
+      </div>
+    </div>
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            文章目录
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            站点概览
+          </li>
+        </ul>
+      
+
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/avatar.jpg"
+                alt="Noah Sun" />
+            
+              <p class="site-author-name" itemprop="name">Noah Sun</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
+          </div>
+
+          
+            <nav class="site-state motion-element">
+              
+                <div class="site-state-item site-state-posts">
+                
+                  <a href="/archives/">
+                
+                    <span class="site-state-item-count">35</span>
+                    <span class="site-state-item-name">日志</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-categories">
+                  <a href="/categories/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
+                    <span class="site-state-item-name">分类</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-tags">
+                  <a href="/tags/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">55</span>
+                    <span class="site-state-item-name">标签</span>
+                  </a>
+                </div>
+              
+            </nav>
+          
+
+          
+            <div class="feed-link motion-element">
+              <a href="/atom.xml" rel="alternate">
+                <i class="fa fa-rss"></i>
+                RSS
+              </a>
+            </div>
+          
+
+          
+            <div class="links-of-author motion-element">
+              
+                <span class="links-of-author-item">
+                  <a href="https://github.com/rukesun/" target="_blank" title="GitHub"><i class="fa fa-fw fa-github"></i>GitHub</a>
+                  
+                </span>
+              
+                <span class="links-of-author-item">
+                  <a href="https://www.facebook.com/Noah.D.Sun" target="_blank" title="Facebook"><i class="fa fa-fw fa-facebook"></i>Facebook</a>
+                  
+                </span>
+              
+            </div>
+          
+
+          
+          
+
+          
+          
+
+          
+            
+          
+          
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E5%85%88%E6%8A%8A-KV-Cache-%E7%9A%84%E8%B4%A6%E6%9C%AC%E6%91%8A%E5%BC%80"><span class="nav-number">1.</span> <span class="nav-text">一、先把 KV Cache 的账本摊开</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-1-%E8%A7%A3%E7%A0%81%E9%98%B6%E6%AE%B5%E5%88%B0%E5%BA%95%E5%9C%A8%E5%8F%8D%E5%A4%8D%E8%AF%BB%E4%BB%80%E4%B9%88"><span class="nav-number">1.1.</span> <span class="nav-text">1.1 解码阶段到底在反复读什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-2-MHA%E3%80%81GQA%E3%80%81MQA-%E5%88%86%E5%88%AB%E6%80%8E%E4%B9%88%E7%9C%81"><span class="nav-number">1.2.</span> <span class="nav-text">1.2 MHA、GQA、MQA 分别怎么省</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-3-MLA-%E7%9A%84%E4%BD%8D%E7%BD%AE%EF%BC%9A%E4%B8%8D%E6%98%AF%E7%A0%8D%E5%A4%B4%EF%BC%8C%E6%98%AF%E5%8E%8B%E7%BC%A9%E5%86%85%E5%AE%B9"><span class="nav-number">1.3.</span> <span class="nav-text">1.3 MLA 的位置：不是砍头，是压缩内容</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81MLA-%E7%9A%84%E7%AC%AC%E4%B8%80%E5%B1%82%EF%BC%9A%E8%81%94%E5%90%88%E5%8E%8B%E7%BC%A9-K-%E5%92%8C-V"><span class="nav-number">2.</span> <span class="nav-text">二、MLA 的第一层：联合压缩 K 和 V</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-%E4%BB%8E%E3%80%8C%E6%AF%8F%E4%B8%AA%E5%A4%B4%E5%90%84%E8%87%AA%E7%94%9F%E6%88%90%E3%80%8D%E5%88%B0%E3%80%8C%E5%85%88%E5%AD%98%E4%B8%80%E6%9D%A1-latent%E3%80%8D"><span class="nav-number">2.1.</span> <span class="nav-text">2.1 从「每个头各自生成」到「先存一条 latent」</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-%E7%BC%93%E5%AD%98%E9%87%8C%E5%88%B0%E5%BA%95%E5%AD%98%E4%BB%80%E4%B9%88"><span class="nav-number">2.2.</span> <span class="nav-text">2.2 缓存里到底存什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-Query-%E4%BE%A7%E7%9A%84%E4%BD%8E%E7%A7%A9%E5%8E%8B%E7%BC%A9%EF%BC%9A%E7%9C%81%E7%9A%84%E6%98%AF%E8%AE%AD%E7%BB%83%E6%BF%80%E6%B4%BB"><span class="nav-number">2.3.</span> <span class="nav-text">2.3 Query 侧的低秩压缩：省的是训练激活</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81MLA-%E7%9A%84%E7%AC%AC%E4%BA%8C%E5%B1%82%EF%BC%9A%E8%A7%A3%E8%80%A6-RoPE"><span class="nav-number">3.</span> <span class="nav-text">三、MLA 的第二层：解耦 RoPE</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-%E4%B8%BA%E4%BB%80%E4%B9%88-RoPE-%E5%92%8C%E4%BD%8E%E7%A7%A9%E5%8E%8B%E7%BC%A9%E4%BC%9A%E6%89%93%E6%9E%B6"><span class="nav-number">3.1.</span> <span class="nav-text">3.1 为什么 RoPE 和低秩压缩会打架</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-%E8%A7%A3%E8%80%A6%E6%96%B9%E6%A1%88%EF%BC%9A%E5%86%85%E5%AE%B9%E8%B5%B0-latent%EF%BC%8C%E4%BD%8D%E7%BD%AE%E8%B5%B0%E6%97%81%E8%B7%AF"><span class="nav-number">3.2.</span> <span class="nav-text">3.2 解耦方案：内容走 latent，位置走旁路</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-%E4%B8%80%E4%B8%AA%E9%99%84%E8%B5%A0%E7%9A%84%E5%A5%BD%E5%A4%84%EF%BC%9A%E9%95%BF%E4%B8%8A%E4%B8%8B%E6%96%87%E6%89%A9%E5%B1%95%E6%9B%B4%E5%AE%B9%E6%98%93"><span class="nav-number">3.3.</span> <span class="nav-text">3.3 一个附赠的好处：长上下文扩展更容易</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E6%8E%A8%E7%90%86%E6%9C%9F%E7%9A%84%E7%9F%A9%E9%98%B5%E5%90%B8%E6%94%B6"><span class="nav-number">4.</span> <span class="nav-text">四、推理期的矩阵吸收</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-%E6%8A%8A-K-%E4%BE%A7%E4%B8%8A%E6%8A%95%E5%BD%B1%E6%8C%AA%E5%88%B0-query-%E4%B8%80%E4%BE%A7"><span class="nav-number">4.1.</span> <span class="nav-text">4.1 把 K 侧上投影挪到 query 一侧</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E6%8A%8A-V-%E4%BE%A7%E4%B8%8A%E6%8A%95%E5%BD%B1%E6%8C%AA%E5%88%B0%E8%BE%93%E5%87%BA%E4%B8%80%E4%BE%A7"><span class="nav-number">4.2.</span> <span class="nav-text">4.2 把 V 侧上投影挪到输出一侧</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-%E4%B8%A4%E6%9D%A1%E8%B7%AF%E5%BE%84%EF%BC%9A%E5%B1%95%E5%BC%80%E8%BF%98%E6%98%AF%E5%90%B8%E6%94%B6"><span class="nav-number">4.3.</span> <span class="nav-text">4.3 两条路径：展开还是吸收</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E6%8A%8A%E6%95%B0%E5%AD%97%E7%AE%97%E6%B8%85%E6%A5%9A"><span class="nav-number">5.</span> <span class="nav-text">五、把数字算清楚</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-DeepSeek-V3-%E7%9A%84-KV-Cache-%E8%B4%A6%E6%9C%AC"><span class="nav-number">5.1.</span> <span class="nav-text">5.1 DeepSeek-V3 的 KV Cache 账本</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-%E3%80%8C93-3-%E3%80%8D%E5%88%B0%E5%BA%95%E5%9C%A8%E5%92%8C%E8%B0%81%E6%AF%94"><span class="nav-number">5.2.</span> <span class="nav-text">5.2 「93.3%」到底在和谁比</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-%E8%83%BD%E5%8A%9B%E6%B6%88%E8%9E%8D%EF%BC%9AMLA-%E7%9C%9F%E7%9A%84%E6%B2%A1%E6%8E%89%E7%82%B9%E5%90%97"><span class="nav-number">5.3.</span> <span class="nav-text">5.3 能力消融：MLA 真的没掉点吗</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD%E3%80%81%E4%BB%A3%E4%BB%B7%E3%80%81%E8%BE%B9%E7%95%8C%E4%B8%8E%E5%B7%A5%E7%A8%8B%E5%BD%B1%E5%93%8D"><span class="nav-number">6.</span> <span class="nav-text">六、代价、边界与工程影响</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#6-1-%E8%AE%BA%E6%96%87%E7%9A%84-576-%E7%BB%B4%E7%BC%93%E5%AD%98%EF%BC%8C%E4%B8%8D%E6%98%AF%E5%8A%A0%E8%BD%BD%E6%A8%A1%E5%9E%8B%E5%B0%B1%E8%87%AA%E5%8A%A8%E7%94%9F%E6%95%88"><span class="nav-number">6.1.</span> <span class="nav-text">6.1 论文的 576 维缓存，不是加载模型就自动生效</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-2-%E5%90%B8%E6%94%B6%E4%B8%8D%E6%98%AF%E5%85%8D%E8%B4%B9%EF%BC%9A%E7%AE%97%E5%8A%9B%E4%B8%8E%E5%B8%A6%E5%AE%BD%E7%9A%84%E5%86%8D%E5%B9%B3%E8%A1%A1"><span class="nav-number">6.2.</span> <span class="nav-text">6.2 吸收不是免费：算力与带宽的再平衡</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-3-%E5%92%8C-PagedAttention%E3%80%81KV-%E9%87%8F%E5%8C%96%E6%98%AF%E6%AD%A3%E4%BA%A4%E7%9A%84"><span class="nav-number">6.3.</span> <span class="nav-text">6.3 和 PagedAttention、KV 量化是正交的</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-4-%E5%88%86%E5%B8%83%E5%BC%8F%E5%B9%B6%E8%A1%8C%E4%B8%8B%E7%9A%84%E6%96%B0%E9%97%AE%E9%A2%98"><span class="nav-number">6.4.</span> <span class="nav-text">6.4 分布式并行下的新问题</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-5-%E8%BF%81%E7%A7%BB%E6%88%90%E6%9C%AC%E4%B8%8E%E9%80%82%E7%94%A8%E8%BE%B9%E7%95%8C"><span class="nav-number">6.5.</span> <span class="nav-text">6.5 迁移成本与适用边界</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%83%E3%80%81%E6%80%BB%E7%BB%93%EF%BC%9AMLA-%E7%9A%84%E4%B8%89%E6%AD%A5%E6%A3%8B"><span class="nav-number">7.</span> <span class="nav-text">七、总结：MLA 的三步棋</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">8.</span> <span class="nav-text">参考资料</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <div class="copyright"> &copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love" id="animate">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Noah Sun</span>
+
+  
+
+  
+</div>
+
+
+
+
+  <div class="powered-by">由 <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a> 强力驱动 v6.3.0</div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">主题 – <a class="theme-link" target="_blank" href="https://theme-next.org">NexT.Pisces</a> v6.4.2</div>
+
+
+
+
+        
+<div class="busuanzi-count">
+  
+    <span class="site-uv" title="总访客量">
+      <i class="fa fa-user"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_uv"></span>
+    </span>
+  
+
+  
+    <span class="site-pv" title="总访问量">
+      <i class="fa fa-eye"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_pv"></span>
+    </span>
+  
+</div>
+
+
+<script>
+  (function () {
+    'use strict';
+    var cb = 'BusuanziCB_' + Math.floor(Math.random() * 1e12);
+    function put(id, value) {
+      var el = document.getElementById(id);
+      if (el && value !== undefined) el.textContent = value;
+    }
+    window[cb] = function (d) {
+      put('busuanzi_value_site_uv', d.site_uv);
+      put('busuanzi_value_site_pv', d.site_pv);
+      put('busuanzi_value_page_pv', d.page_pv);
+    };
+    var s = document.createElement('script');
+    s.referrerPolicy = 'no-referrer-when-downgrade';
+    s.src = 'https://busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb;
+    document.head.appendChild(s);
+  })();
+</script>
+
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+	
+    
+
+    
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=3.7.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/velocity-animate@1.2.1/velocity.min.js"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/velocity/1.2.1/velocity.ui.min.js"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=6.4.2"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=6.4.2"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=6.4.2"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=6.4.2"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=6.4.2"></script>
+
+
+
+  
+
+<script>
+  (function () {
+    'use strict';
+    var API = 'https://api.github.com/repos/rukesun/rukesun.github.io/discussions?per_page=100&t=' + Date.now();
+
+    function fill(counts) {
+      var nodes = document.querySelectorAll('.post-comments-count[data-href]');
+      for (var i = 0; i < nodes.length; i++) {
+        var href = nodes[i].getAttribute('data-href') || '';
+        var path = '';
+        try { path = decodeURIComponent(new URL(href, location.href).pathname); } catch (e) { continue; }
+        // 去掉首尾斜杠后再比对，兼容 giscus 生成的标题格式
+        var key = path.replace(/^\/+|\/+$/g, '');
+        if (Object.prototype.hasOwnProperty.call(counts, key)) {
+          nodes[i].textContent = counts[key];
+        }
+      }
+    }
+
+    function load() {
+      fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (list) {
+          var counts = {};
+          for (var i = 0; i < list.length; i++) {
+            var title = (list[i].title || '').replace(/^\/+|\/+$/g, '');
+            counts[title] = list[i].comments;
+          }
+          fill(counts);
+        })
+        .catch(function () { /* API 不可用时保留原值 0 */ });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', load);
+    } else {
+      load();
+    }
+  })();
+</script>
+
+
+
+
+
+  
+    <script src="https://giscus.app/client.js"
+            data-repo="rukesun/rukesun.github.io"
+            data-repo-id="MDEwOlJlcG9zaXRvcnk5NDY4OTkzMg=="
+            data-category="Announcements"
+            data-category-id="DIC_kwDOBaTajM4DNTOu"
+            data-mapping="pathname"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="1"
+            data-input-position="bottom"
+            data-theme="preferred_color_scheme"
+            data-lang="zh-CN"
+            data-loading="lazy"
+            crossorigin="anonymous"
+            async>
+    </script>
+
+    
+    <script>
+      (function () {
+        'use strict';
+        function fillCommentCount(data) {
+          var discussion = data && data.discussion;
+          if (!discussion) return;
+          var count = discussion.totalCommentCount;
+          if (typeof count !== 'number') return;
+          // 主题的评论数 span 会带 fb-/valine-/disqus- 等前缀 class，
+          // 但它们都共有 post-comments-count；只选带计数字段的叶子节点，
+          // 且排除外层 wrapper（wrapper 没有 itemprop=commentCount）。
+          var nodes = document.querySelectorAll('.post-comments-count[itemprop="commentCount"]');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = count;
+          }
+        }
+        window.addEventListener('message', function (event) {
+          if (event.origin !== 'https://giscus.app') return;
+          if (!event.data || typeof event.data !== 'object' || !event.data.giscus) return;
+          fillCommentCount(event.data.giscus);
+        }, false);
+      })();
+    </script>
+  
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+  
+
+  <script type="text/javascript">
+    // Popup Window;
+    var isfetched = false;
+    var isXml = true;
+    // Search DB path;
+    var search_path = "search.xml";
+    if (search_path.length === 0) {
+      search_path = "search.xml";
+    } else if (/json$/i.test(search_path)) {
+      isXml = false;
+    }
+    var path = "/" + search_path;
+    // monitor main search box;
+
+    var onPopupClose = function (e) {
+      $('.popup').hide();
+      $('#local-search-input').val('');
+      $('.search-result-list').remove();
+      $('#no-result').remove();
+      $(".local-search-pop-overlay").remove();
+      $('body').css('overflow', '');
+    }
+
+    function proceedsearch() {
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay"></div>')
+        .css('overflow', 'hidden');
+      $('.search-popup-overlay').click(onPopupClose);
+      $('.popup').toggle();
+      var $localSearchInput = $('#local-search-input');
+      $localSearchInput.attr("autocapitalize", "none");
+      $localSearchInput.attr("autocorrect", "off");
+      $localSearchInput.focus();
+    }
+
+    // search function;
+    var searchFunc = function(path, search_id, content_id) {
+      'use strict';
+
+      // start loading animation
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay">' +
+          '<div id="search-loading-icon">' +
+          '<i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>' +
+          '</div>' +
+          '</div>')
+        .css('overflow', 'hidden');
+      $("#search-loading-icon").css('margin', '20% auto 0 auto').css('text-align', 'center');
+
+      
+
+      $.ajax({
+        url: path,
+        dataType: isXml ? "xml" : "json",
+        async: true,
+        success: function(res) {
+          // get the contents from search data
+          isfetched = true;
+          $('.popup').detach().appendTo('.header-inner');
+          var datas = isXml ? $("entry", res).map(function() {
+            return {
+              title: $("title", this).text(),
+              content: $("content",this).text(),
+              url: $("url" , this).text()
+            };
+          }).get() : res;
+          var input = document.getElementById(search_id);
+          var resultContent = document.getElementById(content_id);
+          var inputEventFunction = function() {
+            var searchText = input.value.trim().toLowerCase();
+            var keywords = searchText.split(/[\s\-]+/);
+            if (keywords.length > 1) {
+              keywords.push(searchText);
+            }
+            var resultItems = [];
+            if (searchText.length > 0) {
+              // perform local searching
+              datas.forEach(function(data) {
+                var isMatch = false;
+                var hitCount = 0;
+                var searchTextCount = 0;
+                var title = data.title.trim();
+                var titleInLowerCase = title.toLowerCase();
+                var content = data.content.trim().replace(/<[^>]+>/g,"");
+                
+                var contentInLowerCase = content.toLowerCase();
+                var articleUrl = decodeURIComponent(data.url);
+                var indexOfTitle = [];
+                var indexOfContent = [];
+                // only match articles with not empty titles
+                if(title != '') {
+                  keywords.forEach(function(keyword) {
+                    function getIndexByWord(word, text, caseSensitive) {
+                      var wordLen = word.length;
+                      if (wordLen === 0) {
+                        return [];
+                      }
+                      var startPosition = 0, position = [], index = [];
+                      if (!caseSensitive) {
+                        text = text.toLowerCase();
+                        word = word.toLowerCase();
+                      }
+                      while ((position = text.indexOf(word, startPosition)) > -1) {
+                        index.push({position: position, word: word});
+                        startPosition = position + wordLen;
+                      }
+                      return index;
+                    }
+
+                    indexOfTitle = indexOfTitle.concat(getIndexByWord(keyword, titleInLowerCase, false));
+                    indexOfContent = indexOfContent.concat(getIndexByWord(keyword, contentInLowerCase, false));
+                  });
+                  if (indexOfTitle.length > 0 || indexOfContent.length > 0) {
+                    isMatch = true;
+                    hitCount = indexOfTitle.length + indexOfContent.length;
+                  }
+                }
+
+                // show search results
+
+                if (isMatch) {
+                  // sort index by position of keyword
+
+                  [indexOfTitle, indexOfContent].forEach(function (index) {
+                    index.sort(function (itemLeft, itemRight) {
+                      if (itemRight.position !== itemLeft.position) {
+                        return itemRight.position - itemLeft.position;
+                      } else {
+                        return itemLeft.word.length - itemRight.word.length;
+                      }
+                    });
+                  });
+
+                  // merge hits into slices
+
+                  function mergeIntoSlice(text, start, end, index) {
+                    var item = index[index.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    var hits = [];
+                    var searchTextCountInSlice = 0;
+                    while (position + word.length <= end && index.length != 0) {
+                      if (word === searchText) {
+                        searchTextCountInSlice++;
+                      }
+                      hits.push({position: position, length: word.length});
+                      var wordEnd = position + word.length;
+
+                      // move to next position of hit
+
+                      index.pop();
+                      while (index.length != 0) {
+                        item = index[index.length - 1];
+                        position = item.position;
+                        word = item.word;
+                        if (wordEnd > position) {
+                          index.pop();
+                        } else {
+                          break;
+                        }
+                      }
+                    }
+                    searchTextCount += searchTextCountInSlice;
+                    return {
+                      hits: hits,
+                      start: start,
+                      end: end,
+                      searchTextCount: searchTextCountInSlice
+                    };
+                  }
+
+                  var slicesOfTitle = [];
+                  if (indexOfTitle.length != 0) {
+                    slicesOfTitle.push(mergeIntoSlice(title, 0, title.length, indexOfTitle));
+                  }
+
+                  var slicesOfContent = [];
+                  while (indexOfContent.length != 0) {
+                    var item = indexOfContent[indexOfContent.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    // cut out 100 characters
+                    var start = position - 20;
+                    var end = position + 80;
+                    if(start < 0){
+                      start = 0;
+                    }
+                    if (end < position + word.length) {
+                      end = position + word.length;
+                    }
+                    if(end > content.length){
+                      end = content.length;
+                    }
+                    slicesOfContent.push(mergeIntoSlice(content, start, end, indexOfContent));
+                  }
+
+                  // sort slices in content by search text's count and hits' count
+
+                  slicesOfContent.sort(function (sliceLeft, sliceRight) {
+                    if (sliceLeft.searchTextCount !== sliceRight.searchTextCount) {
+                      return sliceRight.searchTextCount - sliceLeft.searchTextCount;
+                    } else if (sliceLeft.hits.length !== sliceRight.hits.length) {
+                      return sliceRight.hits.length - sliceLeft.hits.length;
+                    } else {
+                      return sliceLeft.start - sliceRight.start;
+                    }
+                  });
+
+                  // select top N slices in content
+
+                  var upperBound = parseInt('1');
+                  if (upperBound >= 0) {
+                    slicesOfContent = slicesOfContent.slice(0, upperBound);
+                  }
+
+                  // highlight title and content
+
+                  function highlightKeyword(text, slice) {
+                    var result = '';
+                    var prevEnd = slice.start;
+                    slice.hits.forEach(function (hit) {
+                      result += text.substring(prevEnd, hit.position);
+                      var end = hit.position + hit.length;
+                      result += '<b class="search-keyword">' + text.substring(hit.position, end) + '</b>';
+                      prevEnd = end;
+                    });
+                    result += text.substring(prevEnd, slice.end);
+                    return result;
+                  }
+
+                  var resultItem = '';
+
+                  if (slicesOfTitle.length != 0) {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + highlightKeyword(title, slicesOfTitle[0]) + "</a>";
+                  } else {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + title + "</a>";
+                  }
+
+                  slicesOfContent.forEach(function (slice) {
+                    resultItem += "<a href='" + articleUrl + "'>" +
+                      "<p class=\"search-result\">" + highlightKeyword(content, slice) +
+                      "...</p>" + "</a>";
+                  });
+
+                  resultItem += "</li>";
+                  resultItems.push({
+                    item: resultItem,
+                    searchTextCount: searchTextCount,
+                    hitCount: hitCount,
+                    id: resultItems.length
+                  });
+                }
+              })
+            };
+            if (keywords.length === 1 && keywords[0] === "") {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-search fa-5x" /></div>'
+            } else if (resultItems.length === 0) {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-frown-o fa-5x" /></div>'
+            } else {
+              resultItems.sort(function (resultLeft, resultRight) {
+                if (resultLeft.searchTextCount !== resultRight.searchTextCount) {
+                  return resultRight.searchTextCount - resultLeft.searchTextCount;
+                } else if (resultLeft.hitCount !== resultRight.hitCount) {
+                  return resultRight.hitCount - resultLeft.hitCount;
+                } else {
+                  return resultRight.id - resultLeft.id;
+                }
+              });
+              var searchResultList = '<ul class=\"search-result-list\">';
+              resultItems.forEach(function (result) {
+                searchResultList += result.item;
+              })
+              searchResultList += "</ul>";
+              resultContent.innerHTML = searchResultList;
+            }
+          }
+
+          if ('auto' === 'auto') {
+            input.addEventListener('input', inputEventFunction);
+          } else {
+            $('.search-icon').click(inputEventFunction);
+            input.addEventListener('keypress', function (event) {
+              if (event.keyCode === 13) {
+                inputEventFunction();
+              }
+            });
+          }
+
+          // remove loading animation
+          $(".local-search-pop-overlay").remove();
+          $('body').css('overflow', '');
+
+          proceedsearch();
+        }
+      });
+    }
+
+    // handle and trigger popup window;
+    $('.popup-trigger').click(function(e) {
+      e.stopPropagation();
+      if (isfetched === false) {
+        searchFunc(path, 'local-search-input', 'local-search-result');
+      } else {
+        proceedsearch();
+      };
+    });
+
+    $('.popup-btn-close').click(onPopupClose);
+    $('.popup').click(function(e){
+      e.stopPropagation();
+    });
+    $(document).on('keyup', function (event) {
+      var shouldDismissSearchPopup = event.which === 27 &&
+        $('.search-popup').is(':visible');
+      if (shouldDismissSearchPopup) {
+        onPopupClose();
+      }
+    });
+  </script>
+
+
+
+
+
+  
+
+  
+
+  
+
+  
+
+  
+  
+
+  
+  
+
+  
+    
+      <script type="text/x-mathjax-config">
+    MathJax.Hub.Config({
+      tex2jax: {
+        inlineMath: [ ['$','$'], ["\\(","\\)"]  ],
+        processEscapes: true,
+        skipTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      TeX: {equationNumbers: { autoNumber: "AMS" }}
+    });
+</script>
+
+<script type="text/x-mathjax-config">
+    MathJax.Hub.Queue(function() {
+      var all = MathJax.Hub.getAllJax(), i;
+        for (i=0; i < all.length; i += 1) {
+          all[i].SourceElement().parentNode.className += ' has-jax';
+        }
+    });
+</script>
+<script type="text/javascript" src="//cdn.jsdelivr.net/npm/mathjax@2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+
+    
+  
+
+
+  
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>
