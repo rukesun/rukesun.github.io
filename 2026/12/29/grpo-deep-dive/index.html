@@ -545,11 +545,11 @@ $$</p>
 $$</p>
 <p>其中</p>
 <p>$$
-\rho_t(\theta)=\frac{\pi_\theta(o_t\mid q,o_{<t})}{\pi_{\theta_{old}}(o_t\mid q,o_{<t})}
+\rho_t(\theta)=\frac{\pi_\theta(o_t\mid q,o_{&lt;t})}{\pi_{\theta_{old}}(o_t\mid q,o_{&lt;t})}
 $$</p>
 <p>$A_t$ 通常用 Critic $V_\psi(s_t)$ 和 GAE 估计，值网络由另一个与策略模型同量级的 Transformer 训练。PPO 的奖励通常还会在每一步加上参考模型的 KL 惩罚：</p>
 <p>$$
-r_t=r_\phi(q,o_{\le t})-\beta\log\frac{\pi_\theta(o_t\mid q,o_{<t})}{\pi_{ref}(o_t\mid q,o_{<t})}
+r_t=r_\phi(q,o_{\le t})-\beta\log\frac{\pi_\theta(o_t\mid q,o_{&lt;t})}{\pi_{ref}(o_t\mid q,o_{&lt;t})}
 $$</p>
 <p>于是 RLHF 管线里常驻四个模型：<strong>Actor、Critic、Reference、Reward Model</strong>。Critic 不只是多一份前向显存，它还要训练、要维护优化器状态，而且在长思维链任务里非常难学准——奖励往往只在回答末尾出现，中间每个 token 的价值都得靠 Critic 自己脑补。</p>
 <p>DeepSeekMath 论文对这一点的表述很直接：PPO 里的价值函数通常和策略模型一样大，带来可观的显存与计算负担；而在 LLM 语境里通常只有最后一个 token 被分配奖励分数，让值函数在每个 token 上都估计准确很困难。</p>
@@ -621,7 +621,7 @@ $$</p>
 <p>右边括号里正是 RLOO 的 leave-one-out 优势。两者只差一个常数因子 $(G-1)/G$，可以并入学习率。RLOO 的视角也解释了为什么组内均值是一个合法的 baseline：去掉自己之后，其他回答的均值与 $o_i$ 独立。</p>
 <h3 id="2-2-每个-token-一个比率，再做-PPO-式裁剪"><a href="#2-2-每个-token-一个比率，再做-PPO-式裁剪" class="headerlink" title="2.2 每个 token 一个比率，再做 PPO 式裁剪"></a>2.2 每个 token 一个比率，再做 PPO 式裁剪</h3><p>GRPO 沿用 PPO 的 clipped surrogate，但比率是在 <strong>token 级</strong>定义的：</p>
 <p>$$
-\rho_{i,t}(\theta)=\frac{\pi_\theta(o_{i,t}\mid q,o_{i,<t})}{\pi_{\theta_{old}}(o_{i,t}\mid q,o_{i,<t})}
+\rho_{i,t}(\theta)=\frac{\pi_\theta(o_{i,t}\mid q,o_{i,&lt;t})}{\pi_{\theta_{old}}(o_{i,t}\mid q,o_{i,&lt;t})}
 $$</p>
 <p>对每个 token 计算</p>
 <p>$$
@@ -630,15 +630,15 @@ $$</p>
 $$</p>
 <p>这里要理解裁剪到底裁掉了什么。以 $\epsilon=0.2$ 为例：</p>
 <ul>
-<li>当 $\hat A_{i,t}>0$ 时，策略想提高这个 token 的概率。如果 $\rho_{i,t}>1.2$，目标值被钉在 $1.2\hat A$，对参数的梯度变成 0——继续提高不再有奖励。</li>
-<li>当 $\hat A_{i,t}<0$ 时，策略想降低这个 token 的概率。如果 $\rho_{i,t}<0.8$，目标值被钉在 $0.8\hat A$，梯度同样变成 0——继续降低不再有奖励。</li>
+<li>当 $\hat A_{i,t}&gt;0$ 时，策略想提高这个 token 的概率。如果 $\rho_{i,t}&gt;1.2$，目标值被钉在 $1.2\hat A$，对参数的梯度变成 0——继续提高不再有奖励。</li>
+<li>当 $\hat A_{i,t}&lt;0$ 时，策略想降低这个 token 的概率。如果 $\rho_{i,t}&lt;0.8$，目标值被钉在 $0.8\hat A$，梯度同样变成 0——继续降低不再有奖励。</li>
 </ul>
 <p>因此，裁剪<strong>不是把概率比率永久限制在 $[1-\epsilon,1+\epsilon]$</strong>，而是让「朝有利方向走太快」的那部分更新失去梯度。如果后续比例又回到区间内，梯度会恢复。它是一层软性的信赖域，不是硬约束。</p>
 <p>这也解释了为什么 R1 敢把 $\epsilon$ 设成 10：在那个配方里，$\epsilon$ 已经大到基本不触发裁剪，作者随后还专门讨论了「裁剪比例太小会截断大量 token 的梯度，太大则可能不稳定」。换句话说，<strong>裁剪系数不是越标准越好，它和公式写法（token 级还是序列级）、学习率、KL、数据长度都绑在一起</strong>。拿 R1 的 $\epsilon=10$ 去套 DeepSeekMath 的 token 级目标，或者拿 DAPO 的 $0.28$ 去套序列级比率，都是没有意义的比较。</p>
 <h3 id="2-3-KL-项：为什么是-$u-\log u-1$"><a href="#2-3-KL-项：为什么是-$u-\log u-1$" class="headerlink" title="2.3 KL 项：为什么是 $u-\log u-1$"></a>2.3 KL 项：为什么是 $u-\log u-1$</h3><p>GRPO 没有把 KL 塞进每个 token 的奖励，而是直接把它加进 loss，并对每个 token 用下面这个估计器：</p>
 <p>$$
-\mathbb{D}_{KL}\approx \frac{\pi_{ref}(o_{i,t}\mid q,o_{i,<t})}{\pi_\theta(o_{i,t}\mid q,o_{i,<t})}
--\log\frac{\pi_{ref}(o_{i,t}\mid q,o_{i,<t})}{\pi_\theta(o_{i,t}\mid q,o_{i,<t})}-1
+\mathbb{D}_{KL}\approx \frac{\pi_{ref}(o_{i,t}\mid q,o_{i,&lt;t})}{\pi_\theta(o_{i,t}\mid q,o_{i,&lt;t})}
+-\log\frac{\pi_{ref}(o_{i,t}\mid q,o_{i,&lt;t})}{\pi_\theta(o_{i,t}\mid q,o_{i,&lt;t})}-1
 $$</p>
 <p>令 $u=\pi_{ref}/\pi_\theta$，它就是</p>
 <p>$$
@@ -675,7 +675,7 @@ $$</p>
 \approx\mathbb{E}\left[
 \frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}
 \sum_{t=1}^{|o_i|}
-\rho_{i,t}\hat A_i\nabla_\theta\log\pi_\theta(o_{i,t}\mid q,o_{i,<t})
+\rho_{i,t}\hat A_i\nabla_\theta\log\pi_\theta(o_{i,t}\mid q,o_{i,&lt;t})
 \right]
 $$</p>
 <p>从这条式子可以读出三个以后会被反复讨论的点：</p>
@@ -853,7 +853,7 @@ $$</p>
 s_i(\theta)
 =\left(\frac{\pi_\theta(y_i\mid x)}{\pi_{\theta_{old}}(y_i\mid x)}\right)^{1/|y_i|}
 =\exp\left(\frac{1}{|y_i|}\sum_{t=1}^{|y_i|}
-\log\frac{\pi_\theta(y_{i,t}\mid x,y_{i,<t})}{\pi_{\theta_{old}}(y_{i,t}\mid x,y_{i,<t})}\right)
+\log\frac{\pi_\theta(y_{i,t}\mid x,y_{i,&lt;t})}{\pi_{\theta_{old}}(y_{i,t}\mid x,y_{i,&lt;t})}\right)
 $$</p>
 <p>然后在序列级做裁剪：</p>
 <p>$$
@@ -867,7 +867,7 @@ $$</p>
 =\mathbb{E}\left[
 \frac{1}{\sum_i|o_i|}\sum_{i=1}^{G}\sum_{t=1}^{|o_i|}
 \operatorname{sg}\left(\operatorname{clip}(r_{i,t},1-\epsilon^{IS}_{low},1+\epsilon^{IS}_{high})\right)
-\hat A_{i,t}\log\pi_\theta(o_{i,t}\mid q,o_{i,<t})
+\hat A_{i,t}\log\pi_\theta(o_{i,t}\mid q,o_{i,&lt;t})
 \right]
 $$</p>
 <p>其中 $\operatorname{sg}$ 是 stop-gradient。这样即使重要性权重越界，梯度也不会被完全清零，所有 token 都保留对 $\log\pi_\theta$ 的贡献；代价是这个梯度是有偏的。MiniMax-M1 使用 CISPO（并沿用动态采样和长度惩罚，训练中不使用 KL 项）；论文在 Qwen2.5-32B 的对照实验里报告，达到 DAPO 同等性能只需约 50% 的训练步数，并称其为 2 倍效率。</p>
