@@ -11,7 +11,24 @@
   <rights>All rights reserved 2026, Noah Sun</rights>
   <subtitle>技术博客 · 大模型与 AI 基础设施</subtitle>
   <title>Noah Sun's Home</title>
-  <updated>2026-12-28T15:46:03.642Z</updated>
+  <updated>2026-12-29T14:26:23.752Z</updated>
+  <entry>
+    <author>
+      <name>Noah Sun</name>
+    </author>
+    <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
+    <category term="模型训练与微调" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%BE%AE%E8%B0%83/"/>
+    <category term="DeepSeek" scheme="https://blog.noahsun.top/tags/DeepSeek/"/>
+    <category term="GRPO" scheme="https://blog.noahsun.top/tags/GRPO/"/>
+    <category term="强化学习" scheme="https://blog.noahsun.top/tags/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <id>https://blog.noahsun.top/2026/12/29/grpo-deep-dive/</id>
+    <link href="https://blog.noahsun.top/2026/12/29/grpo-deep-dive/"/>
+    <published>2026-12-29T14:30:00.000Z</published>
+    <summary>GRPO 用同题多答的组内奖励替代 PPO 的 Critic。本文推导 token 级裁剪与 k3 KL，核对 DeepSeekMath、R1 配方，拆解长度与标准差偏差、DAPO/GSPO 改进，并给出最小 PyTorch 实现。</summary>
+    <title>深入理解 GRPO：组内基线、裁剪与训练陷阱</title>
+    <updated>2026-12-29T14:26:23.752Z</updated>
+  </entry>
   <entry>
     <author>
       <name>Noah Sun</name>
@@ -105,8 +122,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
     <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
@@ -124,11 +141,11 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LangGraph" scheme="https://blog.noahsun.top/tags/LangGraph/"/>
     <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="工作流" scheme="https://blog.noahsun.top/tags/%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
-    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <id>https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/</id>
     <link href="https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/"/>
     <published>2026-03-23T12:30:00.000Z</published>
@@ -142,8 +159,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="向量数据库" scheme="https://blog.noahsun.top/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
@@ -330,19 +347,5 @@
     <summary>Go 程序调试与性能分析方法：在 VS Code 与 GoLand 中配置断点调试，以及用 pprof 采集 CPU、内存、goroutine 数据并通过 top、火焰图、调用关系图定位瓶颈。</summary>
     <title>golang 调试分析方法</title>
     <updated>2026-12-11T16:03:08.536Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>Noah Sun</name>
-    </author>
-    <category term="工程实践" scheme="https://blog.noahsun.top/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/"/>
-    <category term="Git 工作流" scheme="https://blog.noahsun.top/categories/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/Git-%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
-    <category term="Git" scheme="https://blog.noahsun.top/tags/Git/"/>
-    <id>https://blog.noahsun.top/2020/03/22/git-commit-guidelines/</id>
-    <link href="https://blog.noahsun.top/2020/03/22/git-commit-guidelines/"/>
-    <published>2020-03-22T13:47:24.000Z</published>
-    <summary>Git commit message 规范参考：基于 Angular Git Commit Guidelines 拆解 type、scope、subject、body 与 footer 的写法，让提交记录便于 code review 与生成发布日志。</summary>
-    <title>Git commit格式参考</title>
-    <updated>2026-12-11T16:02:44.310Z</updated>
   </entry>
 </feed>

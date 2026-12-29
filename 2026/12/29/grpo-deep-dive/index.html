@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<html class="theme-next pisces use-motion" lang="zh-CN,en,default">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2"/>
+<meta name="theme-color" content="#222">
+
+
+
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=6.4.2" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=6.4.2">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=6.4.2" color="#222">
+
+
+
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Pisces',
+    version: '6.4.2',
+    sidebar: {"position":"left","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: false,
+    fastclick: false,
+    lazyload: false,
+    tabs: true,
+    motion: {"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+  
+
+
+
+
+  <meta name="description" content="GRPO 用同题多答的组内奖励替代 PPO 的 Critic。本文推导 token 级裁剪与 k3 KL，核对 DeepSeekMath、R1 配方，拆解长度与标准差偏差、DAPO&#x2F;GSPO 改进，并给出最小 PyTorch 实现。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="深入理解 GRPO：组内基线、裁剪与训练陷阱">
+<meta property="og:url" content="https://blog.noahsun.top/2026/12/29/grpo-deep-dive/">
+<meta property="og:site_name" content="Noah Sun&#39;s Home">
+<meta property="og:description" content="GRPO 用同题多答的组内奖励替代 PPO 的 Critic。本文推导 token 级裁剪与 k3 KL，核对 DeepSeekMath、R1 配方，拆解长度与标准差偏差、DAPO&#x2F;GSPO 改进，并给出最小 PyTorch 实现。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/grpo/01-ppo-vs-grpo.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/grpo/02-group-advantage.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/grpo/03-training-loop.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/grpo/04-grpo-variants.svg">
+<meta property="article:published_time" content="2026-12-29T14:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-29T14:26:23.752Z">
+<meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="DeepSeek">
+<meta property="article:tag" content="GRPO">
+<meta property="article:tag" content="强化学习">
+<meta property="article:tag" content="大模型">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.noahsun.top/uploads/grpo/01-ppo-vs-grpo.svg">
+
+
+
+  <link rel="alternate" href="/atom.xml" title="Noah Sun's Home" type="application/atom+xml" />
+
+
+
+
+  <link rel="canonical" href="https://blog.noahsun.top/2026/12/29/grpo-deep-dive/"/>
+
+
+
+<script type="text/javascript" id="page.configurations">
+  CONFIG.page = {
+    sidebar: "",
+  };
+</script>
+
+  
+
+  
+  
+    <meta name="keywords" content="GRPO,Group Relative Policy Optimization,强化学习,RLVR,PPO,DeepSeek-R1,KL 散度,裁剪" />
+  
+
+
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/12/29/grpo-deep-dive/"},"headline":"深入理解 GRPO：组内基线、裁剪与训练陷阱","description":"GRPO 用同题多答的组内奖励替代 PPO 的 Critic。本文推导 token 级裁剪与 k3 KL，核对 DeepSeekMath、R1 配方，拆解长度与标准差偏差、DAPO/GSPO 改进，并给出最小 PyTorch 实现。","datePublished":"2026-12-29T14:30:00.000Z","dateModified":"2026-12-29T14:26:23.752Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/12/29/grpo-deep-dive/","inLanguage":"zh-CN","keywords":["GRPO","Group Relative Policy Optimization","强化学习","RLVR","PPO","DeepSeek-R1","KL 散度","裁剪"],"articleSection":"人工智能, 模型训练与微调"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"深入理解 GRPO：组内基线、裁剪与训练陷阱","item":"https://blog.noahsun.top/2026/12/29/grpo-deep-dive/"}]}
+  </script>
+
+
+  <title>深入理解 GRPO：组内基线、裁剪与训练陷阱 | Noah Sun's Home</title>
+  
+
+
+
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Q2L711MP3V"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-Q2L711MP3V');
+</script>
+
+
+
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?07c7e0461feabfd55d89458a5c4ae94b";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+
+
+
+
+  <noscript>
+  <style type="text/css">
+    .use-motion .motion-element,
+    .use-motion .brand,
+    .use-motion .menu-item,
+    .sidebar-inner,
+    .use-motion .post-block,
+    .use-motion .pagination,
+    .use-motion .comments,
+    .use-motion .post-header,
+    .use-motion .post-body,
+    .use-motion .collection-title { opacity: initial; }
+
+    .use-motion .logo,
+    .use-motion .site-title,
+    .use-motion .site-subtitle {
+      opacity: initial;
+      top: initial;
+    }
+
+    .use-motion {
+      .logo-line-before i { left: initial; }
+      .logo-line-after i { right: initial; }
+    }
+  </style>
+</noscript>
+
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="zh-CN">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-left page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    <div class="custom-logo-site-title">
+      <a href="/" class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Noah Sun's Home</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
+    
+  </div>
+
+  <div class="site-nav-toggle">
+    <button aria-label="切换导航栏">
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  
+    <ul id="menu" class="menu">
+      
+        
+        
+        
+          
+          <li class="menu-item menu-item-home">
+    <a href="/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-home"></i> <br />首页</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-archives">
+    <a href="/archives/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />归档</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-categories">
+    <a href="/categories/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-th"></i> <br />分类</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-tags">
+    <a href="/tags/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />标签</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-about">
+    <a href="/about/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-user"></i> <br />关于</a>
+  </li>
+
+      
+      
+        <li class="menu-item menu-item-search">
+          
+            <a href="javascript:;" class="popup-trigger">
+          
+            
+              <i class="menu-item-icon fa fa-search fa-fw"></i> <br />搜索</a>
+        </li>
+      
+    </ul>
+  
+
+  
+
+  
+    <div class="site-search">
+      
+  <div class="popup search-popup local-search-popup">
+  <div class="local-search-header clearfix">
+    <span class="search-icon">
+      <i class="fa fa-search"></i>
+    </span>
+    <span class="popup-btn-close">
+      <i class="fa fa-times-circle"></i>
+    </span>
+    <div class="local-search-input-wrapper">
+      <input autocomplete="off"
+             placeholder="搜索..." spellcheck="false"
+             type="text" id="local-search-input">
+    </div>
+  </div>
+  <div id="local-search-result"></div>
+</div>
+
+
+
+    </div>
+  
+</nav>
+
+
+
+  
+
+
+
+</div>
+    </header>
+
+    
+
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+            
+
+          
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/12/29/grpo-deep-dive/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="Noah Sun">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
+      <meta itemprop="image" content="/images/avatar.jpg">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Noah Sun's Home">
+    </span>
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">深入理解 GRPO：组内基线、裁剪与训练陷阱
+              
+            
+          </h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+
+            
+            
+            
+
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+
+              
+                
+              
+
+              <time title="创建时间：2026-12-29 22:30:00 / 修改时间：22:26:23" itemprop="dateCreated datePublished" datetime="2026-12-29T22:30:00+08:00">2026-12-29</time>
+            
+
+            
+              
+
+              
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">分类于</span>
+              
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%BE%AE%E8%B0%83/" itemprop="url" rel="index"><span itemprop="name">模型训练与微调</span></a></span>
+
+                
+                
+              
+            </span>
+          
+
+          
+            
+              <span class="post-comments-count">
+                <span class="post-meta-divider">|</span>
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-comment-o"></i>
+                </span>
+                <a href="/2026/12/29/grpo-deep-dive/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/12/29/grpo-deep-dive/" itemprop="commentCount">0</span>
+                </a>
+              </span>
+            
+          
+
+          
+          
+
+          
+            <span class="post-meta-divider">|</span>
+            <span class="post-meta-item-icon"
+            >
+            <i class="fa fa-eye"></i>
+             阅读次数： 
+            <span class="busuanzi-value" id="busuanzi_value_page_pv" ></span>
+            </span>
+          
+
+          
+
+          
+              <div class="post-description">GRPO 用同题多答的组内奖励替代 PPO 的 Critic。本文推导 token 级裁剪与 k3 KL，核对 DeepSeekMath、R1 配方，拆解长度与标准差偏差、DAPO/GSPO 改进，并给出最小 PyTorch 实现。</div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+      
+
+      
+        <p>DeepSeekMath 在 2024 年 2 月发布时，最抓眼的数字是 7B 模型在 MATH 上拿到 51.7%。但论文里埋下的另一个东西影响更深远：<strong>GRPO（Group Relative Policy Optimization，组相对策略优化）</strong>。2025 年初，DeepSeek-R1 用同一套算法把纯强化学习推到了推理模型的主流训练范式；此后大量 RLVR 论文和训练框架，都会把 GRPO 当作基线。</p>
+<p>关于 GRPO，流传最广的一句话是「PPO 去掉 Critic」。这句话对，但几乎不够用。去掉 Critic 之后，基线从哪里来？为什么同一道题的多个回答可以互相作参照？KL 项为什么写成 $u-\log u-1$ 而不是常见的 KL？为什么 R1 的公式把重要性比率写成整条回答级，裁剪系数 $\varepsilon$ 却敢设成 10？后来的 DAPO、Dr. GRPO、GSPO、CISPO 又分别改的是哪一处？</p>
+<p>这篇文章按「推导 → 论文真实数字 → 目标里的偏置 → 改进族谱 → 最小实现」展开。如果你对 PPO、RLHF 在微调管线里的位置还不熟，可以先看《<a href="/2026/03/19/llm-fine-tuning-deep-dive/">深入理解大模型微调：从理论到实战的完整指南</a>》；对「预训练后为什么还要 RL」这个背景，可看《<a href="/2026/12/24/llm-pretraining-deep-dive/">大模型构造全解析：预训练的数据、算力与稳定性</a>》。</p>
+<h2 id="一、GRPO-从哪里来：PPO-在-LLM-上的三笔账"><a href="#一、GRPO-从哪里来：PPO-在-LLM-上的三笔账" class="headerlink" title="一、GRPO 从哪里来：PPO 在 LLM 上的三笔账"></a>一、GRPO 从哪里来：PPO 在 LLM 上的三笔账</h2><h3 id="1-1-先用一句话回到策略梯度"><a href="#1-1-先用一句话回到策略梯度" class="headerlink" title="1.1 先用一句话回到策略梯度"></a>1.1 先用一句话回到策略梯度</h3><p>强化学习后训练的目标，是让模型在给定问题 $q$ 时生成回答 $o$，最大化期望奖励：</p>
+<p>$$
+J(\theta)=\mathbb{E}_{q\sim P(Q),\,o\sim\pi_\theta(\cdot\mid q)}\left[R(q,o)\right]
+$$</p>
+<p>奖励 $R(q,o)$ 在 RLHF 里通常来自奖励模型，在 RLVR（Reinforcement Learning with Verifiable Rewards）里则来自数学答案匹配、代码测试用例等可验证规则。采样 $o$ 这一步不可导，因此用 score function 把梯度写出来：</p>
+<p>$$
+\nabla_\theta J(\theta)=\mathbb{E}_{q,o\sim\pi_\theta}\left[R(q,o)\,\nabla_\theta\log\pi_\theta(o\mid q)\right]
+$$</p>
+<p>这里有一个贯穿全文的关键事实：<strong>任何不依赖当前动作 $o$、只依赖问题 $q$ 的 baseline $b(q)$，都不会改变梯度的期望</strong>。</p>
+<p>$$
+\mathbb{E}_{o\sim\pi_\theta}\left[b(q)\nabla_\theta\log\pi_\theta(o\mid q)\right]
+=b(q)\sum_o \nabla_\theta\pi_\theta(o\mid q)
+=b(q)\nabla_\theta\sum_o\pi_\theta(o\mid q)
+=0
+$$</p>
+<p>baseline 的作用是降低方差：如果不同问题的奖励整体偏高或偏低，减去一个与问题相关的基准，可以让不同问题的「相对好坏」更可比。PPO 的 Critic 就是一个<strong>学出来的</strong> baseline；GRPO 的组内均值则是一个<strong>当场用多次采样估出来的</strong> baseline。这个区别决定了后面所有的工程取舍。</p>
+<h3 id="1-2-PPO-多养了一个模型"><a href="#1-2-PPO-多养了一个模型" class="headerlink" title="1.2 PPO 多养了一个模型"></a>1.2 PPO 多养了一个模型</h3><p>PPO 在 LLM RLHF 里的标准形态大致是：</p>
+<p>$$
+\mathcal{J}_{PPO}(\theta)=\mathbb{E}\left[\frac{1}{|o|}\sum_{t=1}^{|o|}
+\min\left(\rho_t(\theta)A_t,\ \operatorname{clip}(\rho_t(\theta),1-\epsilon,1+\epsilon)A_t\right)\right]
+$$</p>
+<p>其中</p>
+<p>$$
+\rho_t(\theta)=\frac{\pi_\theta(o_t\mid q,o_{<t})}{\pi_{\theta_{old}}(o_t\mid q,o_{<t})}
+$$</p>
+<p>$A_t$ 通常用 Critic $V_\psi(s_t)$ 和 GAE 估计，值网络由另一个与策略模型同量级的 Transformer 训练。PPO 的奖励通常还会在每一步加上参考模型的 KL 惩罚：</p>
+<p>$$
+r_t=r_\phi(q,o_{\le t})-\beta\log\frac{\pi_\theta(o_t\mid q,o_{<t})}{\pi_{ref}(o_t\mid q,o_{<t})}
+$$</p>
+<p>于是 RLHF 管线里常驻四个模型：<strong>Actor、Critic、Reference、Reward Model</strong>。Critic 不只是多一份前向显存，它还要训练、要维护优化器状态，而且在长思维链任务里非常难学准——奖励往往只在回答末尾出现，中间每个 token 的价值都得靠 Critic 自己脑补。</p>
+<p>DeepSeekMath 论文对这一点的表述很直接：PPO 里的价值函数通常和策略模型一样大，带来可观的显存与计算负担；而在 LLM 语境里通常只有最后一个 token 被分配奖励分数，让值函数在每个 token 上都估计准确很困难。</p>
+<p>R1 论文附录还做过一组 PPO 与 GRPO 的对照：在 DeepSeek-Coder-V2-Lite 上做 MATH 任务，PPO 需要额外调 GAE 的 $\lambda$；$\lambda=0.95$（多数开源 PPO 实现的默认值）明显差于 GRPO，而把 $\lambda$ 调到 1.0 后 PPO 能大幅追近 GRPO。也就是说，<strong>PPO 并非算法上一定差，但它多了一个敏感的调参维度和一份 Critic 的计算&#x2F;显存开销</strong>。这个区别在 7B 模型上可能不致命，到了 671B 规模的 MoE 上，少一个同量级网络和它的训练状态是决定性的。</p>
+<h3 id="1-3-GRPO-的答案：用同题多答估基线"><a href="#1-3-GRPO-的答案：用同题多答估基线" class="headerlink" title="1.3 GRPO 的答案：用同题多答估基线"></a>1.3 GRPO 的答案：用同题多答估基线</h3><p>GRPO 的做法非常干脆：对每个问题 $q$，从旧策略 $\pi_{\theta_{old}}$ 采样一组 $G$ 个输出 $\{o_1,\dots,o_G\}$，分别打分得到 $\{r_1,\dots,r_G\}$，然后用这组奖励的均值和标准差构造优势：</p>
+<p>$$
+\hat A_{i,t}=\tilde r_i=\frac{r_i-\operatorname{mean}(\mathbf r)}{\operatorname{std}(\mathbf r)}
+$$</p>
+<p>这个优势直接赋给回答 $o_i$ 的每一个 token。至此，Critic 就不需要了：<strong>同组回答的平均分（包含当前回答；去掉自己就是 RLOO 的 leave-one-out baseline）就是当前回答的 baseline</strong>。DeepSeekMath 论文强调，这样既省掉了价值函数，又利用了奖励模型通常在<strong>同一问题的不同回答之间做比较</strong>这一性质。</p>
+<p>但要立刻强调三个容易混在一起的点：</p>
+<ol>
+<li>GRPO 去掉的是<strong>可学习的 Critic 网络</strong>，不是 baseline 本身。组内均值仍然是一个 baseline，只不过它是 Monte Carlo 估计。</li>
+<li>组内采样 $G$ 次意味着<strong>生成成本乘以 $G$</strong>。省下来的是训练显存和 Critic 的训练复杂度，换取的是更多 rollout。</li>
+<li>把均值减掉、再除以标准差，这<strong>两步</strong>在后来被证明性质不同：减均值是合理的 baseline，除标准差则引入了与问题奖励分布相关的加权偏差——这是 Dr. GRPO 的核心批评，后文细说。</li>
+</ol>
+<p><img src="/uploads/grpo/01-ppo-vs-grpo.svg" alt="图 1 · PPO 与 GRPO 的结构差异：PPO 训练 Critic 估价值，GRPO 用同题多答的组内统计估基线"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 1 · PPO 与 GRPO 的结构差异：GRPO 省掉的是可学习的 Critic，而不是 baseline；同题必须多采 $G$ 条回答</p>
+
+<h2 id="二、把-GRPO-的目标拆开"><a href="#二、把-GRPO-的目标拆开" class="headerlink" title="二、把 GRPO 的目标拆开"></a>二、把 GRPO 的目标拆开</h2><h3 id="2-1-组内相对优势：两种监督方式"><a href="#2-1-组内相对优势：两种监督方式" class="headerlink" title="2.1 组内相对优势：两种监督方式"></a>2.1 组内相对优势：两种监督方式</h3><p><strong>结果监督（outcome supervision）</strong> 只在整条回答结束时给一个奖励。设第 $i$ 条回答的奖励为 $r_i$，则：</p>
+<p>$$
+\hat A_{i,t}=\frac{r_i-\operatorname{mean}(\mathbf r)}{\operatorname{std}(\mathbf r)},\qquad t=1,\dots,|o_i|
+$$</p>
+<p>同一回答内所有 token 共享同一个 $\hat A_i$。用 $G=4$ 的小例子看数值：</p>
+<table>
+<thead>
+<tr>
+<th>组内奖励 $\mathbf r$</th>
+<th align="right">均值</th>
+<th align="right">标准差</th>
+<th>归一化优势 $\hat{\mathbf A}$</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>$(1,0,0,0)$</td>
+<td align="right">0.25</td>
+<td align="right">0.433</td>
+<td>$(1.732,-0.577,-0.577,-0.577)$</td>
+</tr>
+<tr>
+<td>$(1,1,0,0)$</td>
+<td align="right">0.50</td>
+<td align="right">0.500</td>
+<td>$(1,1,-1,-1)$</td>
+</tr>
+<tr>
+<td>$(1,1,1,1)$</td>
+<td align="right">1.00</td>
+<td align="right">0.000</td>
+<td>$(0,0,0,0)$</td>
+</tr>
+</tbody></table>
+<p>最后一行的含义很重要：<strong>整组全对或全错时，组内没有相对差异，优势为零，这组样本不产生策略梯度</strong>。如果 batch 里大量出现这种组，有效 batch 会缩水，方差变大——DAPO 的 Dynamic Sampling 就是冲着这个问题去的。工程实现通常会在标准差分母加一个 $\epsilon$，或者显式判断全同组后把优势置零。</p>
+<p><strong>过程监督（process supervision）</strong> 则在每个推理步骤结束时给奖励。记第 $i$ 条回答第 $j$ 步的奖励为 $r_i^{index(j)}$，先对组内所有步骤奖励做同样的标准化：</p>
+<p>$$
+\tilde r_i^{index(j)}
+=\frac{r_i^{index(j)}-\operatorname{mean}(\mathbf R)}
+{\operatorname{std}(\mathbf R)}
+$$</p>
+<p>再让每个 token 的优势等于它之后所有步骤奖励之和：</p>
+<p>$$
+\hat A_{i,t}=\sum_{index(j)\ge t}\tilde r_i^{index(j)}
+$$</p>
+<p>这比结果监督多了「过程信号」，但需要过程奖励模型（PRM），而 PRM 的标注和防奖励投机都比规则验证难得多。DeepSeekMath 两条路都试过，DeepSeek-R1 则刻意选择了规则验证的最终答案奖励 + 格式奖励。</p>
+<p>顺带一提，GRPO 与 RLOO（REINFORCE Leave-One-Out）关系很近。若暂时不看标准差，组内均值基线满足：</p>
+<p>$$
+r_i-\frac{1}{G}\sum_{j=1}^G r_j
+=\frac{G-1}{G}\left(r_i-\frac{1}{G-1}\sum_{j\ne i}r_j\right)
+$$</p>
+<p>右边括号里正是 RLOO 的 leave-one-out 优势。两者只差一个常数因子 $(G-1)/G$，可以并入学习率。RLOO 的视角也解释了为什么组内均值是一个合法的 baseline：去掉自己之后，其他回答的均值与 $o_i$ 独立。</p>
+<h3 id="2-2-每个-token-一个比率，再做-PPO-式裁剪"><a href="#2-2-每个-token-一个比率，再做-PPO-式裁剪" class="headerlink" title="2.2 每个 token 一个比率，再做 PPO 式裁剪"></a>2.2 每个 token 一个比率，再做 PPO 式裁剪</h3><p>GRPO 沿用 PPO 的 clipped surrogate，但比率是在 <strong>token 级</strong>定义的：</p>
+<p>$$
+\rho_{i,t}(\theta)=\frac{\pi_\theta(o_{i,t}\mid q,o_{i,<t})}{\pi_{\theta_{old}}(o_{i,t}\mid q,o_{i,<t})}
+$$</p>
+<p>对每个 token 计算</p>
+<p>$$
+\min\left(\rho_{i,t}(\theta)\hat A_{i,t},\ 
+\operatorname{clip}(\rho_{i,t}(\theta),1-\epsilon,1+\epsilon)\hat A_{i,t}\right)
+$$</p>
+<p>这里要理解裁剪到底裁掉了什么。以 $\epsilon=0.2$ 为例：</p>
+<ul>
+<li>当 $\hat A_{i,t}>0$ 时，策略想提高这个 token 的概率。如果 $\rho_{i,t}>1.2$，目标值被钉在 $1.2\hat A$，对参数的梯度变成 0——继续提高不再有奖励。</li>
+<li>当 $\hat A_{i,t}<0$ 时，策略想降低这个 token 的概率。如果 $\rho_{i,t}<0.8$，目标值被钉在 $0.8\hat A$，梯度同样变成 0——继续降低不再有奖励。</li>
+</ul>
+<p>因此，裁剪<strong>不是把概率比率永久限制在 $[1-\epsilon,1+\epsilon]$</strong>，而是让「朝有利方向走太快」的那部分更新失去梯度。如果后续比例又回到区间内，梯度会恢复。它是一层软性的信赖域，不是硬约束。</p>
+<p>这也解释了为什么 R1 敢把 $\epsilon$ 设成 10：在那个配方里，$\epsilon$ 已经大到基本不触发裁剪，作者随后还专门讨论了「裁剪比例太小会截断大量 token 的梯度，太大则可能不稳定」。换句话说，<strong>裁剪系数不是越标准越好，它和公式写法（token 级还是序列级）、学习率、KL、数据长度都绑在一起</strong>。拿 R1 的 $\epsilon=10$ 去套 DeepSeekMath 的 token 级目标，或者拿 DAPO 的 $0.28$ 去套序列级比率，都是没有意义的比较。</p>
+<h3 id="2-3-KL-项：为什么是-$u-\log u-1$"><a href="#2-3-KL-项：为什么是-$u-\log u-1$" class="headerlink" title="2.3 KL 项：为什么是 $u-\log u-1$"></a>2.3 KL 项：为什么是 $u-\log u-1$</h3><p>GRPO 没有把 KL 塞进每个 token 的奖励，而是直接把它加进 loss，并对每个 token 用下面这个估计器：</p>
+<p>$$
+\mathbb{D}_{KL}\approx \frac{\pi_{ref}(o_{i,t}\mid q,o_{i,<t})}{\pi_\theta(o_{i,t}\mid q,o_{i,<t})}
+-\log\frac{\pi_{ref}(o_{i,t}\mid q,o_{i,<t})}{\pi_\theta(o_{i,t}\mid q,o_{i,<t})}-1
+$$</p>
+<p>令 $u=\pi_{ref}/\pi_\theta$，它就是</p>
+<p>$$
+f(u)=u-\log u-1
+$$</p>
+<p>由于 $\log u\le u-1$，这个量<strong>逐点非负</strong>，在 $u=1$ 时取 0。若样本来自 $\pi_\theta$，它还是 KL 的无偏估计：</p>
+<p>$$
+\mathbb{E}_{o\sim\pi_\theta}[u]=\sum_o\pi_\theta(o)\frac{\pi_{ref}(o)}{\pi_\theta(o)}=1
+$$</p>
+<p>$$
+\mathbb{E}_{o\sim\pi_\theta}[\log u]
+=\sum_o\pi_\theta(o)(\log\pi_{ref}(o)-\log\pi_\theta(o))
+=-\mathbb{D}_{KL}(\pi_\theta\|\pi_{ref})
+$$</p>
+<p>所以 $\mathbb{E}[u-\log u-1]=\mathbb{D}_{KL}(\pi_\theta\|\pi_{ref})$。这个形式来自 Schulman 的 KL 估计器笔记，和常见的 $k_1$（$\log\pi_\theta-\log\pi_{ref}$，无偏但可为负、方差大）、$k_2$（$\frac{1}{2}(\log\pi_\theta-\log\pi_{ref})^2$，有偏但方差小）相比，GRPO 选的是 $k_3$：非负、低方差，适合直接放进 loss。</p>
+<p>这里有一个严格的注脚：<strong>无偏性要求样本来自 $\pi_\theta$，而 GRPO 的 rollout 来自 $\pi_{\theta_{old}}$</strong>。当同一批数据被用来更新多次时，严格意义上它是用旧策略样本估计当前策略的 KL，不是教科书意义上的无偏。工程上大家接受它，主要是看中逐点非负和低方差；如果把这段写成「KL 的精确无偏估计」就过于自信了。</p>
+<p>KL 的另一端是参考模型 $\pi_{ref}$。它的作用是防止策略在长期 RL 中偏离太远、把语言能力和通用能力练坏；在 RLHF 里，它还能防止策略跑到奖励模型没见过的分布上。DeepSeekMath 的 $\beta=0.04$，R1 的 $\beta=0.001$，并且 R1 每 400 步把参考模型替换成最新策略；DAPO、Dr. GRPO、MiniMax-M1 的 CISPO 在各自设定下直接去掉了 KL 项。<strong>β 该不该为 0，取决于奖励是否可靠、训练多长、模型多大，没有一个全局正确答案。</strong></p>
+<p>另外，R1 论文提到 PPO 把 KL 作为逐步奖励会带来一个副作用：累积 KL 惩罚可能隐含地惩罚回答长度，从而抑制长思维链的生长；GRPO 把 KL 直接放进 loss，不经过「累计奖励」那条路。这一点在长 CoT 训练里很实际。</p>
+<h3 id="2-4-完整目标与梯度直觉"><a href="#2-4-完整目标与梯度直觉" class="headerlink" title="2.4 完整目标与梯度直觉"></a>2.4 完整目标与梯度直觉</h3><p>把上面几块拼起来。先记每个 token 的代理项为</p>
+<p>$$
+\ell_{i,t}(\theta)=\min\left(\rho_{i,t}(\theta)\hat A_{i,t},\
+\operatorname{clip}(\rho_{i,t}(\theta),1-\epsilon,1+\epsilon)\hat A_{i,t}\right)
+-\beta\,\mathbb{D}_{KL}(\pi_\theta\|\pi_{ref})
+$$</p>
+<p>DeepSeekMath 的 GRPO 目标（结果监督）就是对每个回答的 token 求平均、再对组内回答求平均：</p>
+<p>$$
+\mathcal{J}_{GRPO}(\theta)=\mathbb{E}\left[
+\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}
+\ell_{i,t}(\theta)\right]
+$$</p>
+<p>忽略裁剪和 KL，只看梯度，它大致是：</p>
+<p>$$
+\nabla_\theta\mathcal{J}
+\approx\mathbb{E}\left[
+\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}
+\sum_{t=1}^{|o_i|}
+\rho_{i,t}\hat A_i\nabla_\theta\log\pi_\theta(o_{i,t}\mid q,o_{i,<t})
+\right]
+$$</p>
+<p>从这条式子可以读出三个以后会被反复讨论的点：</p>
+<ol>
+<li><strong>信用分配是回答级的</strong>：同一回答的所有 token 共享一个 $\hat A_i$，结果监督并不知道哪一步推理对最终答案贡献最大。DAPO 的 token-level loss 只是改了 token 权重，没有凭空变出 token 级优势。</li>
+<li><strong>长度归一化在目标里</strong>：$1/|o_i|$ 让每个回答的总权重为 $1/G$，但让每个 token 的权重与回答长度成反比。这正是 Dr. GRPO 说的 length bias 的来源。</li>
+<li><strong>标准差归一化在目标里</strong>：$\hat A_i$ 除以了组内 std，等于给不同问题乘上了不同的权重 $1/\operatorname{std}(\mathbf r)$。这是 Dr. GRPO 说的 difficulty bias 的来源。</li>
+</ol>
+<p><img src="/uploads/grpo/02-group-advantage.svg" alt="图 2 · GRPO 一步在算什么：G&#x3D;4 的组内优势广播到每个 token，再进入裁剪代理与 KL 项"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 2 · 先用组内均值/标准差把奖励变成 $G$ 个优势，再广播到每条回答的 token；每条回答的 token 在损失里按 $1/|o_i|$ 平均</p>
+
+<h2 id="三、把论文里的数字对上"><a href="#三、把论文里的数字对上" class="headerlink" title="三、把论文里的数字对上"></a>三、把论文里的数字对上</h2><p>GRPO 不是只存在于公式里的算法。DeepSeekMath 和 DeepSeek-R1 给出了两套差异很大的配方，值得逐项核对。</p>
+<h3 id="3-1-DeepSeekMath-7B：64-条采样、单次更新"><a href="#3-1-DeepSeekMath-7B：64-条采样、单次更新" class="headerlink" title="3.1 DeepSeekMath 7B：64 条采样、单次更新"></a>3.1 DeepSeekMath 7B：64 条采样、单次更新</h3><p>DeepSeekMath 在 GSM8K 与 MATH 的 CoT SFT 数据（约 144K 题）上继续做 RL，起点是 DeepSeekMath-Instruct 7B。论文给出的 GRPO 设置是：</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>每道题采样数 $G$</td>
+<td>64</td>
+</tr>
+<tr>
+<td>策略学习率</td>
+<td>$1\times10^{-6}$</td>
+</tr>
+<tr>
+<td>KL 系数 $\beta$</td>
+<td>0.04</td>
+</tr>
+<tr>
+<td>最大生成长度</td>
+<td>1024</td>
+</tr>
+<tr>
+<td>每个探索阶段的内层更新</td>
+<td>1 次</td>
+</tr>
+<tr>
+<td>奖励来源</td>
+<td>奖励模型（以 DeepSeekMath-Base 7B 初始化，学习率 $2\times10^{-5}$）</td>
+</tr>
+<tr>
+<td>batch size</td>
+<td>1024（论文原值）</td>
+</tr>
+</tbody></table>
+<p>结果：GSM8K 从 82.9% 到 88.2%，MATH 从 46.8% 到 51.7%，域外 CMATH 从 84.6% 到 88.8%。注意，它虽然只用了 GSM8K&#x2F;MATH 的指令数据，却提升了其他数学任务，这在论文里被用作 RL 能泛化到域外的证据。</p>
+<p>这里的「每个探索阶段 1 次内层更新」很关键：每个 rollout batch 只做一次梯度更新，采样策略与更新策略的差距很小，重要性比率基本贴在 1 附近。它是 DeepSeekMath 能把 KL 设到 0.04 还不至于崩的原因之一，也是后来长 CoT 训练要改的地方。</p>
+<h3 id="3-2-DeepSeek-R1-Zero：16-条采样、16-次内层更新"><a href="#3-2-DeepSeek-R1-Zero：16-条采样、16-次内层更新" class="headerlink" title="3.2 DeepSeek-R1-Zero：16 条采样、16 次内层更新"></a>3.2 DeepSeek-R1-Zero：16 条采样、16 次内层更新</h3><p>R1-Zero 从 DeepSeek-V3-Base 直接做 RL，不做 SFT 冷启动。它的配置更像「工业级长思维链」：</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>每道题采样数 $G$</td>
+<td>16</td>
+</tr>
+<tr>
+<td>rollout 规模</td>
+<td>8192 条回答</td>
+</tr>
+<tr>
+<td>每个训练 step</td>
+<td>32 个问题，共 512 条回答</td>
+</tr>
+<tr>
+<td>rollout 分片</td>
+<td>切成 16 个 mini-batch，每批 512 条，单次遍历</td>
+</tr>
+<tr>
+<td>策略学习率</td>
+<td>$3\times10^{-6}$</td>
+</tr>
+<tr>
+<td>KL 系数 $\beta$</td>
+<td>0.001</td>
+</tr>
+<tr>
+<td>采样温度</td>
+<td>1</td>
+</tr>
+<tr>
+<td>最大长度</td>
+<td>前 8.2k 步 32,768，之后 65,536</td>
+</tr>
+<tr>
+<td>训练步数</td>
+<td>10,400 步，约 1.6 个 epoch</td>
+</tr>
+<tr>
+<td>参考模型更新</td>
+<td>每 400 步替换为最新策略</td>
+</tr>
+<tr>
+<td>奖励</td>
+<td>准确率奖励 + 格式奖励（等权），不使用神经网络奖励模型</td>
+</tr>
+</tbody></table>
+<p>R1 论文在第一轮 RL 的配置里还报告了裁剪系数 $\varepsilon=10$；R1-Zero 一节的训练描述没有单独列出这一项。读这两节时不要把「R1 第一轮 RL」和「R1-Zero」的配置逐项混用。</p>
+<p>R1-Zero 在 AIME 2024 上的 pass@1 从 15.6% 涨到 71.0%，配合多数投票（cons@64）达到 86.7%；训练中回答长度持续增长。R1 最终版在冷启动 SFT 后走同样的 RL 思路，并在第一轮 RL 额外加入语言一致性奖励，第二轮 RL 引入有用性&#x2F;安全性奖励模型。这里不展开 R1 的四阶段管线，只强调：<strong>GRPO 只规定优化算法，奖励从哪来是另一层设计</strong>。R1-Zero 用规则奖励，是为了避免大规模 RL 中神经奖励模型被 reward hacking；R1 第二阶段对通用数据使用模型奖励，是另一回事。</p>
+<h3 id="3-3-两个容易读错的地方"><a href="#3-3-两个容易读错的地方" class="headerlink" title="3.3 两个容易读错的地方"></a>3.3 两个容易读错的地方</h3><p><strong>第一，论文里的重要性比率不全是 token 级。</strong> DeepSeekMath 的公式明确在 token 级定义 $\rho_{i,t}$ 并求和；R1 论文的公式却写成回答级的 $\pi_\theta(o_i\mid q)/\pi_{\theta_{old}}(o_i\mid q)$，并在第一轮 RL 报告中设置 $\varepsilon=10$。许多开源实现按 token 级计算和裁剪。读论文时一定要先确认它写的 ratio 定义在哪个粒度，否则 $\varepsilon$ 的大小、裁剪行为、甚至「它是 on-policy 还是 off-policy」的直觉都会跑偏。</p>
+<p><strong>第二，「single inner epoch」不等于「只更新一次」。</strong> R1 的 rollout 有 8192 条回答，切成 16 个 mini-batch，每条回答只被看一次，但策略更新了 16 次。所以第一批数据生成之后，后面 15 批数据已经来自一个旧策略；<code>π_old</code> 固定，<code>π_θ</code> 在变，重要性比率和裁剪正是在处理这个差距。DeepSeekMath 的 μ&#x3D;1 则真的是每个探索阶段只更新一次。两者的 off-policy 程度完全不同。</p>
+<p><img src="/uploads/grpo/03-training-loop.svg" alt="图 3 · 一次 rollout 被切成 16 份：GRPO 的重要性比率和裁剪在处理什么样的分布漂移"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 3 · 以 R1-Zero 的配置为例：8192 条回答切成 16 个 mini-batch，顺序做 16 次更新；old logprob 固定，参考模型每 400 步换一次</p>
+
+<h2 id="四、GRPO-的四个受力点"><a href="#四、GRPO-的四个受力点" class="headerlink" title="四、GRPO 的四个受力点"></a>四、GRPO 的四个受力点</h2><p>到这里，GRPO 的骨架已经完整。2025 年以来的一系列改进，基本上都在修骨架里的某处权重、某个采样协议或某种比率粒度；它们并没有推翻「组内相对优势 + 裁剪目标」这个骨架。</p>
+<h3 id="4-1-除以标准差：难度偏差"><a href="#4-1-除以标准差：难度偏差" class="headerlink" title="4.1 除以标准差：难度偏差"></a>4.1 除以标准差：难度偏差</h3><p>原版 GRPO 的组内优势是「先减均值，再除标准差」。减均值是合法的 baseline；除标准差则让不同问题的梯度权重变成 $1/\operatorname{std}(\mathbf r)$。问题来了：一个几乎全对的组和一个一半对一半错的组，标准差差别很大。</p>
+<p>取 $G=16$：</p>
+<ul>
+<li>8 对 8 错：均值 0.50，标准差 0.50，对&#x2F;错优势约 $\pm1$。</li>
+<li>15 对 1 错：均值 0.9375，标准差 0.242，对的优势约 $+0.258$，错的优势约 $-3.873$。</li>
+</ul>
+<p>15 对 1 错的组里，唯一错的那条被放大到接近 $-3.87$，因为它的组内方差小。Dr. GRPO 把这种现象称为 <strong>difficulty bias</strong>：标准差小的组（接近全对或接近全错）在目标里获得更高权重，而标准差大的组权重更低。直觉上，这是让模型更关注「接近解决」的题，但代价是<strong>奖励的离散程度本身在决定学习率</strong>，而非题目难度或信息量。</p>
+<p>Dr. GRPO 的修法很直接：去掉 std 归一化，只保留减均值。于是优势变成 $r_i-\operatorname{mean}(\mathbf r)$，梯度跟问题奖励的绝对尺度挂钩，而不再被 $1/\operatorname{std}$ 任意放大。同时他们把损失中每个 token 的权重也改成固定常数，以避免长度归一化带来的偏差（下一节）。论文报告，在 Qwen2.5-Math-7B 上用这套方法、8×A100 训练 27 小时，AIME 2024 达到 43.3%。</p>
+<p>需要公平地说：原版 GRPO 的 std 归一化并非「错误」，它是一种自适应的优势缩放，很多 RL 算法也会在 batch 级别做类似归一化。Dr. GRPO 批评的核心是<strong>在 question 级别做归一化</strong>会让不同问题获得不同的有效权重，而不是「归一化这件事本身不对」。如果你选择保留 std，至少要监控不同题目的 advantage 分布和梯度贡献，别让一道接近全对却偶然错一条的题主导整个 batch。</p>
+<h3 id="4-2-除以回答长度：长度偏差与三种损失归约"><a href="#4-2-除以回答长度：长度偏差与三种损失归约" class="headerlink" title="4.2 除以回答长度：长度偏差与三种损失归约"></a>4.2 除以回答长度：长度偏差与三种损失归约</h3><p>原版 GRPO 在每条回答内先对 token 求平均，再对 $G$ 条回答求平均：</p>
+<p>$$
+\mathcal{L}_{GRPO}\propto \frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}\ell_{i,t}
+$$</p>
+<p>这给了每条回答相同的总权重，却让每个 token 的权重变成 $1/|o_i|$。Dr. GRPO 指出两种后果：</p>
+<ul>
+<li>对正优势（答对）的回答，短回答中每个 token 获得更大的梯度更新，策略会被推向更短的正确答案；</li>
+<li>对负优势（答错）的回答，长回答中每个 token 的负梯度更小，错误回答会倾向于变长。</li>
+</ul>
+<p>他们实验里观察到，GRPO 训练中错误回答的长度会持续增长，而 Dr. GRPO 能抑制这种增长并保持推理性能。需要区分的是：R1 训练中回答长度增加<strong>不全都是偏差</strong>，长思维链里确实可能出现更多反思、验证；但优化目标本身会额外奖励「错得更长」这件事，是一个需要排除的混杂因素。</p>
+<p>不同的归一化方式对应不同的「谁该获得权重」：</p>
+<table>
+<thead>
+<tr>
+<th>损失归约</th>
+<th>公式（省略公共因子）</th>
+<th>回答权重</th>
+<th>token 权重</th>
+<th>代表</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>回答级平均</td>
+<td>$\frac{1}{G}\sum_i\frac{1}{|o_i|}\sum_t$</td>
+<td>每条 $1/G$</td>
+<td>$1/(G|o_i|)$</td>
+<td>原版 GRPO</td>
+</tr>
+<tr>
+<td>token 级平均</td>
+<td>$\frac{1}{\sum_i|o_i|}\sum_i\sum_t$</td>
+<td>与长度成正比</td>
+<td>$1/\sum_i|o_i|$</td>
+<td>DAPO</td>
+</tr>
+<tr>
+<td>固定尺度</td>
+<td>$\frac{1}{G\cdot C}\sum_i\sum_t$</td>
+<td>与长度成正比，但每 token 常数</td>
+<td>$1/(G C)$</td>
+<td>Dr. GRPO</td>
+</tr>
+</tbody></table>
+<p>DAPO 的 token-level loss 解决的是长回答里低质量模式惩罚不足的问题；Dr. GRPO 的固定尺度则进一步让每个 token 的权重不随生成预算变化。两者都去掉了 $1/|o_i|$，但 DAPO 仍然让长回答整体影响更大，Dr. GRPO 用常数 $C$（如最大生成长度）把尺度固定下来。哪一种更合适，取决于你把「长度」当信号还是当偏差。</p>
+<h3 id="4-3-裁剪与熵：为什么-DAPO-要-Clip-Higher"><a href="#4-3-裁剪与熵：为什么-DAPO-要-Clip-Higher" class="headerlink" title="4.3 裁剪与熵：为什么 DAPO 要 Clip-Higher"></a>4.3 裁剪与熵：为什么 DAPO 要 Clip-Higher</h3><p>原版 GRPO&#x2F;PPO 的对称裁剪 $[1-\epsilon,1+\epsilon]$ 有一个被 DAPO 指出的问题：<strong>上界会限制低概率探索 token 的概率提升</strong>。假设 $\epsilon=0.2$，一个概率 0.01 的 token，在裁剪项允许的范围内，这次 surrogate 最多把它按 $1.2$ 的比率放大（对应概率约从 0.01 到 0.012）；而概率 0.9 的 token 的比率上界能到 1.08（概率截断到 1）。这不是概率的硬上限，但在目标函数里，低概率 token 再往上提高已经拿不到额外收益，探索因此被压制，策略容易过早收敛。</p>
+<p>DAPO 把上下界解耦：</p>
+<p>$$
+\operatorname{clip}\left(\rho,1-\epsilon_{low},1+\epsilon_{high}\right)
+$$</p>
+<p>并在实验里取 $\epsilon_{low}=0.2$、$\epsilon_{high}=0.28$。这样给低概率 token 更高的上调空间，同时保留对下调的约束，缓解熵塌缩。DAPO 用 Qwen2.5-32B Base 在 AIME 2024 上达到 50 分，并称只用了 DeepSeek-R1-Zero-Qwen-32B 一半的训练步数；其四项改动（Clip-Higher、Dynamic Sampling、Token-Level Loss、Overlong Reward Shaping）是相互配合的，不能只抄一个 Clip-Higher 就期待同样收益。</p>
+<p>相比之下，R1 选择的是靠 KL、学习率、参考模型周期更新和奖励设计来维持稳定，并把 $\epsilon$ 设到 10。两种路线并不矛盾：一个通过放宽裁剪和动态采样鼓励探索，另一个通过更保守的更新节奏和规则奖励控制漂移。<strong>脱离数据、奖励、模型规模和内层更新次数，单独比较 $\epsilon$ 是没有意义的。</strong></p>
+<h3 id="4-4-比率粒度：GSPO-与-CISPO"><a href="#4-4-比率粒度：GSPO-与-CISPO" class="headerlink" title="4.4 比率粒度：GSPO 与 CISPO"></a>4.4 比率粒度：GSPO 与 CISPO</h3><p><strong>GSPO（Group Sequence Policy Optimization）</strong> 把重要性比率从 token 级改成整条回答级：</p>
+<p>$$
+s_i(\theta)
+=\left(\frac{\pi_\theta(y_i\mid x)}{\pi_{\theta_{old}}(y_i\mid x)}\right)^{1/|y_i|}
+=\exp\left(\frac{1}{|y_i|}\sum_{t=1}^{|y_i|}
+\log\frac{\pi_\theta(y_{i,t}\mid x,y_{i,<t})}{\pi_{\theta_{old}}(y_{i,t}\mid x,y_{i,<t})}\right)
+$$</p>
+<p>然后在序列级做裁剪：</p>
+<p>$$
+\min\left(s_i(\theta)\hat A_i,\ 
+\operatorname{clip}(s_i(\theta),1-\epsilon,1+\epsilon)\hat A_i\right)
+$$</p>
+<p>它仍然是按组计算优势，但整条回答共用一个重要性比率和一次裁剪决策。GSPO 论文的动机是 token 级重要性权重在长序列里会累积噪声，尤其对 MoE 模型：他们观测到 Qwen3-30B-A3B 一次 RL 更新后，约有 10% 被激活的专家与旧策略不同，token 级比率的波动会进一步放大不稳定。Qwen3 系列用了 GSPO。论文还给出了 token-level 变体 GSPO-token，允许逐 token 的自定义优势，同时保留序列级的比率定义。</p>
+<p><strong>CISPO（Clipped IS-weight Policy Optimization）</strong> 换了一个裁剪对象。它不裁剪「比率 × 优势」这个 surrogate，而是裁剪重要性权重本身，并对权重做 stop-gradient：</p>
+<p>$$
+\mathcal{J}_{CISPO}(\theta)
+=\mathbb{E}\left[
+\frac{1}{\sum_i|o_i|}\sum_{i=1}^{G}\sum_{t=1}^{|o_i|}
+\operatorname{sg}\left(\operatorname{clip}(r_{i,t},1-\epsilon^{IS}_{low},1+\epsilon^{IS}_{high})\right)
+\hat A_{i,t}\log\pi_\theta(o_{i,t}\mid q,o_{i,<t})
+\right]
+$$</p>
+<p>其中 $\operatorname{sg}$ 是 stop-gradient。这样即使重要性权重越界，梯度也不会被完全清零，所有 token 都保留对 $\log\pi_\theta$ 的贡献；代价是这个梯度是有偏的。MiniMax-M1 使用 CISPO（并沿用动态采样和长度惩罚，训练中不使用 KL 项）；论文在 Qwen2.5-32B 的对照实验里报告，达到 DAPO 同等性能只需约 50% 的训练步数，并称其为 2 倍效率。</p>
+<p>这两种改法和 DAPO 的区别可以概括为：<strong>DAPO 改「哪些样本进入 batch、损失怎么平均、裁剪区间多大」；GSPO 改「比率在哪个层级定义」；CISPO 改「越界时是丢梯度还是保留梯度但截断权重」</strong>。它们都各自有实验支撑，但没有一个在所有任务上无条件胜出的结论；论文里的效率比例也不能直接外推到其他模型和任务。</p>
+<h3 id="4-5-采样协议与奖励：GRPO-不负责的部分"><a href="#4-5-采样协议与奖励：GRPO-不负责的部分" class="headerlink" title="4.5 采样协议与奖励：GRPO 不负责的部分"></a>4.5 采样协议与奖励：GRPO 不负责的部分</h3><p>GRPO 的稳定不仅由目标函数决定，还取决于三件在公式外的事：</p>
+<ul>
+<li><strong>动态采样</strong>：DAPO 发现随着训练推进，全对组越来越多，这些组的优势为零，batch 的有效样本越来越少，梯度方差变大。Dynamic Sampling 会过采样并过滤掉奖励全 0 或全 1 的组，直到把 batch 填满全是「有差异」的组。代价是额外的生成开销；DAPO 称在他们的长 CoT 场景里生成长尾占主导，总体训练时间没有明显变差。</li>
+<li><strong>超长处理</strong>：超过最大长度的样本会被截断。若直接把截断样本判为错误，模型会因为「回答太长」而不是「推理错误」受到惩罚，引入奖励噪声。DAPO 用 Overlong Filtering &#x2F; soft punishment 处理这一段；R1 则把最大长度从 32,768 提到 65,536，观察到了性能和回答长度的跃升。</li>
+<li><strong>奖励设计</strong>：GRPO 对奖励来源没有假设。R1-Zero 选择规则奖励而非神经奖励模型，理由是大规模 RL 中奖励模型容易被 reward hacking，重新训练奖励模型又增加复杂度。但规则奖励也可以被利用——例如格式奖励只看 <code>&lt;think&gt;</code> 标签是否存在，模型可以在答案错误时仍然拿到格式分。格式奖励通常只能作为辅助信号，监控准确率与格式分的相关性是必要的。</li>
+</ul>
+<p>还有一个不能忽视的副作用：R1 的回答长度在训练中持续增长，而 DAPO 的 Clip-Higher 部分是为了缓解熵塌缩。<strong>奖励提升、长度增长、熵下降，这三条曲线要一起看</strong>：只看 reward 上升，可能把优化偏差或长度投机误当成能力提升。</p>
+<h3 id="4-6-一张改进地图"><a href="#4-6-一张改进地图" class="headerlink" title="4.6 一张改进地图"></a>4.6 一张改进地图</h3><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>改动的位置</th>
+<th>核心动作</th>
+<th>主要收益 &#x2F; 代价</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RLOO</td>
+<td>优势估计</td>
+<td>用其余 $G-1$ 条回答的均值作 baseline</td>
+<td>是 GRPO 去掉 std 归一化后的近亲（只差常数因子）；仍需 $G$ 次采样</td>
+</tr>
+<tr>
+<td>DAPO</td>
+<td>采样 + 裁剪 + 损失归约 + 超长处理</td>
+<td>Clip-Higher、Dynamic Sampling、token-level loss、Overlong Shaping</td>
+<td>一套组合配方；AIME 2024 50 分（Qwen2.5-32B Base），但组件多、调参耦合</td>
+</tr>
+<tr>
+<td>Dr. GRPO</td>
+<td>优势 + 长度归一化</td>
+<td>去掉 std 归一化，去掉 $1/|o_i|$，固定归一化常数</td>
+<td>抑制错误回答长度膨胀、提升 token 效率；AIME 2024 43.3%（Qwen2.5-Math-7B，8×A100，27 小时）</td>
+</tr>
+<tr>
+<td>GSPO</td>
+<td>重要性比率粒度</td>
+<td>序列级几何平均比率 + 序列级裁剪</td>
+<td>长序列&#x2F;MoE 下更稳；Qwen3 使用；牺牲部分 token 级信用分配</td>
+</tr>
+<tr>
+<td>CISPO</td>
+<td>裁剪对象</td>
+<td>裁剪重要性权重并对权重 stop-gradient</td>
+<td>不丢 token 梯度，梯度有偏；MiniMax-M1 使用；无 KL</td>
+</tr>
+</tbody></table>
+<p><img src="/uploads/grpo/04-grpo-variants.svg" alt="图 4 · GRPO 的四个受力点与对应改进：组内信号、优势归一化、长度权重、比率粒度"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 4 · 后续方法主要在这四处做取舍；它们共享「组内相对优势 + 裁剪目标」的骨架，不是四个互不相关的算法</p>
+
+<h2 id="五、从公式到代码：最小-GRPO-loss"><a href="#五、从公式到代码：最小-GRPO-loss" class="headerlink" title="五、从公式到代码：最小 GRPO loss"></a>五、从公式到代码：最小 GRPO loss</h2><h3 id="5-1-训练循环"><a href="#5-1-训练循环" class="headerlink" title="5.1 训练循环"></a>5.1 训练循环</h3><p>把 GRPO 的训练展开，会得到一个和 PPO 很像、但少了 Critic 的循环：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">for iteration:</span><br><span class="line">    π_old ← 当前策略</span><br><span class="line">    for 每个 prompt batch:</span><br><span class="line">        对每个 q 从 π_old 采样 G 条回答</span><br><span class="line">        用奖励函数/奖励模型给每条回答打分 r_i</span><br><span class="line">        计算组内优势 Â_i = (r_i - mean(r)) / std(r)</span><br><span class="line">        for 每个 mini-batch（同一次 rollout 切分）:</span><br><span class="line">            计算当前策略 logπ_θ、参考模型 logπ_ref</span><br><span class="line">            计算 token 级 ratio、裁剪 surrogate、KL(k3)</span><br><span class="line">            更新 π_θ</span><br><span class="line">    可选：按固定周期把 π_ref 替换为最新策略</span><br></pre></td></tr></table></figure>
+
+<p>这里最容易被忽略的是内层 mini-batch 的循环：只要同一个 rollout batch 被用来做多次更新，<code>π_old</code> 和 <code>π_θ</code> 就会分叉，ratio 和裁剪才真正开始工作。<code>π_old</code>、<code>π_ref</code> 的 logprob 都必须 detach，优势也不应带梯度。</p>
+<h3 id="5-2-一个可直接运行的最小实现"><a href="#5-2-一个可直接运行的最小实现" class="headerlink" title="5.2 一个可直接运行的最小实现"></a>5.2 一个可直接运行的最小实现</h3><p>下面的 loss 对应 DeepSeekMath 的目标，输入张量的形状都写在注释里：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> torch</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">group_advantages</span>(<span class="params">rewards: torch.Tensor, group_size: <span class="built_in">int</span>, eps: <span class="built_in">float</span> = <span class="number">1e-6</span></span>) -&gt; torch.Tensor:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;rewards: [B]，按 prompt 分组连续排列；返回 [B] 的 Â_i。&quot;&quot;&quot;</span></span><br><span class="line">    r = rewards.view(-<span class="number">1</span>, group_size)</span><br><span class="line">    mean = r.mean(dim=<span class="number">1</span>, keepdim=<span class="literal">True</span>)</span><br><span class="line">    std = r.std(dim=<span class="number">1</span>, unbiased=<span class="literal">False</span>, keepdim=<span class="literal">True</span>).clamp_min(eps)</span><br><span class="line">    <span class="keyword">return</span> ((r - mean) / std).reshape(-<span class="number">1</span>).detach()</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">grpo_loss</span>(<span class="params"></span></span><br><span class="line"><span class="params">    logps: torch.Tensor,       <span class="comment"># [B, T] 当前策略对补全 token 的 log πθ</span></span></span><br><span class="line"><span class="params">    old_logps: torch.Tensor,   <span class="comment"># [B, T] rollout 时的 log π_old，detach</span></span></span><br><span class="line"><span class="params">    ref_logps: torch.Tensor,   <span class="comment"># [B, T] 参考模型的 log π_ref，detach</span></span></span><br><span class="line"><span class="params">    rewards: torch.Tensor,     <span class="comment"># [B] 每条回答的标量奖励</span></span></span><br><span class="line"><span class="params">    mask: torch.Tensor,        <span class="comment"># [B, T] 1 = 补全 token，0 = prompt / padding</span></span></span><br><span class="line"><span class="params">    group_size: <span class="built_in">int</span>,</span></span><br><span class="line"><span class="params">    clip_eps: <span class="built_in">float</span> = <span class="number">0.2</span>,</span></span><br><span class="line"><span class="params">    beta: <span class="built_in">float</span> = <span class="number">0.04</span>,</span></span><br><span class="line"><span class="params"></span>) -&gt; torch.Tensor:</span><br><span class="line">    adv = group_advantages(rewards, group_size)            <span class="comment"># [B]</span></span><br><span class="line">    old_logps = old_logps.detach()</span><br><span class="line">    ref_logps = ref_logps.detach()</span><br><span class="line">    mask = mask.to(logps.dtype)</span><br><span class="line"></span><br><span class="line">    ratio = torch.exp(logps - old_logps)                   <span class="comment"># [B, T]</span></span><br><span class="line">    surr1 = ratio * adv[:, <span class="literal">None</span>]</span><br><span class="line">    surr2 = torch.clamp(ratio, <span class="number">1.0</span> - clip_eps, <span class="number">1.0</span> + clip_eps) * adv[:, <span class="literal">None</span>]</span><br><span class="line">    surrogate = torch.<span class="built_in">min</span>(surr1, surr2)</span><br><span class="line"></span><br><span class="line">    <span class="comment"># k3：u = π_ref / πθ；kl = u - log u - 1 &gt;= 0</span></span><br><span class="line">    log_u = ref_logps - logps</span><br><span class="line">    kl = torch.exp(log_u) - log_u - <span class="number">1.0</span></span><br><span class="line"></span><br><span class="line">    per_token = surrogate - beta * kl                     <span class="comment"># [B, T]</span></span><br><span class="line">    per_response = (per_token * mask).<span class="built_in">sum</span>(dim=<span class="number">1</span>) / mask.<span class="built_in">sum</span>(dim=<span class="number">1</span>).clamp_min(<span class="number">1.0</span>)</span><br><span class="line">    <span class="keyword">return</span> -per_response.mean()</span><br></pre></td></tr></table></figure>
+
+<p>这段代码是 <strong>DeepSeekMath 的「回答级平均」版本</strong>（先按回答对 token 求平均，再对回答求平均）。如果要在自己的训练器里换成其他变体：</p>
+<ul>
+<li><strong>DAPO token-level loss</strong>：把 <code>per_response.mean()</code> 换成 <code>(per_token * mask).sum() / mask.sum().clamp_min(1.0)</code>；长回答的 token 更多，整体影响也更大。</li>
+<li><strong>Dr. GRPO</strong>：<code>group_advantages</code> 去掉除以 std；损失分母用固定常数 $G \times C$（$C$ 为预设的生成长度上限），同时可以把 <code>beta</code> 设为 0。</li>
+<li><strong>GSPO</strong>：把 <code>ratio</code> 换成按有效 token 求平均的序列级比率，即 <code>torch.exp(((logps - old_logps) * mask).sum(1) / mask.sum(1).clamp_min(1))</code> 得到的 $s_i$，在序列级裁剪后再广播回 token；注意 GSPO 的裁剪阈值和 token 级不在一个量级。</li>
+<li><strong>CISPO</strong>：把 <code>surrogate</code> 换成 <code>torch.clamp(ratio, ...).detach() * adv[:, None] * logps</code>，并对比率做 stop-gradient，而不是对 <code>surrogate</code> 取 min。</li>
+</ul>
+<p>有一个小检查很有用：当 <code>logps == old_logps == ref_logps</code> 时，ratio&#x3D;1、k3 KL&#x3D;0；由于每组优势的均值恰好为 0，<strong>loss 的值会是 0，但梯度并不为 0</strong>（ratio 对参数求导仍然是 1）。不要用「loss ≈ 0」判断训练没有启动。</p>
+<h2 id="六、结论与实践清单"><a href="#六、结论与实践清单" class="headerlink" title="六、结论与实践清单"></a>六、结论与实践清单</h2><p>GRPO 的核心可以压缩成三句话：</p>
+<ol>
+<li><strong>它用同题多答的组内统计替代 Critic</strong>：减均值是合法的 Monte Carlo baseline，不需要学习 $V_\psi$；代价是每个 prompt 要采样 $G$ 次，且内层可能做多次更新。</li>
+<li><strong>它保留了 PPO 的 token 级裁剪与 KL 框架</strong>：裁剪是软性信赖域，KL 是逐 token 直接加在 loss 里的 $k_3$ 估计；$\epsilon$、$\beta$、参考模型更新周期必须和 rollout 长度、内层更新次数一起看。</li>
+<li><strong>它的偏置几乎都在归一化里</strong>：除以组内 std 会改变不同问题的权重，除以 $|o_i|$ 会改变不同长度回答的 token 权重；DAPO、Dr. GRPO、GSPO、CISPO 分别从采样协议、优势尺度、长度归约、比率粒度去修这些点，没有一个是「在所有任务上免费更好」的银弹。</li>
+</ol>
+<p>如果你要自己跑 GRPO，建议至少监控这些量：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>看什么</th>
+<th>异常信号</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>reward</td>
+<td>组内均值、按长度分桶的 reward</td>
+<td>上升但全是格式分，或只涨简单题</td>
+</tr>
+<tr>
+<td>组内差异</td>
+<td>非全同组比例、组内 std 分布</td>
+<td>大量全 0&#x2F;全 1 组，有效 batch 缩水</td>
+</tr>
+<tr>
+<td>长度</td>
+<td>正&#x2F;负优势回答的长度中位数</td>
+<td>错误回答长度持续上涨</td>
+</tr>
+<tr>
+<td>比率</td>
+<td>被裁剪 token 比例、ratio 分位数</td>
+<td>比例长期接近 0 或大量越界</td>
+</tr>
+<tr>
+<td>熵</td>
+<td>输出分布熵</td>
+<td>快速塌缩，或只靠重复词维持高熵</td>
+</tr>
+<tr>
+<td>KL</td>
+<td>相对参考模型的 KL</td>
+<td>突然跳升；$\pi_{ref}$ 换了之后是否复位</td>
+</tr>
+<tr>
+<td>精度</td>
+<td>独立验证集 pass@1 &#x2F; pass@k</td>
+<td>reward 涨但验证集不涨</td>
+</tr>
+</tbody></table>
+<p>最后，别把 GRPO 当成「免费的 RL」。它把 Critic 的显存账单换成了 rollout 的生成账单：$G$ 越大，baseline 估计越稳，但长思维链的采样成本也越高；如果任务是交互式环境、单条轨迹成本很高，或者需要细粒度的 token 级信用分配，Critic&#x2F;值函数类方法仍然值得考虑。GRPO 的价值，是把「同一道题的一组回答之间的相对比较」变成了一个简单、可扩展、无需学习价值函数的优化目标——理解它，重点不是记住「去掉 Critic」，而是看清它在哪些地方做了近似、这些近似又在什么时候会反噬。</p>
+<h2 id="七、参考资料"><a href="#七、参考资料" class="headerlink" title="七、参考资料"></a>七、参考资料</h2><ol>
+<li>Shao et al. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2402.03300">DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</a>. arXiv:2402.03300, 2024.</li>
+<li>DeepSeek-AI. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2501.12948">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</a>. arXiv:2501.12948, 2025; Nature 645, 633–638 (2025), DOI: 10.1038&#x2F;s41586-025-09422-z.</li>
+<li>Yu et al. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2503.14476">DAPO: An Open-Source LLM Reinforcement Learning System at Scale</a>. arXiv:2503.14476, 2025.</li>
+<li>Liu et al. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2503.20783">Understanding R1-Zero-Like Training: A Critical Perspective</a>. arXiv:2503.20783, 2025.</li>
+<li>Zheng et al. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2507.18071">Group Sequence Policy Optimization</a>. arXiv:2507.18071, 2025.</li>
+<li>MiniMax. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2506.13585">MiniMax-M1: Scaling Test-Time Compute Efficiently with Lightning Attention</a>. arXiv:2506.13585, 2025.</li>
+<li>Ahmadian et al. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2402.14740">Back to Basics: Revisiting REINFORCE Style Optimization for Learning from Human Feedback in LLMs</a>. arXiv:2402.14740, 2024.</li>
+<li>Schulman et al. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1707.06347">Proximal Policy Optimization Algorithms</a>. arXiv:1707.06347, 2017.</li>
+<li>Schulman. <a target="_blank" rel="noopener" href="http://joschu.net/blog/kl-approx.html">Approximating KL Divergence</a>. 2020.</li>
+</ol>
+
+      
+    </div>
+
+    
+
+    
+    
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>感谢你的阅读，如果文章对你有帮助，可以请作者喝杯茶!</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>打赏</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt="Noah Sun 微信支付"/>
+        <p>微信支付</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt="Noah Sun 支付宝"/>
+        <p>支付宝</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        <ul class="post-copyright">
+  <li class="post-copyright-author">
+    <strong>本文作者： </strong>Noah Sun</li>
+  <li class="post-copyright-link">
+    <strong>本文链接：</strong>
+    <a href="https://blog.noahsun.top/2026/12/29/grpo-deep-dive/" title="深入理解 GRPO：组内基线、裁剪与训练陷阱">https://blog.noahsun.top/2026/12/29/grpo-deep-dive/</a>
+  </li>
+  <li class="post-copyright-license">
+    <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
+</ul>
+
+      </div>
+    
+
+    <footer class="post-footer">
+      
+        <div class="post-tags">
+          
+            <a href="/tags/DeepSeek/" rel="tag"># DeepSeek</a>
+          
+            <a href="/tags/GRPO/" rel="tag"># GRPO</a>
+          
+            <a href="/tags/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/" rel="tag"># 强化学习</a>
+          
+            <a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/" rel="tag"># 大模型</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/2026/12/28/deepseek-mla-deep-dive/" rel="next" title="DeepSeek MLA 深度解析：多头隐注意力与低秩压缩">
+                <i class="fa fa-chevron-left"></i> DeepSeek MLA 深度解析：多头隐注意力与低秩压缩
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+          </div>
+        </div>
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+  </div>
+
+
+          </div>
+          
+
+  
+    <div class="comments" id="comments">
+      <div class="giscus" id="giscus_thread">
+        <noscript>
+          评论由 <a target="_blank" href="https://giscus.app/zh-CN" rel="noopener noopener">giscus</a> 提供，需要启用 JavaScript。
+        </noscript>
+      </div>
+    </div>
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            文章目录
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            站点概览
+          </li>
+        </ul>
+      
+
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/avatar.jpg"
+                alt="Noah Sun" />
+            
+              <p class="site-author-name" itemprop="name">Noah Sun</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
+          </div>
+
+          
+            <nav class="site-state motion-element">
+              
+                <div class="site-state-item site-state-posts">
+                
+                  <a href="/archives/">
+                
+                    <span class="site-state-item-count">36</span>
+                    <span class="site-state-item-name">日志</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-categories">
+                  <a href="/categories/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
+                    <span class="site-state-item-name">分类</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-tags">
+                  <a href="/tags/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">57</span>
+                    <span class="site-state-item-name">标签</span>
+                  </a>
+                </div>
+              
+            </nav>
+          
+
+          
+            <div class="feed-link motion-element">
+              <a href="/atom.xml" rel="alternate">
+                <i class="fa fa-rss"></i>
+                RSS
+              </a>
+            </div>
+          
+
+          
+            <div class="links-of-author motion-element">
+              
+                <span class="links-of-author-item">
+                  <a href="https://github.com/rukesun/" target="_blank" title="GitHub"><i class="fa fa-fw fa-github"></i>GitHub</a>
+                  
+                </span>
+              
+                <span class="links-of-author-item">
+                  <a href="https://www.facebook.com/Noah.D.Sun" target="_blank" title="Facebook"><i class="fa fa-fw fa-facebook"></i>Facebook</a>
+                  
+                </span>
+              
+            </div>
+          
+
+          
+          
+
+          
+          
+
+          
+            
+          
+          
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81GRPO-%E4%BB%8E%E5%93%AA%E9%87%8C%E6%9D%A5%EF%BC%9APPO-%E5%9C%A8-LLM-%E4%B8%8A%E7%9A%84%E4%B8%89%E7%AC%94%E8%B4%A6"><span class="nav-number">1.</span> <span class="nav-text">一、GRPO 从哪里来：PPO 在 LLM 上的三笔账</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-1-%E5%85%88%E7%94%A8%E4%B8%80%E5%8F%A5%E8%AF%9D%E5%9B%9E%E5%88%B0%E7%AD%96%E7%95%A5%E6%A2%AF%E5%BA%A6"><span class="nav-number">1.1.</span> <span class="nav-text">1.1 先用一句话回到策略梯度</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-2-PPO-%E5%A4%9A%E5%85%BB%E4%BA%86%E4%B8%80%E4%B8%AA%E6%A8%A1%E5%9E%8B"><span class="nav-number">1.2.</span> <span class="nav-text">1.2 PPO 多养了一个模型</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-3-GRPO-%E7%9A%84%E7%AD%94%E6%A1%88%EF%BC%9A%E7%94%A8%E5%90%8C%E9%A2%98%E5%A4%9A%E7%AD%94%E4%BC%B0%E5%9F%BA%E7%BA%BF"><span class="nav-number">1.3.</span> <span class="nav-text">1.3 GRPO 的答案：用同题多答估基线</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81%E6%8A%8A-GRPO-%E7%9A%84%E7%9B%AE%E6%A0%87%E6%8B%86%E5%BC%80"><span class="nav-number">2.</span> <span class="nav-text">二、把 GRPO 的目标拆开</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-%E7%BB%84%E5%86%85%E7%9B%B8%E5%AF%B9%E4%BC%98%E5%8A%BF%EF%BC%9A%E4%B8%A4%E7%A7%8D%E7%9B%91%E7%9D%A3%E6%96%B9%E5%BC%8F"><span class="nav-number">2.1.</span> <span class="nav-text">2.1 组内相对优势：两种监督方式</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-%E6%AF%8F%E4%B8%AA-token-%E4%B8%80%E4%B8%AA%E6%AF%94%E7%8E%87%EF%BC%8C%E5%86%8D%E5%81%9A-PPO-%E5%BC%8F%E8%A3%81%E5%89%AA"><span class="nav-number">2.2.</span> <span class="nav-text">2.2 每个 token 一个比率，再做 PPO 式裁剪</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-KL-%E9%A1%B9%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%98%AF-$u-%5Clog%20u-1$"><span class="nav-number">2.3.</span> <span class="nav-text">2.3 KL 项：为什么是 $u-\log u-1$</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-4-%E5%AE%8C%E6%95%B4%E7%9B%AE%E6%A0%87%E4%B8%8E%E6%A2%AF%E5%BA%A6%E7%9B%B4%E8%A7%89"><span class="nav-number">2.4.</span> <span class="nav-text">2.4 完整目标与梯度直觉</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81%E6%8A%8A%E8%AE%BA%E6%96%87%E9%87%8C%E7%9A%84%E6%95%B0%E5%AD%97%E5%AF%B9%E4%B8%8A"><span class="nav-number">3.</span> <span class="nav-text">三、把论文里的数字对上</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-DeepSeekMath-7B%EF%BC%9A64-%E6%9D%A1%E9%87%87%E6%A0%B7%E3%80%81%E5%8D%95%E6%AC%A1%E6%9B%B4%E6%96%B0"><span class="nav-number">3.1.</span> <span class="nav-text">3.1 DeepSeekMath 7B：64 条采样、单次更新</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-DeepSeek-R1-Zero%EF%BC%9A16-%E6%9D%A1%E9%87%87%E6%A0%B7%E3%80%8116-%E6%AC%A1%E5%86%85%E5%B1%82%E6%9B%B4%E6%96%B0"><span class="nav-number">3.2.</span> <span class="nav-text">3.2 DeepSeek-R1-Zero：16 条采样、16 次内层更新</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-%E4%B8%A4%E4%B8%AA%E5%AE%B9%E6%98%93%E8%AF%BB%E9%94%99%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="nav-number">3.3.</span> <span class="nav-text">3.3 两个容易读错的地方</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81GRPO-%E7%9A%84%E5%9B%9B%E4%B8%AA%E5%8F%97%E5%8A%9B%E7%82%B9"><span class="nav-number">4.</span> <span class="nav-text">四、GRPO 的四个受力点</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-%E9%99%A4%E4%BB%A5%E6%A0%87%E5%87%86%E5%B7%AE%EF%BC%9A%E9%9A%BE%E5%BA%A6%E5%81%8F%E5%B7%AE"><span class="nav-number">4.1.</span> <span class="nav-text">4.1 除以标准差：难度偏差</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E9%99%A4%E4%BB%A5%E5%9B%9E%E7%AD%94%E9%95%BF%E5%BA%A6%EF%BC%9A%E9%95%BF%E5%BA%A6%E5%81%8F%E5%B7%AE%E4%B8%8E%E4%B8%89%E7%A7%8D%E6%8D%9F%E5%A4%B1%E5%BD%92%E7%BA%A6"><span class="nav-number">4.2.</span> <span class="nav-text">4.2 除以回答长度：长度偏差与三种损失归约</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-%E8%A3%81%E5%89%AA%E4%B8%8E%E7%86%B5%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-DAPO-%E8%A6%81-Clip-Higher"><span class="nav-number">4.3.</span> <span class="nav-text">4.3 裁剪与熵：为什么 DAPO 要 Clip-Higher</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-4-%E6%AF%94%E7%8E%87%E7%B2%92%E5%BA%A6%EF%BC%9AGSPO-%E4%B8%8E-CISPO"><span class="nav-number">4.4.</span> <span class="nav-text">4.4 比率粒度：GSPO 与 CISPO</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-5-%E9%87%87%E6%A0%B7%E5%8D%8F%E8%AE%AE%E4%B8%8E%E5%A5%96%E5%8A%B1%EF%BC%9AGRPO-%E4%B8%8D%E8%B4%9F%E8%B4%A3%E7%9A%84%E9%83%A8%E5%88%86"><span class="nav-number">4.5.</span> <span class="nav-text">4.5 采样协议与奖励：GRPO 不负责的部分</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-6-%E4%B8%80%E5%BC%A0%E6%94%B9%E8%BF%9B%E5%9C%B0%E5%9B%BE"><span class="nav-number">4.6.</span> <span class="nav-text">4.6 一张改进地图</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E4%BB%8E%E5%85%AC%E5%BC%8F%E5%88%B0%E4%BB%A3%E7%A0%81%EF%BC%9A%E6%9C%80%E5%B0%8F-GRPO-loss"><span class="nav-number">5.</span> <span class="nav-text">五、从公式到代码：最小 GRPO loss</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-%E8%AE%AD%E7%BB%83%E5%BE%AA%E7%8E%AF"><span class="nav-number">5.1.</span> <span class="nav-text">5.1 训练循环</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-%E4%B8%80%E4%B8%AA%E5%8F%AF%E7%9B%B4%E6%8E%A5%E8%BF%90%E8%A1%8C%E7%9A%84%E6%9C%80%E5%B0%8F%E5%AE%9E%E7%8E%B0"><span class="nav-number">5.2.</span> <span class="nav-text">5.2 一个可直接运行的最小实现</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD%E3%80%81%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%AE%9E%E8%B7%B5%E6%B8%85%E5%8D%95"><span class="nav-number">6.</span> <span class="nav-text">六、结论与实践清单</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%83%E3%80%81%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">7.</span> <span class="nav-text">七、参考资料</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <div class="copyright"> &copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love" id="animate">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Noah Sun</span>
+
+  
+
+  
+</div>
+
+
+
+
+  <div class="powered-by">由 <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a> 强力驱动 v6.3.0</div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">主题 – <a class="theme-link" target="_blank" href="https://theme-next.org">NexT.Pisces</a> v6.4.2</div>
+
+
+
+
+        
+<div class="busuanzi-count">
+  
+    <span class="site-uv" title="总访客量">
+      <i class="fa fa-user"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_uv"></span>
+    </span>
+  
+
+  
+    <span class="site-pv" title="总访问量">
+      <i class="fa fa-eye"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_pv"></span>
+    </span>
+  
+</div>
+
+
+<script>
+  (function () {
+    'use strict';
+    var cb = 'BusuanziCB_' + Math.floor(Math.random() * 1e12);
+    function put(id, value) {
+      var el = document.getElementById(id);
+      if (el && value !== undefined) el.textContent = value;
+    }
+    window[cb] = function (d) {
+      put('busuanzi_value_site_uv', d.site_uv);
+      put('busuanzi_value_site_pv', d.site_pv);
+      put('busuanzi_value_page_pv', d.page_pv);
+    };
+    var s = document.createElement('script');
+    s.referrerPolicy = 'no-referrer-when-downgrade';
+    s.src = 'https://busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb;
+    document.head.appendChild(s);
+  })();
+</script>
+
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+	
+    
+
+    
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=3.7.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/velocity-animate@1.2.1/velocity.min.js"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/velocity/1.2.1/velocity.ui.min.js"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=6.4.2"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=6.4.2"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=6.4.2"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=6.4.2"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=6.4.2"></script>
+
+
+
+  
+
+<script>
+  (function () {
+    'use strict';
+    var API = 'https://api.github.com/repos/rukesun/rukesun.github.io/discussions?per_page=100&t=' + Date.now();
+
+    function fill(counts) {
+      var nodes = document.querySelectorAll('.post-comments-count[data-href]');
+      for (var i = 0; i < nodes.length; i++) {
+        var href = nodes[i].getAttribute('data-href') || '';
+        var path = '';
+        try { path = decodeURIComponent(new URL(href, location.href).pathname); } catch (e) { continue; }
+        // 去掉首尾斜杠后再比对，兼容 giscus 生成的标题格式
+        var key = path.replace(/^\/+|\/+$/g, '');
+        if (Object.prototype.hasOwnProperty.call(counts, key)) {
+          nodes[i].textContent = counts[key];
+        }
+      }
+    }
+
+    function load() {
+      fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (list) {
+          var counts = {};
+          for (var i = 0; i < list.length; i++) {
+            var title = (list[i].title || '').replace(/^\/+|\/+$/g, '');
+            counts[title] = list[i].comments;
+          }
+          fill(counts);
+        })
+        .catch(function () { /* API 不可用时保留原值 0 */ });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', load);
+    } else {
+      load();
+    }
+  })();
+</script>
+
+
+
+
+
+  
+    <script src="https://giscus.app/client.js"
+            data-repo="rukesun/rukesun.github.io"
+            data-repo-id="MDEwOlJlcG9zaXRvcnk5NDY4OTkzMg=="
+            data-category="Announcements"
+            data-category-id="DIC_kwDOBaTajM4DNTOu"
+            data-mapping="pathname"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="1"
+            data-input-position="bottom"
+            data-theme="preferred_color_scheme"
+            data-lang="zh-CN"
+            data-loading="lazy"
+            crossorigin="anonymous"
+            async>
+    </script>
+
+    
+    <script>
+      (function () {
+        'use strict';
+        function fillCommentCount(data) {
+          var discussion = data && data.discussion;
+          if (!discussion) return;
+          var count = discussion.totalCommentCount;
+          if (typeof count !== 'number') return;
+          // 主题的评论数 span 会带 fb-/valine-/disqus- 等前缀 class，
+          // 但它们都共有 post-comments-count；只选带计数字段的叶子节点，
+          // 且排除外层 wrapper（wrapper 没有 itemprop=commentCount）。
+          var nodes = document.querySelectorAll('.post-comments-count[itemprop="commentCount"]');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = count;
+          }
+        }
+        window.addEventListener('message', function (event) {
+          if (event.origin !== 'https://giscus.app') return;
+          if (!event.data || typeof event.data !== 'object' || !event.data.giscus) return;
+          fillCommentCount(event.data.giscus);
+        }, false);
+      })();
+    </script>
+  
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+  
+
+  <script type="text/javascript">
+    // Popup Window;
+    var isfetched = false;
+    var isXml = true;
+    // Search DB path;
+    var search_path = "search.xml";
+    if (search_path.length === 0) {
+      search_path = "search.xml";
+    } else if (/json$/i.test(search_path)) {
+      isXml = false;
+    }
+    var path = "/" + search_path;
+    // monitor main search box;
+
+    var onPopupClose = function (e) {
+      $('.popup').hide();
+      $('#local-search-input').val('');
+      $('.search-result-list').remove();
+      $('#no-result').remove();
+      $(".local-search-pop-overlay").remove();
+      $('body').css('overflow', '');
+    }
+
+    function proceedsearch() {
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay"></div>')
+        .css('overflow', 'hidden');
+      $('.search-popup-overlay').click(onPopupClose);
+      $('.popup').toggle();
+      var $localSearchInput = $('#local-search-input');
+      $localSearchInput.attr("autocapitalize", "none");
+      $localSearchInput.attr("autocorrect", "off");
+      $localSearchInput.focus();
+    }
+
+    // search function;
+    var searchFunc = function(path, search_id, content_id) {
+      'use strict';
+
+      // start loading animation
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay">' +
+          '<div id="search-loading-icon">' +
+          '<i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>' +
+          '</div>' +
+          '</div>')
+        .css('overflow', 'hidden');
+      $("#search-loading-icon").css('margin', '20% auto 0 auto').css('text-align', 'center');
+
+      
+
+      $.ajax({
+        url: path,
+        dataType: isXml ? "xml" : "json",
+        async: true,
+        success: function(res) {
+          // get the contents from search data
+          isfetched = true;
+          $('.popup').detach().appendTo('.header-inner');
+          var datas = isXml ? $("entry", res).map(function() {
+            return {
+              title: $("title", this).text(),
+              content: $("content",this).text(),
+              url: $("url" , this).text()
+            };
+          }).get() : res;
+          var input = document.getElementById(search_id);
+          var resultContent = document.getElementById(content_id);
+          var inputEventFunction = function() {
+            var searchText = input.value.trim().toLowerCase();
+            var keywords = searchText.split(/[\s\-]+/);
+            if (keywords.length > 1) {
+              keywords.push(searchText);
+            }
+            var resultItems = [];
+            if (searchText.length > 0) {
+              // perform local searching
+              datas.forEach(function(data) {
+                var isMatch = false;
+                var hitCount = 0;
+                var searchTextCount = 0;
+                var title = data.title.trim();
+                var titleInLowerCase = title.toLowerCase();
+                var content = data.content.trim().replace(/<[^>]+>/g,"");
+                
+                var contentInLowerCase = content.toLowerCase();
+                var articleUrl = decodeURIComponent(data.url);
+                var indexOfTitle = [];
+                var indexOfContent = [];
+                // only match articles with not empty titles
+                if(title != '') {
+                  keywords.forEach(function(keyword) {
+                    function getIndexByWord(word, text, caseSensitive) {
+                      var wordLen = word.length;
+                      if (wordLen === 0) {
+                        return [];
+                      }
+                      var startPosition = 0, position = [], index = [];
+                      if (!caseSensitive) {
+                        text = text.toLowerCase();
+                        word = word.toLowerCase();
+                      }
+                      while ((position = text.indexOf(word, startPosition)) > -1) {
+                        index.push({position: position, word: word});
+                        startPosition = position + wordLen;
+                      }
+                      return index;
+                    }
+
+                    indexOfTitle = indexOfTitle.concat(getIndexByWord(keyword, titleInLowerCase, false));
+                    indexOfContent = indexOfContent.concat(getIndexByWord(keyword, contentInLowerCase, false));
+                  });
+                  if (indexOfTitle.length > 0 || indexOfContent.length > 0) {
+                    isMatch = true;
+                    hitCount = indexOfTitle.length + indexOfContent.length;
+                  }
+                }
+
+                // show search results
+
+                if (isMatch) {
+                  // sort index by position of keyword
+
+                  [indexOfTitle, indexOfContent].forEach(function (index) {
+                    index.sort(function (itemLeft, itemRight) {
+                      if (itemRight.position !== itemLeft.position) {
+                        return itemRight.position - itemLeft.position;
+                      } else {
+                        return itemLeft.word.length - itemRight.word.length;
+                      }
+                    });
+                  });
+
+                  // merge hits into slices
+
+                  function mergeIntoSlice(text, start, end, index) {
+                    var item = index[index.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    var hits = [];
+                    var searchTextCountInSlice = 0;
+                    while (position + word.length <= end && index.length != 0) {
+                      if (word === searchText) {
+                        searchTextCountInSlice++;
+                      }
+                      hits.push({position: position, length: word.length});
+                      var wordEnd = position + word.length;
+
+                      // move to next position of hit
+
+                      index.pop();
+                      while (index.length != 0) {
+                        item = index[index.length - 1];
+                        position = item.position;
+                        word = item.word;
+                        if (wordEnd > position) {
+                          index.pop();
+                        } else {
+                          break;
+                        }
+                      }
+                    }
+                    searchTextCount += searchTextCountInSlice;
+                    return {
+                      hits: hits,
+                      start: start,
+                      end: end,
+                      searchTextCount: searchTextCountInSlice
+                    };
+                  }
+
+                  var slicesOfTitle = [];
+                  if (indexOfTitle.length != 0) {
+                    slicesOfTitle.push(mergeIntoSlice(title, 0, title.length, indexOfTitle));
+                  }
+
+                  var slicesOfContent = [];
+                  while (indexOfContent.length != 0) {
+                    var item = indexOfContent[indexOfContent.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    // cut out 100 characters
+                    var start = position - 20;
+                    var end = position + 80;
+                    if(start < 0){
+                      start = 0;
+                    }
+                    if (end < position + word.length) {
+                      end = position + word.length;
+                    }
+                    if(end > content.length){
+                      end = content.length;
+                    }
+                    slicesOfContent.push(mergeIntoSlice(content, start, end, indexOfContent));
+                  }
+
+                  // sort slices in content by search text's count and hits' count
+
+                  slicesOfContent.sort(function (sliceLeft, sliceRight) {
+                    if (sliceLeft.searchTextCount !== sliceRight.searchTextCount) {
+                      return sliceRight.searchTextCount - sliceLeft.searchTextCount;
+                    } else if (sliceLeft.hits.length !== sliceRight.hits.length) {
+                      return sliceRight.hits.length - sliceLeft.hits.length;
+                    } else {
+                      return sliceLeft.start - sliceRight.start;
+                    }
+                  });
+
+                  // select top N slices in content
+
+                  var upperBound = parseInt('1');
+                  if (upperBound >= 0) {
+                    slicesOfContent = slicesOfContent.slice(0, upperBound);
+                  }
+
+                  // highlight title and content
+
+                  function highlightKeyword(text, slice) {
+                    var result = '';
+                    var prevEnd = slice.start;
+                    slice.hits.forEach(function (hit) {
+                      result += text.substring(prevEnd, hit.position);
+                      var end = hit.position + hit.length;
+                      result += '<b class="search-keyword">' + text.substring(hit.position, end) + '</b>';
+                      prevEnd = end;
+                    });
+                    result += text.substring(prevEnd, slice.end);
+                    return result;
+                  }
+
+                  var resultItem = '';
+
+                  if (slicesOfTitle.length != 0) {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + highlightKeyword(title, slicesOfTitle[0]) + "</a>";
+                  } else {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + title + "</a>";
+                  }
+
+                  slicesOfContent.forEach(function (slice) {
+                    resultItem += "<a href='" + articleUrl + "'>" +
+                      "<p class=\"search-result\">" + highlightKeyword(content, slice) +
+                      "...</p>" + "</a>";
+                  });
+
+                  resultItem += "</li>";
+                  resultItems.push({
+                    item: resultItem,
+                    searchTextCount: searchTextCount,
+                    hitCount: hitCount,
+                    id: resultItems.length
+                  });
+                }
+              })
+            };
+            if (keywords.length === 1 && keywords[0] === "") {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-search fa-5x" /></div>'
+            } else if (resultItems.length === 0) {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-frown-o fa-5x" /></div>'
+            } else {
+              resultItems.sort(function (resultLeft, resultRight) {
+                if (resultLeft.searchTextCount !== resultRight.searchTextCount) {
+                  return resultRight.searchTextCount - resultLeft.searchTextCount;
+                } else if (resultLeft.hitCount !== resultRight.hitCount) {
+                  return resultRight.hitCount - resultLeft.hitCount;
+                } else {
+                  return resultRight.id - resultLeft.id;
+                }
+              });
+              var searchResultList = '<ul class=\"search-result-list\">';
+              resultItems.forEach(function (result) {
+                searchResultList += result.item;
+              })
+              searchResultList += "</ul>";
+              resultContent.innerHTML = searchResultList;
+            }
+          }
+
+          if ('auto' === 'auto') {
+            input.addEventListener('input', inputEventFunction);
+          } else {
+            $('.search-icon').click(inputEventFunction);
+            input.addEventListener('keypress', function (event) {
+              if (event.keyCode === 13) {
+                inputEventFunction();
+              }
+            });
+          }
+
+          // remove loading animation
+          $(".local-search-pop-overlay").remove();
+          $('body').css('overflow', '');
+
+          proceedsearch();
+        }
+      });
+    }
+
+    // handle and trigger popup window;
+    $('.popup-trigger').click(function(e) {
+      e.stopPropagation();
+      if (isfetched === false) {
+        searchFunc(path, 'local-search-input', 'local-search-result');
+      } else {
+        proceedsearch();
+      };
+    });
+
+    $('.popup-btn-close').click(onPopupClose);
+    $('.popup').click(function(e){
+      e.stopPropagation();
+    });
+    $(document).on('keyup', function (event) {
+      var shouldDismissSearchPopup = event.which === 27 &&
+        $('.search-popup').is(':visible');
+      if (shouldDismissSearchPopup) {
+        onPopupClose();
+      }
+    });
+  </script>
+
+
+
+
+
+  
+
+  
+
+  
+
+  
+
+  
+  
+
+  
+  
+
+  
+    
+      <script type="text/x-mathjax-config">
+    MathJax.Hub.Config({
+      tex2jax: {
+        inlineMath: [ ['$','$'], ["\\(","\\)"]  ],
+        processEscapes: true,
+        skipTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      TeX: {equationNumbers: { autoNumber: "AMS" }}
+    });
+</script>
+
+<script type="text/x-mathjax-config">
+    MathJax.Hub.Queue(function() {
+      var all = MathJax.Hub.getAllJax(), i;
+        for (i=0; i < all.length; i += 1) {
+          all[i].SourceElement().parentNode.className += ' has-jax';
+        }
+    });
+</script>
+<script type="text/javascript" src="//cdn.jsdelivr.net/npm/mathjax@2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+
+    
+  
+
+
+  
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

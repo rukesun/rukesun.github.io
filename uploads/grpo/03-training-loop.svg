@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="51" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.027" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="560" fill="url(#paper)"/>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,548 L16,546 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="46" text-anchor="middle" font-size="26" font-weight="700" fill="#1a1a1a">一次 rollout 用 16 次梯度更新：off-policy 从哪里来</text>
+    <path d="M170,56 Q450,65 730,56" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="78" text-anchor="middle" font-size="13.5" fill="#6b6455">以 DeepSeek-R1-Zero 的配置为例：8192 条回答 = 512 个问题 × 16，再切成 16 个 mini-batch</text>
+  </g>
+
+  <!-- 顶行：问题 -> 采样 -> 回答 -> 切分 -->
+  <g filter="url(#rough)">
+    <rect x="40" y="106" width="140" height="56" rx="3" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+    <rect x="220" y="106" width="190" height="56" rx="3" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+    <rect x="450" y="106" width="220" height="56" rx="3" fill="#d9efdf" stroke="#1f6b3a" stroke-width="2"/>
+    <rect x="710" y="106" width="160" height="56" rx="3" fill="#fdf3d8" stroke="#d4a72c" stroke-width="2"/>
+
+    <path d="M180,134 L220,134" fill="none" stroke="#2b2b2b" stroke-width="1.8" marker-end="url(#arrowInk)"/>
+    <path d="M410,134 L450,134" fill="none" stroke="#2b2b2b" stroke-width="1.8" marker-end="url(#arrowInk)"/>
+    <path d="M670,134 L710,134" fill="none" stroke="#2b2b2b" stroke-width="1.8" marker-end="url(#arrowInk)"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="110" y="131" text-anchor="middle" font-size="13.5" fill="#1a1a1a">512 个问题</text>
+    <text x="110" y="151" text-anchor="middle" font-size="11.5" fill="#6b6455">每题 G=16</text>
+    <text x="315" y="131" text-anchor="middle" font-size="13.5" fill="#1a1a1a">Actor πold</text>
+    <text x="315" y="151" text-anchor="middle" font-size="11.5" fill="#6b6455">用采样时的旧策略</text>
+    <text x="560" y="131" text-anchor="middle" font-size="13.5" fill="#1f6b3a">8192 条回答</text>
+    <text x="560" y="151" text-anchor="middle" font-size="11.5" fill="#1f6b3a">old logprob 固定</text>
+    <text x="790" y="131" text-anchor="middle" font-size="13.5" fill="#1a1a1a">切成 16 份</text>
+    <text x="790" y="151" text-anchor="middle" font-size="11.5" fill="#6b6455">每份 512 条</text>
+  </g>
+
+  <!-- 16 次顺序更新 -->
+  <g filter="url(#rough)">
+    <rect x="280" y="196" width="440" height="84" rx="3" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+    <rect x="40" y="204" width="190" height="68" rx="3" fill="#f5e8d6" stroke="#8a4b08" stroke-width="2"/>
+    <rect x="750" y="204" width="130" height="68" rx="3" fill="#fdf3d8" stroke="#d4a72c" stroke-width="2"/>
+
+    <path d="M560,162 L560,196" fill="none" stroke="#2b2b2b" stroke-width="1.8" marker-end="url(#arrowInk)"/>
+    <path d="M230,238 L280,238" fill="none" stroke="#2b2b2b" stroke-width="1.8" marker-end="url(#arrowInk)"/>
+    <path d="M720,238 L750,238" fill="none" stroke="#2b2b2b" stroke-width="1.8" marker-end="url(#arrowInk)"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="500" y="224" text-anchor="middle" font-size="15" font-weight="700" fill="#1a1a1a">16 个 mini-batch 顺序训练</text>
+    <text x="500" y="248" text-anchor="middle" font-size="12.5" fill="#2b2b2b">每个 mini-batch 512 条，每条回答只被看一次</text>
+    <text x="500" y="270" text-anchor="middle" font-size="12.5" fill="#2b2b2b">所以 πθ 在同一次 rollout 内更新了 16 次</text>
+    <text x="135" y="229" text-anchor="middle" font-size="13.5" fill="#8a4b08">old logprob 固定</text>
+    <text x="135" y="251" text-anchor="middle" font-size="11.5" fill="#6b6455">始终对照采样时的 πold</text>
+    <text x="815" y="231" text-anchor="middle" font-size="13.5" fill="#1a1a1a">πθ</text>
+    <text x="815" y="253" text-anchor="middle" font-size="12.5" fill="#1a1a1a">更新 16 次</text>
+    <text x="570" y="186" text-anchor="middle" font-size="11.5" fill="#6b6455">切分</text>
+  </g>
+
+  <!-- 时间轴与参考模型 -->
+  <g filter="url(#rough)">
+    <path d="M100,330 L800,330" fill="none" stroke="#2b2b2b" stroke-width="1.8" marker-end="url(#arrowInk)"/>
+    <path d="M180,322 L180,338" fill="none" stroke="#2b2b2b" stroke-width="1.6"/>
+    <path d="M420,322 L420,338" fill="none" stroke="#2b2b2b" stroke-width="1.6"/>
+    <path d="M660,322 L660,338" fill="none" stroke="#2b2b2b" stroke-width="1.6"/>
+    <rect x="60" y="374" width="390" height="52" rx="3" fill="#d9efdf" stroke="#1f6b3a" stroke-width="2"/>
+  </g>
+  <g filter="url(#rough2)">
+    <text x="120" y="354" text-anchor="middle" font-size="11.5" fill="#6b6455">第 1 次更新</text>
+    <text x="420" y="354" text-anchor="middle" font-size="11.5" fill="#6b6455">第 2 ... 15 次</text>
+    <text x="690" y="354" text-anchor="middle" font-size="11.5" fill="#6b6455">第 16 次更新</text>
+    <text x="255" y="397" text-anchor="middle" font-size="13" fill="#1f6b3a">πref 每 400 步替换为最新策略</text>
+    <text x="255" y="416" text-anchor="middle" font-size="11.5" fill="#6b6455">KL 的参考点不是永久冻结的</text>
+  </g>
+
+  <!-- 结论 -->
+  <g filter="url(#rough)">
+    <rect x="55" y="452" width="790" height="56" rx="4" fill="#fdf3d8" stroke="#d4a72c" stroke-width="2"/>
+  </g>
+  <g filter="url(#rough2)">
+    <text x="450" y="476" text-anchor="middle" font-size="13" fill="#2b2b2b">同一个 rollout 内 old logprob 一直固定，但 actor 已经更新 16 次；</text>
+    <text x="450" y="497" text-anchor="middle" font-size="13" fill="#2b2b2b">ratio、裁剪与 KL 参考模型处理的都是真实的 off-policy 漂移。</text>
+    <text x="450" y="535" text-anchor="middle" font-size="12.5" fill="#6b6455" font-style="italic">来源：DeepSeek-R1 (arXiv:2501.12948) §2.2.2、§2.3.1；数值由论文的 8192 条回答与 16 个 mini-batch 换算</text>
+  </g>
+</svg>
