@@ -11,7 +11,7 @@
   <rights>All rights reserved 2026, Noah Sun</rights>
   <subtitle>技术博客 · 大模型与 AI 基础设施</subtitle>
   <title>Noah Sun's Home</title>
-  <updated>2026-12-30T15:07:49.681Z</updated>
+  <updated>2026-12-30T15:10:20.476Z</updated>
   <entry>
     <author>
       <name>Noah Sun</name>
@@ -27,7 +27,7 @@
     <published>2026-12-30T15:00:00.000Z</published>
     <summary>DeepSeek Harness 的模型适配器、工具、会话和 Agent 循环都是插件。本文拆解 Profile、Bundle、Patch 的分层组合、Agent Preset、Host/Client 与热更新。</summary>
     <title>深入理解 DeepSeek Harness 插件机制</title>
-    <updated>2026-12-30T15:07:49.681Z</updated>
+    <updated>2026-12-30T15:10:20.476Z</updated>
   </entry>
   <entry>
     <author>
@@ -139,8 +139,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
     <category term="检索技术" scheme="https://blog.noahsun.top/tags/%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF/"/>
@@ -158,11 +158,11 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/"/>
-    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LangGraph" scheme="https://blog.noahsun.top/tags/LangGraph/"/>
     <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
     <category term="AI Agent" scheme="https://blog.noahsun.top/tags/AI-Agent/"/>
     <category term="工作流" scheme="https://blog.noahsun.top/tags/%E5%B7%A5%E4%BD%9C%E6%B5%81/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <id>https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/</id>
     <link href="https://blog.noahsun.top/2026/03/23/langgraph-tutorial-ai-agent-workflow/"/>
     <published>2026-03-23T12:30:00.000Z</published>
@@ -176,8 +176,8 @@
     </author>
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="RAG 与检索" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/RAG-%E4%B8%8E%E6%A3%80%E7%B4%A2/"/>
-    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="LangChain" scheme="https://blog.noahsun.top/tags/LangChain/"/>
+    <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
     <category term="向量数据库" scheme="https://blog.noahsun.top/tags/%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93/"/>
     <category term="LLM" scheme="https://blog.noahsun.top/tags/LLM/"/>
     <category term="RAG" scheme="https://blog.noahsun.top/tags/RAG/"/>
