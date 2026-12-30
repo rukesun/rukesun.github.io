@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.026" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="560" fill="url(#paper)"/>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,548 L16,546 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="47" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">Profile 的分层组合</text>
+    <path d="M300,57 Q450,65 600,56" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="76" text-anchor="middle" font-size="13.5" fill="#6b6455">从空根开始，按顺序叠加；后层按行 id 覆盖，config 整体替换</text>
+  </g>
+
+  <!-- 五层，自下而上为应用顺序 -->
+  <g filter="url(#rough)">
+    <rect x="55" y="360" width="500" height="52" rx="5" fill="#f5f1e6" stroke="#6b6455" stroke-width="1.8"/>
+    <rect x="55" y="294" width="500" height="52" rx="5" fill="#f5e8d6" stroke="#8a4b08" stroke-width="1.8"/>
+    <rect x="55" y="228" width="500" height="52" rx="5" fill="#d9efdf" stroke="#1f6b3a" stroke-width="1.8"/>
+    <rect x="55" y="162" width="500" height="52" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.8"/>
+    <rect x="55" y="96" width="500" height="52" rx="5" fill="#fdf3d8" stroke="#d4a72c" stroke-width="1.8"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="75" y="383" font-size="14" font-weight="700" fill="#1a1a1a">1 · 空根（empty root）</text>
+    <text x="75" y="401" font-size="11.5" fill="#6b6455">最先应用，尚未挂载任何插件</text>
+
+    <text x="75" y="317" font-size="14" font-weight="700" fill="#1a1a1a">2 · bundle patches</text>
+    <text x="75" y="335" font-size="11.5" fill="#6b6455">dsh-base → dsh-web-app → 你的 bundle</text>
+
+    <text x="75" y="251" font-size="14" font-weight="700" fill="#1a1a1a">3 · profile 的 cordis.patch.yml</text>
+    <text x="75" y="269" font-size="11.5" fill="#6b6455">用户自己的补丁层</text>
+
+    <text x="75" y="185" font-size="14" font-weight="700" fill="#1a1a1a">4 · $DSH_HOME/cordis.patch.yml</text>
+    <text x="75" y="203" font-size="11.5" fill="#6b6455">机器级偏好，所有 profile 共享</text>
+
+    <text x="75" y="119" font-size="14" font-weight="700" fill="#1a1a1a">5 · --patch a.yml → --patch b.yml</text>
+    <text x="75" y="137" font-size="11.5" fill="#6b6455">命令行 overlay，按 argv 顺序</text>
+  </g>
+
+  <!-- 应用顺序箭头 -->
+  <g fill="none" stroke="#2b2b2b" stroke-width="1.9" stroke-linecap="round">
+    <path d="M600,405 C602,330 598,220 600,120" marker-end="url(#arrowInk)"/>
+  </g>
+  <g filter="url(#rough2)">
+    <text x="615" y="424" font-size="12" fill="#6b6455">先应用</text>
+    <text x="615" y="110" font-size="12" fill="#6b6455">后应用</text>
+  </g>
+
+  <!-- 覆盖规则 -->
+  <g filter="url(#rough)">
+    <rect x="650" y="180" width="205" height="155" rx="5" fill="#fdf3d8" stroke="#d4a72c" stroke-width="1.8"/>
+  </g>
+  <g filter="url(#rough2)">
+    <text x="752" y="210" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a1a">覆盖规则</text>
+    <text x="752" y="238" text-anchor="middle" font-size="12.5" fill="#2b2b2b">按行 id 匹配</text>
+    <text x="752" y="262" text-anchor="middle" font-size="12.5" fill="#2b2b2b">config 整体替换</text>
+    <text x="752" y="286" text-anchor="middle" font-size="12.5" fill="#2b2b2b">不是深合并</text>
+    <text x="752" y="314" text-anchor="middle" font-size="11.5" fill="#6b6455">未匹配目标会告警</text>
+  </g>
+
+  <g filter="url(#rough)">
+    <path d="M50,438 L850,440" stroke="#d8cfb8" stroke-width="1.6" stroke-dasharray="5 6"/>
+  </g>
+
+  <g filter="url(#rough2)" font-size="13.5" fill="#3a352c">
+    <text x="80" y="466">① 后层赢；覆盖已有行时，必须重写它需要的整段 config</text>
+    <text x="80" y="490">② bundle 顺序决定层顺序；profile patch 总能盖过 bundle</text>
+    <text x="80" y="514">③ 先 dsh --profile web --dump-config 看组合，再启动</text>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="540" text-anchor="middle" font-size="11" fill="#6b6455" font-style="italic">来源：apps/cli/reference/README.md#profile-boot；packages/boot/app-boot/README.md</text>
+  </g>
+</svg>

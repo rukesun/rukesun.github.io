@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<html class="theme-next pisces use-motion" lang="zh-CN,en,default">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2"/>
+<meta name="theme-color" content="#222">
+
+
+
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=6.4.2" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=6.4.2">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=6.4.2" color="#222">
+
+
+
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Pisces',
+    version: '6.4.2',
+    sidebar: {"position":"left","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: false,
+    fastclick: false,
+    lazyload: false,
+    tabs: true,
+    motion: {"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+  
+
+
+
+
+  <meta name="description" content="DeepSeek Harness 的模型适配器、工具、会话和 Agent 循环都是插件。本文拆解 Profile、Bundle、Patch 的分层组合、Agent Preset、Host&#x2F;Client 与热更新。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="深入理解 DeepSeek Harness 插件机制">
+<meta property="og:url" content="https://blog.noahsun.top/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/">
+<meta property="og:site_name" content="Noah Sun&#39;s Home">
+<meta property="og:description" content="DeepSeek Harness 的模型适配器、工具、会话和 Agent 循环都是插件。本文拆解 Profile、Bundle、Patch 的分层组合、Agent Preset、Host&#x2F;Client 与热更新。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-harness-plugin/01-four-nouns.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-harness-plugin/02-cordis-runtime.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-harness-plugin/03-profile-layers.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-harness-plugin/04-host-client.svg">
+<meta property="article:published_time" content="2026-12-30T15:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:07:49.681Z">
+<meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="DeepSeek">
+<meta property="article:tag" content="DeepSeek Harness">
+<meta property="article:tag" content="Cordis">
+<meta property="article:tag" content="插件机制">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.noahsun.top/uploads/deepseek-harness-plugin/01-four-nouns.svg">
+
+
+
+  <link rel="alternate" href="/atom.xml" title="Noah Sun's Home" type="application/atom+xml" />
+
+
+
+
+  <link rel="canonical" href="https://blog.noahsun.top/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/"/>
+
+
+
+<script type="text/javascript" id="page.configurations">
+  CONFIG.page = {
+    sidebar: "",
+  };
+</script>
+
+  
+
+  
+  
+    <meta name="keywords" content="DeepSeek Harness,Cordis,插件机制,Agent Preset,Bundle,热更新" />
+  
+
+
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/"},"headline":"深入理解 DeepSeek Harness 插件机制","description":"DeepSeek Harness 的模型适配器、工具、会话和 Agent 循环都是插件。本文拆解 Profile、Bundle、Patch 的分层组合、Agent Preset、Host/Client 与热更新。","datePublished":"2026-12-30T15:00:00.000Z","dateModified":"2026-12-30T15:07:49.681Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/","inLanguage":"zh-CN","keywords":["DeepSeek Harness","Cordis","插件机制","Agent Preset","Bundle","热更新"],"articleSection":"人工智能, AI Agent"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"深入理解 DeepSeek Harness 插件机制","item":"https://blog.noahsun.top/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/"}]}
+  </script>
+
+
+  <title>深入理解 DeepSeek Harness 插件机制 | Noah Sun's Home</title>
+  
+
+
+
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Q2L711MP3V"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-Q2L711MP3V');
+</script>
+
+
+
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?07c7e0461feabfd55d89458a5c4ae94b";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+
+
+
+
+  <noscript>
+  <style type="text/css">
+    .use-motion .motion-element,
+    .use-motion .brand,
+    .use-motion .menu-item,
+    .sidebar-inner,
+    .use-motion .post-block,
+    .use-motion .pagination,
+    .use-motion .comments,
+    .use-motion .post-header,
+    .use-motion .post-body,
+    .use-motion .collection-title { opacity: initial; }
+
+    .use-motion .logo,
+    .use-motion .site-title,
+    .use-motion .site-subtitle {
+      opacity: initial;
+      top: initial;
+    }
+
+    .use-motion {
+      .logo-line-before i { left: initial; }
+      .logo-line-after i { right: initial; }
+    }
+  </style>
+</noscript>
+
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="zh-CN">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-left page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    <div class="custom-logo-site-title">
+      <a href="/" class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Noah Sun's Home</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
+    
+  </div>
+
+  <div class="site-nav-toggle">
+    <button aria-label="切换导航栏">
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  
+    <ul id="menu" class="menu">
+      
+        
+        
+        
+          
+          <li class="menu-item menu-item-home">
+    <a href="/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-home"></i> <br />首页</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-archives">
+    <a href="/archives/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />归档</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-categories">
+    <a href="/categories/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-th"></i> <br />分类</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-tags">
+    <a href="/tags/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />标签</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-about">
+    <a href="/about/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-user"></i> <br />关于</a>
+  </li>
+
+      
+      
+        <li class="menu-item menu-item-search">
+          
+            <a href="javascript:;" class="popup-trigger">
+          
+            
+              <i class="menu-item-icon fa fa-search fa-fw"></i> <br />搜索</a>
+        </li>
+      
+    </ul>
+  
+
+  
+
+  
+    <div class="site-search">
+      
+  <div class="popup search-popup local-search-popup">
+  <div class="local-search-header clearfix">
+    <span class="search-icon">
+      <i class="fa fa-search"></i>
+    </span>
+    <span class="popup-btn-close">
+      <i class="fa fa-times-circle"></i>
+    </span>
+    <div class="local-search-input-wrapper">
+      <input autocomplete="off"
+             placeholder="搜索..." spellcheck="false"
+             type="text" id="local-search-input">
+    </div>
+  </div>
+  <div id="local-search-result"></div>
+</div>
+
+
+
+    </div>
+  
+</nav>
+
+
+
+  
+
+
+
+</div>
+    </header>
+
+    
+
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+            
+
+          
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="Noah Sun">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
+      <meta itemprop="image" content="/images/avatar.jpg">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Noah Sun's Home">
+    </span>
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">深入理解 DeepSeek Harness 插件机制
+              
+            
+          </h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+
+            
+            
+            
+
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+
+              
+                
+              
+
+              <time title="创建时间：2026-12-30 23:00:00 / 修改时间：23:07:49" itemprop="dateCreated datePublished" datetime="2026-12-30T23:00:00+08:00">2026-12-30</time>
+            
+
+            
+              
+
+              
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">分类于</span>
+              
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/" itemprop="url" rel="index"><span itemprop="name">AI Agent</span></a></span>
+
+                
+                
+              
+            </span>
+          
+
+          
+            
+              <span class="post-comments-count">
+                <span class="post-meta-divider">|</span>
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-comment-o"></i>
+                </span>
+                <a href="/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/" itemprop="commentCount">0</span>
+                </a>
+              </span>
+            
+          
+
+          
+          
+
+          
+            <span class="post-meta-divider">|</span>
+            <span class="post-meta-item-icon"
+            >
+            <i class="fa fa-eye"></i>
+             阅读次数： 
+            <span class="busuanzi-value" id="busuanzi_value_page_pv" ></span>
+            </span>
+          
+
+          
+
+          
+              <div class="post-description">DeepSeek Harness 的模型适配器、工具、会话和 Agent 循环都是插件。本文拆解 Profile、Bundle、Patch 的分层组合、Agent Preset、Host/Client 与热更新。</div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+      
+
+      
+        <p>如果你只把 DeepSeek Harness（下文简称 DSH）的插件系统理解成“往工具列表里加一个工具”，会错过它最有意思的部分。DSH 的模型适配器、工具注册表、会话日志、Agent 循环本身，全部都是插件。它的架构文档用一句话概括了这种设计：<strong>没有需要打补丁的特权核心，你扩展 DSH 的方式，是在其他插件旁边再挂一个插件</strong>（<code>docs/architecture.md</code>）。</p>
+<p>这句话带来的直接后果是：替换一个能力，不需要改核心代码，只需要在配置里换一行；让某个能力只出现在某个会话，可以换一个 Agent Preset；让插件通过 <code>ctx</code> 注册的监听器、工具和定时器在卸载后不留下痕迹，靠的不是每个作者自觉写清理，而是 Cordis 的 effect 生命周期。要真正理解这套机制，需要把「插件代码」「分发包」「启动组合」「会话组合」这四件事分开看，再理解它们是怎样被一层层拼成运行时的。</p>
+<blockquote>
+<p>本文基于 DeepSeek Harness 0.3.0-rc.3（commit <code>181d6850ad</code>）的源码与随包文档。文中路径均相对 DSH 仓库根目录。插件 API 仍处于快速演进期，升级前请以对应版本的 README 和 <code>dsh --dump-config</code> 为准。</p>
+</blockquote>
+<p>本文的路线是：先分清四个名词，再看 Cordis 提供的运行底座，然后看 Profile 与 Bundle 如何叠成一棵插件树，接着解剖一个可安装的插件包，最后讨论 Host&#x2F;Client 双面插件、Agent Preset、热更新与失败边界。</p>
+<h2 id="一、先分清四个名词：Plugin、Bundle、Profile、Preset"><a href="#一、先分清四个名词：Plugin、Bundle、Profile、Preset" class="headerlink" title="一、先分清四个名词：Plugin、Bundle、Profile、Preset"></a>一、先分清四个名词：Plugin、Bundle、Profile、Preset</h2><h3 id="1-1-为什么说“整个-Harness-都是插件”"><a href="#1-1-为什么说“整个-Harness-都是插件”" class="headerlink" title="1.1 为什么说“整个 Harness 都是插件”"></a>1.1 为什么说“整个 Harness 都是插件”</h3><p>在 DSH 里，<code>ctx.llm</code> 的模型适配器、<code>ctx.tools</code> 的工具注册表、<code>ctx.sessions</code> 的会话日志、<code>ctx.agents</code> 的 Agent 注册表，以及默认的 Agent 循环，都以插件的形式挂在同一个 Cordis 上下文里。它们之间不通过 <code>import</code> 某个具体实现耦合，而是通过服务名和事件通信。因此，同一个能力可以有多个实现，只要它们注册到同一个服务键；同一个扩展点也可以被多个插件监听，只要它们遵守事件的分发约定。</p>
+<p>这让 DSH 的扩展方式更接近“搭积木”，而不是“改框架”。你可以把文件系统提供方换成一个远程沙箱实现，Bash、PTY、LSP 会跟着一起换，而不需要为每个消费者各写一份适配代码——这是 <code>docs/architecture.md</code> 里“能力缝（capability seam）”的核心思想。插件机制是这套能力缝的载体：<strong>服务定义、服务提供方、消费者，三者都是插件行</strong>。</p>
+<h3 id="1-2-四个名词的分工"><a href="#1-2-四个名词的分工" class="headerlink" title="1.2 四个名词的分工"></a>1.2 四个名词的分工</h3><p>很多第一次接触 DSH 的人会混淆 Plugin 和 Bundle。它们确实都表现为“一个 npm 包”，但回答的是不同问题：</p>
+<table>
+<thead>
+<tr>
+<th>名词</th>
+<th>是什么</th>
+<th>由谁声明</th>
+<th>回答的问题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Plugin</strong></td>
+<td>一个导出 <code>apply(ctx)</code> 的函数&#x2F;对象模块，或默认导出一个 Service 类</td>
+<td>包的入口文件</td>
+<td>“这段代码向上下文注册什么能力？”</td>
+</tr>
+<tr>
+<td><strong>Bundle</strong></td>
+<td>一个 npm 包，带 YAML 补丁（一个或多个文件）</td>
+<td><code>package.json</code> 的 <code>dsh.bundle.patch</code></td>
+<td>“这个包分发哪些插件行和配置？”</td>
+</tr>
+<tr>
+<td><strong>Profile</strong></td>
+<td><code>$DSH_HOME/profiles/&lt;name&gt;</code> 目录，包含有序的 bundle 列表和自己的补丁</td>
+<td><code>package.json</code> 的 <code>dsh.profile.bundles</code></td>
+<td>“这次启动按什么顺序叠加哪些层？”</td>
+</tr>
+<tr>
+<td><strong>Preset</strong></td>
+<td>一条 <code>@deepseek-ai/dsh-agent-preset</code> 声明，内嵌 <code>plugins</code> 列表</td>
+<td>bundle 补丁中的一行</td>
+<td>“这个会话拿到哪套能力组合？”</td>
+</tr>
+</tbody></table>
+<p>可以用一句话记住它们的关系：<strong>Plugin 是能力的最小单元，Bundle 是分发单元，Profile 是启动组合，Preset 是会话组合</strong>。Bundle 本身不是“插件”，它只是把若干插件行和配置打包成一个可安装的层；Profile 也不是“插件”，它决定启动时把哪些层叠在一起。Preset 更不是全局插件，它是被某个会话选中的一套局部组合。</p>
+<p>这也解释了一个常见困惑：为什么用 <code>dsh plugin add</code> 安装了一个包，还要确认它出现在 Profile 的 bundle 列表里？因为包提供的是 bundle patch，而 Profile 决定是否把这一层叠进去。没有 <code>dsh.bundle</code> 声明的包仍然可以作为普通依赖安装，但不会激活任何插件层。</p>
+<p><img src="/uploads/deepseek-harness-plugin/01-four-nouns.svg" alt="图 1 · 插件体系的四个名词：Plugin 写能力，Bundle 分发配置，Profile 决定启动组合，Preset 决定会话组合"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 1 · Plugin、Bundle、Profile、Preset 的分工</p>
+
+<h2 id="二、Cordis：插件运行的底座"><a href="#二、Cordis：插件运行的底座" class="headerlink" title="二、Cordis：插件运行的底座"></a>二、Cordis：插件运行的底座</h2><p>DSH 的插件框架是 vendored 的 Cordis。Cordis 的设计可以用五句话概括（<code>docs/cordis-primer.md</code>）：插件是一个实现 Service 的对象；上下文是服务的仓库；依赖通过 <code>inject</code> 声明；服务之间用带类型的 Events 通信；注册是通过 <code>ctx.effect()</code> 或 <code>ctx.on()</code> 安装的可逆副作用。</p>
+<h3 id="2-1-插件的三种形态"><a href="#2-1-插件的三种形态" class="headerlink" title="2.1 插件的三种形态"></a>2.1 插件的三种形态</h3><p>最常见的插件是一个导出 <code>apply</code> 的模块：</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> <span class="keyword">type</span> &#123; <span class="title class_">Context</span> &#125; <span class="keyword">from</span> <span class="string">&#x27;@deepseek-ai/cordis&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> name = <span class="string">&#x27;my-plugin&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">function</span> <span class="title function_">apply</span>(<span class="params"><span class="attr">ctx</span>: <span class="title class_">Context</span></span>) &#123;</span><br><span class="line">  <span class="comment">// 在这里注册工具、事件监听、提示词段或服务</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>也可以导出对象，或者默认导出一个 <code>Service</code> 子类。函数形式足够大多数场景；需要向其他插件提供能力时，用类形式：</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> &#123; <span class="title class_">Service</span>, <span class="keyword">type</span> <span class="title class_">Context</span> &#125; <span class="keyword">from</span> <span class="string">&#x27;@deepseek-ai/cordis&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">default</span> <span class="keyword">class</span> <span class="title class_">MetricsService</span> <span class="keyword">extends</span> <span class="title class_ inherited__">Service</span> &#123;</span><br><span class="line">  <span class="keyword">static</span> inject = [<span class="string">&#x27;llm&#x27;</span>]</span><br><span class="line"></span><br><span class="line">  <span class="title function_">constructor</span>(<span class="params"><span class="attr">ctx</span>: <span class="title class_">Context</span></span>) &#123;</span><br><span class="line">    <span class="variable language_">super</span>(ctx, <span class="string">&#x27;metrics&#x27;</span>)</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  <span class="title function_">record</span>(<span class="params"><span class="attr">event</span>: <span class="built_in">string</span>, <span class="attr">value</span>: <span class="built_in">number</span></span>) &#123;</span><br><span class="line">    <span class="comment">// ...</span></span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>inject</code> 声明的是“这个插件需要哪些服务”。Cordis 会等这些服务都就绪后才调用 <code>apply</code>；如果某个依赖服务在运行中消失，依赖它的插件会自动卸载，等服务回来再重新加载（<code>docs/user/develop/framework/service.md</code>）。所以插件的启动顺序不是配置文件里的行号，而是服务依赖关系推出来的。</p>
+<h3 id="2-2-Context-是服务仓库"><a href="#2-2-Context-是服务仓库" class="headerlink" title="2.2 Context 是服务仓库"></a>2.2 Context 是服务仓库</h3><p><code>ctx.tools</code>、<code>ctx.llm</code>、<code>ctx.agents</code>、<code>ctx.systemPrompt</code> 这些键，都是服务在上下文里的名字。插件通过键找到服务，而不是直接导入某个具体实现。服务也可以被 <code>isolate</code> 隔离成不同的实例：同一个 <code>shell</code> 服务，在两个 Cordis 组里可以是两个不同配置的后端。</p>
+<p>这带来两个重要性质。第一，<strong>替换实现不需要改消费者</strong>：只要新提供方注册同一个服务键，原来的工具、事件监听和提示词组装都能继续工作。第二，<strong>启动是依赖驱动的</strong>：Loader 不需要知道“先加载 A 再加载 B”，它只需要知道谁 inject 了谁。<code>docs/cordis-primer.md</code> 明确说，加载顺序通过服务需求表达，而不是手工的启动序列。</p>
+<h3 id="2-3-事件：五种分发模式"><a href="#2-3-事件：五种分发模式" class="headerlink" title="2.3 事件：五种分发模式"></a>2.3 事件：五种分发模式</h3><p>Cordis 的事件不是只有“广播”一种。它的分发模式是事件公开契约的一部分：</p>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>是否 await</th>
+<th>监听器顺序</th>
+<th>是否有返回值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>emit</code></td>
+<td>否</td>
+<td>按注册顺序观察</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>waterfall</code></td>
+<td>否</td>
+<td>按注册顺序观察，形成中间件链</td>
+<td>是</td>
+</tr>
+<tr>
+<td><code>parallel</code></td>
+<td>是</td>
+<td>所有监听器并行观察</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>serial</code></td>
+<td>是</td>
+<td>按注册顺序串行，可短路</td>
+<td>是</td>
+</tr>
+<tr>
+<td><code>bail</code></td>
+<td>否</td>
+<td>按注册顺序，遇到第一个非空结果停止</td>
+<td>是</td>
+</tr>
+</tbody></table>
+<p><code>waterfall</code> 是最需要小心的一种。监听器收到 <code>(...args, next)</code>，调用 <code>next()</code> 把（可能被包装过的）结果交给下游；如果不调用 <code>next()</code> 就直接返回，那是<strong>设计上的短路</strong>，不是 bug。一个只做观察、不拥有决策的监听器，必须把 <code>next()</code> 的结果返回；一个策略监听器则可以主动接管决策。DSH 的 <code>agent/pre-step</code>、<code>agent/request</code>、<code>llm/stream</code>、<code>tools/pre-execute</code>、<code>tools/execute</code>、<code>tools/post-execute</code> 都是 waterfall，理由正是它们需要拦截、改写或短路。</p>
+<p>这里还有一个容易混淆的点：<strong>Cordis 事件和持久会话事件是两套东西</strong>。<code>turn/start</code>、<code>tool/call</code>、<code>tool/result</code> 这类是写入会话日志的持久事件，要观察它们应该监听 <code>session/event</code> 并检查 <code>event.type</code>；<code>agent/pre-step</code>、<code>tools/result</code> 这类是实时扩展点，直接 <code>ctx.on()</code> 即可。把两者混在一起，轻则监听不到，重则把实时事件当成可重放的状态。</p>
+<h3 id="2-4-注册即副作用，卸载自动回滚"><a href="#2-4-注册即副作用，卸载自动回滚" class="headerlink" title="2.4 注册即副作用，卸载自动回滚"></a>2.4 注册即副作用，卸载自动回滚</h3><p>DSH 里几乎所有注册都是 effect：</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">export</span> <span class="keyword">function</span> <span class="title function_">apply</span>(<span class="params"><span class="attr">ctx</span>: <span class="title class_">Context</span></span>) &#123;</span><br><span class="line">  <span class="comment">// 事件监听：卸载时自动移除</span></span><br><span class="line">  ctx.<span class="title function_">on</span>(<span class="string">&#x27;tools/result&#x27;</span>, <span class="function">(<span class="params">exec, result</span>) =&gt;</span> &#123;</span><br><span class="line">    <span class="comment">// ...</span></span><br><span class="line">  &#125;)</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 自定义资源：返回清理函数</span></span><br><span class="line">  ctx.<span class="title function_">effect</span>(<span class="function">() =&gt;</span> &#123;</span><br><span class="line">    <span class="keyword">const</span> timer = <span class="built_in">setInterval</span>(<span class="function">() =&gt;</span> &#123;</span><br><span class="line">      <span class="comment">// ...</span></span><br><span class="line">    &#125;, <span class="number">5000</span>)</span><br><span class="line">    <span class="keyword">return</span> <span class="function">() =&gt;</span> <span class="built_in">clearInterval</span>(timer)</span><br><span class="line">  &#125;)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>ctx.tools.register(...)</code>、<code>ctx.llm.registerAdapter(...)</code>、<code>ctx.on(...)</code> 都会在插件卸载时被回收。清理函数按注册的逆序调用，但多个异步清理是并发执行的，没有串行完成保证；如果清理步骤之间有顺序依赖，应该把它们放进同一个 <code>ctx.effect()</code> 返回的清理函数里，并在里面按顺序 await（<code>docs/user/develop/framework/index.md</code>）。</p>
+<p>每个已加载的插件都有自己的 Fiber 作用域，状态机是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">PENDING → LOADING → ACTIVE</span><br><span class="line">                 ↘ FAILED</span><br><span class="line">ACTIVE → UNLOADING → DISPOSED</span><br></pre></td></tr></table></figure>
+
+<p><code>PENDING</code> 表示插件已声明但依赖服务还没就绪；<code>LOADING</code> 表示依赖齐了，<code>apply</code> 正在执行；<code>ACTIVE</code> 是运行中；<code>FAILED</code> 表示 <code>apply</code> 抛出错误；<code>UNLOADING</code> 是卸载并释放资源；<code>DISPOSED</code> 是完全卸载。这个状态机是后面理解 HMR、失败策略和热替换的基础：<strong>卸载不是“把代码从内存里删掉”，而是让该 Fiber 拥有的所有注册和子插件按作用域回收</strong>。</p>
+<p><img src="/uploads/deepseek-harness-plugin/02-cordis-runtime.svg" alt="图 2 · Cordis 运行时：插件通过 inject 依赖服务，通过事件通信，通过 effect 回收注册"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 2 · Cordis 的上下文、服务、事件与副作用</p>
+
+<h2 id="三、Profile-与-Bundle：配置如何叠成一棵树"><a href="#三、Profile-与-Bundle：配置如何叠成一棵树" class="headerlink" title="三、Profile 与 Bundle：配置如何叠成一棵树"></a>三、Profile 与 Bundle：配置如何叠成一棵树</h2><h3 id="3-1-从空根开始，逐层叠加"><a href="#3-1-从空根开始，逐层叠加" class="headerlink" title="3.1 从空根开始，逐层叠加"></a>3.1 从空根开始，逐层叠加</h3><p>一个 <code>dsh --profile &lt;name&gt;</code> 启动时，会从空根开始，按固定顺序应用以下层（<code>apps/cli/reference/README.md#profile-boot</code>）：</p>
+<ol>
+<li>Profile 的 <code>package.json</code> 中 <code>dsh.profile.bundles</code> 列出的每个 bundle 补丁，按列表顺序；</li>
+<li>Profile 自己的 <code>cordis.patch.yml</code>；</li>
+<li><code>$DSH_HOME/cordis.patch.yml</code>，机器级偏好，所有 profile 共享；</li>
+<li>命令行上的每个 <code>--patch &lt;path&gt;</code> overlay，按 argv 顺序。</li>
+</ol>
+<p>后应用的层按行 <code>id</code> 覆盖前一层；补丁可以 <code>insert</code> 新行，也可以只写 <code>id</code> 来覆盖已有行。这里最关键的一条是：<strong>补丁替换的是目标行的整个 <code>config</code>，不是深合并</strong>。例如前一层写了：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="attr">id:</span> <span class="string">system-prompt</span></span><br><span class="line">  <span class="attr">name:</span> <span class="string">&#x27;@deepseek-ai/dsh-system-prompt&#x27;</span></span><br><span class="line">  <span class="attr">config:</span></span><br><span class="line">    <span class="attr">personaPrefix:</span> <span class="string">&gt;-</span></span><br><span class="line">      <span class="string">You</span> <span class="string">are</span> <span class="string">a</span> <span class="string">coding</span> <span class="string">agent</span> <span class="string">powered</span> <span class="string">by</span> <span class="string">the</span> &#123;&#123;<span class="string">model</span>&#125;&#125; <span class="string">model.</span></span><br></pre></td></tr></table></figure>
+
+<p>后一层如果只写：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="attr">id:</span> <span class="string">system-prompt</span></span><br><span class="line">  <span class="attr">config:</span></span><br><span class="line">    <span class="attr">personaPrefix:</span> <span class="string">&#x27;You are a reviewer.&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>那么这一行的其他 config 字段（如果前一层还有）会全部丢失。因此 bundle 作者在覆盖已有行时，必须把该行需要的所有键重新写全；用户在自己的 <code>cordis.patch.yml</code> 里覆盖插件配置时，也要注意这一点。DSH 的 <code>--dump-config</code> 会打印每一行来自哪个文件、哪些 overlay 改过它，未匹配的补丁目标会在 stderr 报告，这是排查“为什么我的配置没生效”的第一工具。</p>
+<p>补丁里的 <code>!!js</code> 标量会在运行时求值，而不是在解析时。求值的上下文也有讲究：普通 <code>config</code> 在目标插件声明的注入就绪后、用该插件自己的上下文求值；<code>disabled</code> 在每次挂载决策时、用 Loader 的上下文求值（<code>docs/cordis-primer.md</code>）。这解释了为什么像 <code>disabled: !!js &quot;!ctx.get(&#39;profileContext&#39;)&quot;</code> 这样的表达式能按当前 profile 决定是否挂载，而 <code>config.port: !!js &quot;ctx.webStartup.port ?? 3080&quot;</code> 能读取另一个服务提供的端口。</p>
+<p><img src="/uploads/deepseek-harness-plugin/03-profile-layers.svg" alt="图 3 · Profile 的分层组合：从空根开始，按 bundle 列表、profile 补丁、home 补丁、命令行 overlay 的顺序叠加"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 3 · Profile 的五层叠加与覆盖规则</p>
+
+<h3 id="3-2-Loader-不按行号启动"><a href="#3-2-Loader-不按行号启动" class="headerlink" title="3.2 Loader 不按行号启动"></a>3.2 Loader 不按行号启动</h3><p>配置树里的行顺序不承载加载语义。Loader 真正决定“什么时候激活”的依据是服务依赖：一个插件 <code>inject</code> 的服务都就绪了，它才会从 <code>PENDING</code> 进入 <code>LOADING</code>；服务消失，它又会卸载。这个机制让 DSH 可以自由增删插件行，而不需要维护一个全局启动顺序。</p>
+<p>失败策略也建立在这个模型上（<code>packages/boot/app-boot/README.md</code>）：启动时，普通（可选）条目导入失败、<code>apply</code> 抛出、配置校验失败，会记录警告并继续；标记为 required 的条目失败则会停止启动。一个条目如果只是在等待某个服务，它会被报告为 pending 而不是失败，等服务提供方出现后继续启动。到了配置热更新阶段，规则又不同：新条目失败不会回滚整个配置，已有的其他插件继续运行；失败的条目在修正后可以重新激活。</p>
+<p>这解释了 DSH 为什么能在插件加载失败时仍然保持大部分功能可用：<strong>依赖驱动的加载 + 分级的失败策略</strong>，让“部分可用”成为默认行为，而不是所有插件一起崩溃。</p>
+<h3 id="3-3-模块解析：为什么-peerDependencies-很重要"><a href="#3-3-模块解析：为什么-peerDependencies-很重要" class="headerlink" title="3.3 模块解析：为什么 peerDependencies 很重要"></a>3.3 模块解析：为什么 <code>peerDependencies</code> 很重要</h3><p>Bundle 名先从 dsh 安装目录解析，再从 profile 目录解析；因此内置 bundle 总是来自与运行中的 <code>dsh</code> 相同的安装。Profile 安装的外部包由 pnpm 管理，解析规则更细：</p>
+<ul>
+<li>一个由 bundle 插入的插件行，如果该 bundle 在 <code>dependencies</code> 或 <code>optionalDependencies</code> 中声明了这个包，运行时会把这个包名绑定到该 bundle 自己的副本；</li>
+<li>如果只在 <code>peerDependencies</code> 或 <code>devDependencies</code> 中声明，则不绑定，按 profile 目录的原生查找顺序解析；</li>
+<li>启动前，launcher 会遍历安装目录和选中的 bundle，生成一份不可变的 runtime resolution，并装进 Node 的 ESM&#x2F;CommonJS 解析器。</li>
+</ul>
+<p>这直接决定了依赖应该放在哪里。<strong>需要和宿主共享同一个实例的 DSH 包</strong>（例如 Cordis、工具注册表、会话服务）应该同时放进 <code>peerDependencies</code> 和 <code>devDependencies</code>：peer 让运行时使用宿主的那一份，dev 让本地类型检查和独立测试能用。<strong>自己的、独立版本的第三方依赖</strong>放在 <code>dependencies</code>。如果你把应该共享的 DSH 包放进了 <code>dependencies</code>，bundle 可能绑定到自己的副本，而不是宿主的那一份，造成模块实例不一致（<code>docs/user/develop/basic/publish.md</code>）。</p>
+<p>另一个细节是：本地目录安装（<code>link:</code>）会直接链接 checkout，<code>files</code> 字段不会过滤链接目录；发布或打包时才会按 <code>files</code> 取文件。所以“本地能跑、发布后缺文件”通常不是加载器的问题，而是打包清单漏了文件。</p>
+<h3 id="3-4-先看组合结果，再启动"><a href="#3-4-先看组合结果，再启动" class="headerlink" title="3.4 先看组合结果，再启动"></a>3.4 先看组合结果，再启动</h3><p>不启动插件，也可以看组合后的树：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">dsh --profile web --dump-default-config   <span class="comment"># 只看 bundle 层</span></span><br><span class="line">dsh --profile web --dump-config           <span class="comment"># 加上 profile / home / --patch</span></span><br><span class="line">dsh --profile web --dump-config-schema    <span class="comment"># 同一套层的 JSON Schema</span></span><br></pre></td></tr></table></figure>
+
+<p><code>--dump-config</code> 的输出会标注每一行来自哪个文件、哪些 overlay 改过它；它不会执行插件代码，也不会解析 app 参数。对插件作者来说，这是验证“我的 patch 有没有被应用、有没有匹配到目标行、config 是不是被整体替换了”的最快方式。对用户来说，这是理解“我的 profile 到底装了什么”的入口。</p>
+<h2 id="四、解剖一个-Bundle：从-package-json-到-apply"><a href="#四、解剖一个-Bundle：从-package-json-到-apply" class="headerlink" title="四、解剖一个 Bundle：从 package.json 到 apply"></a>四、解剖一个 Bundle：从 package.json 到 apply</h2><h3 id="4-1-最小-Host-only-bundle"><a href="#4-1-最小-Host-only-bundle" class="headerlink" title="4.1 最小 Host-only bundle"></a>4.1 最小 Host-only bundle</h3><p>一个只有 Host 侧代码的 bundle 不需要构建工具，也不需要运行时依赖：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">text-stats/</span><br><span class="line">├── package.json</span><br><span class="line">├── cordis.patch.yml</span><br><span class="line">└── index.js</span><br></pre></td></tr></table></figure>
+
+<p><code>package.json</code>：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;name&quot;</span><span class="punctuation">:</span> <span class="string">&quot;@local/text-stats&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;version&quot;</span><span class="punctuation">:</span> <span class="string">&quot;0.1.0&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;private&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;type&quot;</span><span class="punctuation">:</span> <span class="string">&quot;module&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;exports&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;.&quot;</span><span class="punctuation">:</span> <span class="string">&quot;./index.js&quot;</span> <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;files&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;index.js&quot;</span><span class="punctuation">,</span> <span class="string">&quot;cordis.patch.yml&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;dsh&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;bundle&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;patch&quot;</span><span class="punctuation">:</span> <span class="string">&quot;./cordis.patch.yml&quot;</span> <span class="punctuation">&#125;</span> <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p><code>cordis.patch.yml</code>：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="attr">insert:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="attr">id:</span> <span class="string">text-stats</span></span><br><span class="line">      <span class="attr">name:</span> <span class="string">&#x27;@local/text-stats&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p><code>index.js</code>：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> name = <span class="string">&#x27;text-stats&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">function</span> <span class="title function_">apply</span>(<span class="params"></span>) &#123;</span><br><span class="line">  <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">&#x27;[text-stats] plugin loaded!&#x27;</span>)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>dsh.bundle.patch</code> 可以是一个字符串，也可以是一个有序文件列表；每个补丁文件里的相对插件路径，按该文件所在目录解析。<code>engines.dsh</code> 可以声明这个 bundle 支持的 DSH 版本范围，例如 <code>&quot;engines&quot;: &#123; &quot;dsh&quot;: &quot;&gt;=0.2.0 &lt;0.3.0&quot; &#125;</code>。安装和启动都会检查这个范围；没有声明时，会退回到检查 <code>@deepseek-ai/dsh*</code> 的 peer 依赖范围（<code>docs/user/develop/basic/publish.md</code>）。</p>
+<h3 id="4-2-Config：用-Schemastery-声明配置"><a href="#4-2-Config：用-Schemastery-声明配置" class="headerlink" title="4.2 Config：用 Schemastery 声明配置"></a>4.2 Config：用 Schemastery 声明配置</h3><p>可配置的插件应该导出 <code>Config</code>，并把它写成 Schemastery schema：</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> <span class="keyword">type</span> &#123; <span class="title class_">Context</span> &#125; <span class="keyword">from</span> <span class="string">&#x27;@deepseek-ai/cordis&#x27;</span></span><br><span class="line"><span class="keyword">import</span> <span class="title class_">Schema</span> <span class="keyword">from</span> <span class="string">&#x27;@deepseek-ai/schemastery&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">interface</span> <span class="title class_">Config</span> &#123;</span><br><span class="line">  <span class="attr">greeting</span>: <span class="built_in">string</span></span><br><span class="line">  <span class="attr">maxRetries</span>: <span class="built_in">number</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> <span class="title class_">Config</span>: <span class="title class_">Schema</span>&lt;<span class="title class_">Config</span>&gt; = <span class="title class_">Schema</span>.<span class="title function_">object</span>(&#123;</span><br><span class="line">  <span class="attr">greeting</span>: <span class="title class_">Schema</span>.<span class="title function_">string</span>().<span class="title function_">default</span>(<span class="string">&#x27;Hello&#x27;</span>),</span><br><span class="line">  <span class="attr">maxRetries</span>: <span class="title class_">Schema</span>.<span class="title function_">number</span>().<span class="title function_">default</span>(<span class="number">3</span>),</span><br><span class="line">&#125;)</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">function</span> <span class="title function_">apply</span>(<span class="params"><span class="attr">ctx</span>: <span class="title class_">Context</span>, <span class="attr">config</span>: <span class="title class_">Config</span></span>) &#123;</span><br><span class="line">  <span class="variable language_">console</span>.<span class="title function_">log</span>(config.<span class="property">greeting</span>)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>Cordis 在激活时用这个 schema 校验配置并填充默认值。不要导出普通对象，它没有 Cordis 需要的 Standard Schema 接口；配置不合法时应该让插件在加载阶段就失败，而不是等到第一次使用才抛错（<code>docs/user/develop/basic/config.md</code>）。</p>
+<p>配置是用户 patch 能够覆盖的东西。因为用户自己的 <code>cordis.patch.yml</code> 在 bundle 层之后应用，升级 bundle 不会覆盖用户配置；这也意味着<strong>任何两个部署可能设成不同值的参数，都应该放进 <code>Config</code></strong>，而不是写死在代码里。在 HMR 场景下，配置编辑会让框架卸载旧实例、加载新实例；因为注册都是 effect，旧实例的注册会被干净回收。</p>
+<h3 id="4-3-一个工具插件"><a href="#4-3-一个工具插件" class="headerlink" title="4.3 一个工具插件"></a>4.3 一个工具插件</h3><p>下面这个插件把 <code>text_stats</code> 工具注册到 <code>ctx.tools</code>。模型看到的是 <code>description</code> 和参数 schema；工具执行后返回一个字符串，<code>output.render</code> 把它转成模型可见的文本块：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> &#123; defineTool &#125; <span class="keyword">from</span> <span class="string">&#x27;@deepseek-ai/dsh-tools&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> name = <span class="string">&#x27;text-stats&#x27;</span></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> inject = [<span class="string">&#x27;tools&#x27;</span>]</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">function</span> <span class="title function_">apply</span>(<span class="params">ctx</span>) &#123;</span><br><span class="line">  ctx.<span class="property">tools</span>.<span class="title function_">register</span>(<span class="title function_">defineTool</span>(&#123;</span><br><span class="line">    <span class="attr">name</span>: <span class="string">&#x27;text_stats&#x27;</span>,</span><br><span class="line">    <span class="attr">description</span>: <span class="string">&#x27;统计一段文本的字符数、词数和行数。&#x27;</span>,</span><br><span class="line">    <span class="attr">parameters</span>: &#123;</span><br><span class="line">      <span class="attr">text</span>: &#123; <span class="attr">type</span>: <span class="string">&#x27;string&#x27;</span>, <span class="attr">required</span>: <span class="literal">true</span>, <span class="attr">description</span>: <span class="string">&#x27;要统计的文本&#x27;</span> &#125;,</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="attr">output</span>: &#123;</span><br><span class="line">      <span class="attr">schema</span>: &#123; <span class="attr">type</span>: <span class="string">&#x27;string&#x27;</span> &#125;,</span><br><span class="line">      <span class="attr">render</span>: <span class="function">(<span class="params">_args, value</span>) =&gt;</span> [&#123; <span class="attr">type</span>: <span class="string">&#x27;text&#x27;</span>, <span class="attr">text</span>: value &#125;],</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="keyword">async</span> <span class="title function_">execute</span>(<span class="params">args</span>) &#123;</span><br><span class="line">      <span class="keyword">const</span> chars = [...args.<span class="property">text</span>].<span class="property">length</span></span><br><span class="line">      <span class="keyword">const</span> words = args.<span class="property">text</span>.<span class="title function_">trim</span>() ? args.<span class="property">text</span>.<span class="title function_">trim</span>().<span class="title function_">split</span>(<span class="regexp">/\s+/</span>).<span class="property">length</span> : <span class="number">0</span></span><br><span class="line">      <span class="keyword">const</span> lines = args.<span class="property">text</span> ? args.<span class="property">text</span>.<span class="title function_">split</span>(<span class="regexp">/\r?\n/</span>).<span class="property">length</span> : <span class="number">0</span></span><br><span class="line">      <span class="keyword">return</span> <span class="string">`chars=<span class="subst">$&#123;chars&#125;</span>, words=<span class="subst">$&#123;words&#125;</span>, lines=<span class="subst">$&#123;lines&#125;</span>`</span></span><br><span class="line">    &#125;,</span><br><span class="line">  &#125;))</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这里有三个值得注意的设计点。第一，<code>inject: [&#39;tools&#39;]</code> 让 Cordis 等工具注册表就绪后再调用 <code>apply</code>，插件不需要自己判断 <code>ctx.tools</code> 是否存在。第二，注册本身是 effect，插件卸载时工具会自动从注册表移除，模型后续的请求也就不会再看到它。第三，<code>output.schema</code> 是给程序化消费者（包括 PTC 模式下的代码调用）的规范值，<code>output.render</code> 是给模型看的文本；把两者分开，工具才能同时服务“模型直接调用”和“代码里 await tools.text_stats(…)”两种用法。更完整的工具契约（参数校验、取消信号、错误类型、UI 卡片）见 <code>docs/cookbook/adding-a-tool.md</code>。</p>
+<h3 id="4-4-安装、启用与展示"><a href="#4-4-安装、启用与展示" class="headerlink" title="4.4 安装、启用与展示"></a>4.4 安装、启用与展示</h3><p>把上面的目录安装到某个 profile：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">dsh plugin --profile demo add ./text-stats</span><br></pre></td></tr></table></figure>
+
+<p>这条命令会初始化缺失的 profile、把包交给 pnpm 安装，并在成功后把声明了 <code>dsh.bundle</code> 的依赖加入 <code>dsh.profile.bundles</code>。没有 <code>dsh.bundle</code> 的依赖仍会安装，但只作为普通包存在，不会激活插件层（<code>apps/cli/reference/README.md#plugin-management</code>）。</p>
+<p>在 Web 里，插件由 <strong>Plugins</strong> 页面或 <code>plugin_manager</code> 工具管理：可以启停 bundle、启停单行插件、安装或移除外部 bundle。插件的显示名、描述、图标和详情文档来自包导出的 locale JSON、<code>icon</code> 和 <code>meta.detail</code>；Plugin Manager 会在<strong>不激活插件</strong>的情况下读取这些元数据，所以即使插件加载失败，你仍然能在列表里看到它（<code>packages/boot/plugin-manager/README.md</code>）。</p>
+<p>需要强调安全边界：<strong>安装一个 bundle 等于允许它的 Host 代码在 DSH 进程里执行</strong>，这不在 Agent 的沙箱内。pnpm 的构建脚本还需要额外批准；从 git 安装时，源码包可能跑 <code>prepare</code> 脚本，建议 pin 到具体 commit。版本不兼容时，Plugin Manager 会要求显式的 <code>package@version</code> 豁免；豁免是按精确版本对授予的，升级 DSH 或插件都不会继承（<code>packages/boot/plugin-manager/README.md</code>）。</p>
+<h2 id="五、插件能往哪里挂：Host、Preset-与-Client"><a href="#五、插件能往哪里挂：Host、Preset-与-Client" class="headerlink" title="五、插件能往哪里挂：Host、Preset 与 Client"></a>五、插件能往哪里挂：Host、Preset 与 Client</h2><h3 id="5-1-Host-扩展点地图"><a href="#5-1-Host-扩展点地图" class="headerlink" title="5.1 Host 扩展点地图"></a>5.1 Host 扩展点地图</h3><p>DSH 的 Host 侧扩展点很多，但可以按“你想改变什么”来选：</p>
+<table>
+<thead>
+<tr>
+<th>目标</th>
+<th>机制</th>
+<th>典型位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>给模型加一个能力</td>
+<td><code>ctx.tools.register(defineTool(...))</code></td>
+<td>Host 或 Preset</td>
+</tr>
+<tr>
+<td>加系统提示词</td>
+<td><code>ctx.systemPrompt.section()</code></td>
+<td>Host 或 Preset</td>
+</tr>
+<tr>
+<td>拦截请求&#x2F;工具&#x2F;轮次</td>
+<td><code>agent/pre-step</code>、<code>agent/request</code>、<code>tools/pre-execute</code>、<code>tools/execute</code>、<code>tools/post-execute</code> 等 waterfall</td>
+<td>Host</td>
+</tr>
+<tr>
+<td>工具策略</td>
+<td><code>ctx.tools.guard()</code>、<code>ctx.tools.restrict()</code>、<code>tools/pre-execute</code> 返回 <code>ask</code></td>
+<td>Host</td>
+</tr>
+<tr>
+<td>观察工具最终结果</td>
+<td><code>tools/result</code></td>
+<td>Host</td>
+</tr>
+<tr>
+<td>会话内状态</td>
+<td><code>ctx.sessionProjections</code></td>
+<td>Host</td>
+</tr>
+<tr>
+<td>人类命令</td>
+<td><code>ctx.commands</code></td>
+<td>Host 或 Preset</td>
+</tr>
+<tr>
+<td>模型提供方</td>
+<td><code>ctx.llm.registerAdapter()</code></td>
+<td>Host</td>
+</tr>
+<tr>
+<td>外部 MCP 服务</td>
+<td>MCP bundle（配置多个 server）</td>
+<td>Host</td>
+</tr>
+<tr>
+<td>浏览器界面</td>
+<td><code>dsh.client</code> + Client Slots</td>
+<td>Client</td>
+</tr>
+</tbody></table>
+<p>选择扩展点时有一个重要原则：<strong>用能满足需求的最弱机制</strong>（<code>references/practices.md</code> 中的表述）。<code>ctx.tools.restrict()</code> 只能移除工具，<code>ctx.tools.guard()</code> 只能拒绝，waterfall 监听器可以改写但依赖注册顺序，<code>system-prompt/assemble</code> 会替换整个组装结果。机制越强，你需要保留的其他插件贡献就越多，破坏别人行为的风险也越大。</p>
+<p>几条容易踩的规则：</p>
+<ul>
+<li>waterfall 监听器如果不拥有决策，必须返回 <code>next()</code>；改写 <code>agent/pre-step</code> 的 decision 时要 spread 原对象，避免丢掉 <code>startsRequestSeries</code> 这类字段。</li>
+<li>需要“无论如何都拒绝”的策略用 <code>ctx.tools.guard()</code>；需要异步询问用户的策略，从 <code>tools/pre-execute</code> 返回 <code>ask</code>。</li>
+<li>想给单个 Agent 隐藏工具，用该 Agent 上下文上的 <code>ctx.tools.restrict()</code>；不要通过监听 <code>system-prompt/assemble</code> 来增删工具或文本。</li>
+<li>想给某个 Agent 加行为，在 <code>agent/created</code> 监听器里拿到 <code>agent.ctx</code>，把注册放在 <code>agent.ctx</code> 上，并在插件自己的 effect 里保留 disposer；否则插件卸载时，注册在 <code>agent.ctx</code> 上的东西不会自动消失（<code>references/practices.md</code>）。</li>
+</ul>
+<h3 id="5-2-Agent-Preset：会话级组合"><a href="#5-2-Agent-Preset：会话级组合" class="headerlink" title="5.2 Agent Preset：会话级组合"></a>5.2 Agent Preset：会话级组合</h3><p>Agent Preset 是 DSH 里很特别的一层。它不是每个会话都自动共享的全局插件，而是配置树中的一行 <code>@deepseek-ai/dsh-agent-preset</code> 声明，内部带一个 <code>plugins</code> 列表。Web 的内置 preset 有 <code>standard</code>、<code>chat</code>、<code>ptc</code>、<code>minimal</code>、<code>cordis</code>，分别对应不同的能力组合；它们就是 <code>packages/bundle/web-app/presets/*.patch.yml</code>。</p>
+<p>一个最小声明长这样：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="attr">insert:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="attr">id:</span> <span class="string">preset-review</span></span><br><span class="line">      <span class="attr">name:</span> <span class="string">&#x27;@deepseek-ai/dsh-agent-preset&#x27;</span></span><br><span class="line">      <span class="attr">config:</span></span><br><span class="line">        <span class="attr">id:</span> <span class="string">review</span></span><br><span class="line">        <span class="attr">name:</span> <span class="string">Review</span></span><br><span class="line">        <span class="attr">description:</span> <span class="string">Reviews</span> <span class="string">changes</span> <span class="string">with</span> <span class="string">the</span> <span class="string">shell</span> <span class="string">only.</span></span><br><span class="line">        <span class="attr">order:</span> <span class="number">10</span></span><br><span class="line">        <span class="attr">plugins:</span></span><br><span class="line">          <span class="bullet">-</span> <span class="attr">id:</span> <span class="string">persona</span></span><br><span class="line">            <span class="attr">name:</span> <span class="string">&#x27;@deepseek-ai/dsh-persona&#x27;</span></span><br><span class="line">            <span class="attr">config:</span></span><br><span class="line">              <span class="attr">prefix:</span> <span class="string">You</span> <span class="string">review</span> <span class="string">software</span> <span class="string">changes.</span></span><br><span class="line">          <span class="bullet">-</span> <span class="attr">id:</span> <span class="string">tool-bash</span></span><br><span class="line">            <span class="attr">name:</span> <span class="string">&#x27;@deepseek-ai/dsh-tool-bash&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>Host 插件和 Preset 插件的分工是：<strong>Host 插件提供共享服务</strong>（工具注册表、Agent 循环、会话、持久化、设置、沙箱策略、模型路由、子 Agent 后端）；<strong>Preset 插件贡献作用域内的工具、persona、提示词段和策略</strong>。Preset 里如果某个插件要提供 Service，必须把提供方和它的消费者放进同一个 <code>isolate</code> realm；如果服务要被 Host 插件消费，那这个服务应该放在 Host 配置里（<code>references/compositions.md</code>）。</p>
+<p>Preset 的 revision 会被选择它的 Agents 共享；已有会话保留启动时的 revision，新会话才拿到新组合。修改一个已安装的 preset 不能原地编辑，只能通过安装一个覆盖声明的新 bundle 来替换；验证变更也要开新会话（<code>references/compositions.md</code>）。</p>
+<h3 id="5-3-Client-插件：一个包的两面"><a href="#5-3-Client-插件：一个包的两面" class="headerlink" title="5.3 Client 插件：一个包的两面"></a>5.3 Client 插件：一个包的两面</h3><p>Web 界面的插件通常是一个“双面包”：Host 侧有一个 <code>index.js</code>，Client 侧有一个 <code>client.js</code>，由 <code>package.json</code> 里的 <code>dsh.client</code> 声明：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;name&quot;</span><span class="punctuation">:</span> <span class="string">&quot;@local/text-stats&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;exports&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;.&quot;</span><span class="punctuation">:</span> <span class="string">&quot;./index.js&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;./client&quot;</span><span class="punctuation">:</span> <span class="string">&quot;./client.js&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;./locale/*.json&quot;</span><span class="punctuation">:</span> <span class="string">&quot;./locale/*.json&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;./icon&quot;</span><span class="punctuation">:</span> <span class="string">&quot;./icon.svg&quot;</span></span><br><span class="line">  <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;dsh&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;bundle&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;patch&quot;</span><span class="punctuation">:</span> <span class="string">&quot;./cordis.patch.yml&quot;</span> <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;client&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;platform&quot;</span><span class="punctuation">:</span> <span class="string">&quot;web&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;immediately&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;inject&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;@deepseek-ai/dsh-client-ui-conversation&quot;</span><span class="punctuation">]</span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p>Host 会扫描 Loader 中带 <code>dsh.client</code> 声明的条目，组成 <code>window.__DSH_BOOT__</code> 的启动图，并通过 <code>/plugins/??&lt;pkg&gt;/client.js,...</code> 提供组合脚本；浏览器侧有一个模块表，按图加载工厂、注册到 Cordis 的浏览器上下文（<code>docs/subsystems/client-modules.md</code>）。<code>dsh.client.inject</code> 是包名依赖边，决定工厂到达和激活顺序，<strong>不是 JavaScript import</strong>；非基础模块的请求要放在 <code>dsh.client.external</code>。这也是为什么 Client 插件不需要自己装 React：React 由浏览器模块表提供，直接从 <code>require(&#39;react&#39;)</code> 拿即可。</p>
+<p>一个最小的 Client 半身可以这样写：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable language_">window</span>.<span class="property">__ModuleLoader__</span>.<span class="title function_">load</span>(&#123;</span><br><span class="line">  <span class="attr">id</span>: <span class="string">&#x27;@local/text-stats&#x27;</span>,</span><br><span class="line">  <span class="title function_">factory</span>(<span class="params"><span class="built_in">require</span></span>) &#123;</span><br><span class="line">    <span class="keyword">const</span> <span class="title class_">React</span> = <span class="built_in">require</span>(<span class="string">&#x27;react&#x27;</span>)</span><br><span class="line">    <span class="keyword">const</span> h = <span class="title class_">React</span>.<span class="property">createElement</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">function</span> <span class="title function_">Badge</span>(<span class="params"></span>) &#123;</span><br><span class="line">      <span class="keyword">return</span> <span class="title function_">h</span>(<span class="string">&#x27;span&#x27;</span>, &#123; <span class="attr">style</span>: &#123; <span class="attr">fontSize</span>: <span class="number">12</span>, <span class="attr">opacity</span>: <span class="number">0.7</span> &#125; &#125;, <span class="string">&#x27;text-stats&#x27;</span>)</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">      <span class="attr">inject</span>: [<span class="string">&#x27;slots&#x27;</span>],</span><br><span class="line">      <span class="title function_">apply</span>(<span class="params">ctx</span>) &#123;</span><br><span class="line">        ctx.<span class="property">slots</span>.<span class="title function_">inject</span>(<span class="string">&#x27;conversation.composer.dock&#x27;</span>, <span class="function">() =&gt;</span> ctx.<span class="property">slots</span>.<span class="title function_">register</span>(&#123;</span><br><span class="line">          <span class="attr">name</span>: <span class="string">&#x27;conversation.composer.dock&#x27;</span>,</span><br><span class="line">          <span class="attr">id</span>: <span class="string">&#x27;text-stats-badge&#x27;</span>,</span><br><span class="line">          <span class="attr">order</span>: <span class="number">5</span>,</span><br><span class="line">        &#125;, <span class="title class_">Badge</span>))</span><br><span class="line">      &#125;,</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;)</span><br></pre></td></tr></table></figure>
+
+<p>这里的 <code>ctx.slots.inject(ownerKey, callback)</code> 会在拥有该 slot 的声明存在时执行注册，声明消失时自动卸载；<code>ctx.slots.register(...)</code> 注册的组件由槽位渲染。写 UI 插件时有几条硬规则：用宿主主题 token（<code>--dsw-alias-*</code>）而不是硬编码颜色；用 Client locale 服务而不是把文案写死；不要把 Host 的 HTML 用 iframe 塞进页面（iframe 拿不到主题和 locale）；不要在组件外写 DOM 或往 <code>document.body</code> 追加内容；不要直接 import <code>@deepseek-ai/dsh-client-ui-primitives</code> 这类 Client 包，它们的内部 API 会变，复制需要的标记和样式并加上自己的前缀更稳（<code>references/practices.md</code>）。</p>
+<p><img src="/uploads/deepseek-harness-plugin/04-host-client.svg" alt="图 4 · Host 与 Client 双面插件：Host 扫描 dsh.client 生成启动图，浏览器按图加载模块并注册到 Slots"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 4 · 一个插件包的两面：Host 提供能力，Client 提供界面</p>
+
+<h2 id="六、生命周期、热更新与失败边界"><a href="#六、生命周期、热更新与失败边界" class="headerlink" title="六、生命周期、热更新与失败边界"></a>六、生命周期、热更新与失败边界</h2><h3 id="6-1-一次激活发生了什么"><a href="#6-1-一次激活发生了什么" class="headerlink" title="6.1 一次激活发生了什么"></a>6.1 一次激活发生了什么</h3><p>把一个插件从配置行变成运行中的能力，大致经过这些步骤：</p>
+<ol>
+<li>Loader 导入模块，读取插件声明（函数、对象或 Service 类）；</li>
+<li>创建 Fiber，等待 <code>inject</code> 声明的服务全部就绪；</li>
+<li>依赖就绪后，在插件自己的上下文里求值 <code>config</code>，用导出的 <code>Config</code> schema 校验并填默认值；<code>disabled</code> 则在每次挂载决策时用 Loader 的上下文求值；</li>
+<li>调用 <code>apply(ctx, config)</code>；注册在 <code>ctx</code> 上的工具、事件、服务、提示词段开始生效；</li>
+<li>如果 <code>apply</code> 抛出错误，Fiber 进入 <code>FAILED</code>，由启动审计或 HMR 处理。</li>
+</ol>
+<p>启动审计区分 required 和 optional：required 条目失败会停止启动，optional 条目失败会记录警告并继续；一个只在等待服务的条目是 pending，不是失败。这个区别在 <code>packages/boot/app-boot/README.md</code> 的失败矩阵里有完整表格。</p>
+<h3 id="6-2-HMR：配置热更新与源码热更新是两件事"><a href="#6-2-HMR：配置热更新与源码热更新是两件事" class="headerlink" title="6.2 HMR：配置热更新与源码热更新是两件事"></a>6.2 HMR：配置热更新与源码热更新是两件事</h3><p>DSH 的 HMR 插件（<code>@deepseek-ai/dsh-hmr</code>）在配置树里由 <code>hmr</code> 这一行控制。基础 bundle 的默认配置是：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="attr">id:</span> <span class="string">hmr</span></span><br><span class="line">  <span class="attr">name:</span> <span class="string">&#x27;@deepseek-ai/dsh-hmr&#x27;</span></span><br><span class="line">  <span class="attr">disabled:</span> <span class="type">!!js</span> <span class="string">&quot;!ctx.get(&#x27;profileContext&#x27;)&quot;</span></span><br><span class="line">  <span class="attr">config:</span></span><br><span class="line">    <span class="attr">root:</span> []</span><br></pre></td></tr></table></figure>
+
+<p><code>root: []</code> 的意思是<strong>源码模块根目录默认为空</strong>：profile 配置文件的编辑默认会触发重载，但插件源码文件的热替换需要显式配置 <code>root</code>。所以“我改了插件代码但没生效”和“我改了 patch 文件但没生效”是两类不同的问题：前者先看 <code>hmr.root</code> 是否包含你的目录，后者看 <code>dsh-hmr</code> 是否启用、补丁是否被正确应用。</p>
+<p>配置重载是事务性的：合法的编辑会卸载旧实例、加载新实例；非法编辑会被拒绝，运行中的配置保持不变；新条目失败不会回滚其他成功条目。配置树里的 <code>hmr</code> 行如果被禁用，修改 patch 文件就需要重启才能生效（<code>apps/cli/reference/README.md#profile-boot</code>）。</p>
+<p>Client 侧的 HMR 是另一条链路：Client 模块有独立的 revision 和启动图，重建后的 bundle 可以通过 Client HMR 推到已打开的页面；在源码 checkout 里，还需要 <code>pnpm run dev:web</code> 这样的构建 watcher 在持续重建客户端 bundle，否则页面拿到的还是旧文件。不要把 Host 配置热重载和 Client 模块热替换当成同一件事。</p>
+<h3 id="6-3-Plugin-Manager：安装、启停与重启边界"><a href="#6-3-Plugin-Manager：安装、启停与重启边界" class="headerlink" title="6.3 Plugin Manager：安装、启停与重启边界"></a>6.3 Plugin Manager：安装、启停与重启边界</h3><p><code>dsh plugin</code> 和 <code>plugin_manager</code> 共享同一套 profile 操作：pnpm 在 profile 目录里安装&#x2F;移除包，然后维护 <code>dsh.profile.bundles</code>。在 HMR 开启的 profile 里，安装一个新的 bundle 通常会直接激活；没有 HMR 时，操作会返回 <code>restart-required</code>，并给出原因（<code>no-hmr</code>、<code>package-moved</code> 等）。</p>
+<p>Plugin Manager 的结果会区分“保存状态”和“激活状态”：<code>applied</code> 表示已经在运行中生效；<code>failed</code> 需要看诊断；<code>overridden</code> 表示被更高优先级的层覆盖；<code>restart-required</code> 表示改动已经写入，但要重启才生效。不要用“安装日志看起来成功”代替对激活状态的检查（<code>packages/boot/plugin-manager/README.md</code>）。另外，Plugin Manager 不能编辑 Agent Preset 的组成，preset 行在管理页面里是只读的；要改 preset，得安装一个覆盖声明的新 bundle。</p>
+<h3 id="6-4-版本兼容与失败恢复"><a href="#6-4-版本兼容与失败恢复" class="headerlink" title="6.4 版本兼容与失败恢复"></a>6.4 版本兼容与失败恢复</h3><p>DSH 的版本兼容检查有两个来源：<code>engines.dsh</code> 的 SemVer 范围，以及 <code>@deepseek-ai/dsh*</code> peer 依赖的范围。安装前会检查；从 git 或 tarball 安装时，如果安装后才发现不兼容，Plugin Manager 会恢复 profile 的 manifest 和 lockfile。启动时也会检查，不满足的包会被拒绝。</p>
+<p>版本豁免是一个精确的 <code>package-name@version</code> 到一组精确 DSH 运行时版本的映射，保存在 profile 的 <code>compatibility.json</code> 中。授予豁免需要显式接受风险；它不会随插件升级或 DSH 升级继承。这个设计是有意的：<strong>“这个插件在这个 DSH 版本上能跑”是一个需要重新确认的事实，而不是一次永久许可</strong>。</p>
+<h2 id="七、设计取舍与常见陷阱"><a href="#七、设计取舍与常见陷阱" class="headerlink" title="七、设计取舍与常见陷阱"></a>七、设计取舍与常见陷阱</h2><h3 id="7-1-这套机制换来了什么"><a href="#7-1-这套机制换来了什么" class="headerlink" title="7.1 这套机制换来了什么"></a>7.1 这套机制换来了什么</h3><p><strong>第一，替换能力强。</strong> 模型适配器、工具注册表、会话存储、沙箱后端都是服务；换一个提供方，消费者不需要改。这让 DSH 能同时支持本地 shell、远程沙箱、不同模型提供方、不同子 Agent 后端。</p>
+<p><strong>第二，组合能力强。</strong> 同一个能力可以按 profile 叠加，也可以按会话用 preset 选择；用户 patch 在 bundle 之后应用，升级不会覆盖用户配置。这种“层 + 行 id”的组合模型，比“每个插件自己读环境变量”更容易审计和复现。</p>
+<p><strong>第三，卸载可靠。</strong> 注册即 effect，插件卸载、Agent 销毁、slot 折叠、配置行移除都会回收对应的注册。HMR 能安全替换插件，正是因为旧实例的注册会跟着 Fiber 一起回收。</p>
+<p><strong>第四，模型可见的东西可追溯。</strong> 会话日志是模型上下文的唯一来源，fork、resume、replay 都从日志推导；插件如果通过 <code>ctx.sessionProjections</code> 派生状态，也能享受缓存和增量更新。这个约束会反过来限制插件的写法：不要自己维护一份“比日志更真”的状态。</p>
+<h3 id="7-2-常见陷阱"><a href="#7-2-常见陷阱" class="headerlink" title="7.2 常见陷阱"></a>7.2 常见陷阱</h3><ul>
+<li><strong>把 config 当深合并。</strong> 覆盖一个已有行时，必须重写该行需要的全部 config 键；只写一个字段会丢掉其他字段。</li>
+<li><strong>waterfall 忘记 <code>next()</code>。</strong> 一个观察型监听器不调用 <code>next()</code>，下游所有监听器都会被短路；这不是“优化”，是行为改变。</li>
+<li><strong>自己造 Session event type。</strong> 新的 session event 类型如果缺少 <code>ignorable: true</code> 信封，旧读者或重开时可能拒绝；live <code>Session.append()</code> 不能设置这个标记。插件自有状态应该从已有事件派生，或放在 storage 服务里。</li>
+<li><strong>把可调参数写死。</strong> 两个部署可能设成不同值的参数，应该进 <code>Config</code>；否则用户只能改代码。</li>
+<li><strong>在 Client 里直接 import 另一个 Harness Client 包。</strong> 这些包的内部 API 会随版本变化；用 slot、主题 token、locale 和公开的浏览器模块表，而不是依赖内部组件。</li>
+<li><strong>把插件安装当成普通 npm 安装。</strong> 安装会在 Host 进程里执行代码，构建脚本还会以宿主用户权限运行；只安装可信来源，并尽量 pin 版本或 commit。</li>
+<li><strong>以为安装后一定立刻生效。</strong> 检查 <code>application</code> 和 <code>warnings</code>；没有 HMR 的 profile 需要重启，已存在的会话保留旧的 preset revision。</li>
+<li><strong>在 <code>system-prompt/assemble</code> 里增删工具。</strong> 这个事件会替换整个组装结果，应该用 <code>ctx.tools.register</code>、<code>ctx.tools.restrict</code>、<code>ctx.systemPrompt.section</code> 等更窄的扩展点。</li>
+</ul>
+<h3 id="7-3-结论"><a href="#7-3-结论" class="headerlink" title="7.3 结论"></a>7.3 结论</h3><p>DSH 的插件机制可以浓缩成三个约束：<strong>能力通过服务注入，注册通过 effect 回收，组合通过 patch 分层</strong>。理解了这三点，就能预测一个插件在启动、热更新、卸载时的行为：它什么时候会被激活，取决于它 inject 的服务；它卸载时会不会留下痕迹，取决于它有没有把注册放进正确的上下文；它的配置为什么被覆盖，取决于 Profile 的层顺序和“整体替换”的规则。</p>
+<p>如果把 DSH 当成一个“可以挂很多工具”的 Agent，插件只是它的功能清单；把它当成一个由 Cordis 组装的运行时，插件机制才是它真正的架构。前者解释“能做什么”，后者解释“为什么可以这样替换、这样组合、这样热更新”。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><p>以下路径均相对 DSH 仓库根目录，版本 0.3.0-rc.3，commit <code>181d6850ad</code>：</p>
+<ul>
+<li><code>docs/architecture.md</code>：整体架构、能力缝、扩展点地图。</li>
+<li><code>docs/cordis-primer.md</code>：Cordis 五个核心概念、事件分发模式、Loader 配置。</li>
+<li><code>docs/user/develop/framework/index.md</code>、<code>service.md</code>、<code>events.md</code>：插件生命周期、服务依赖、事件系统。</li>
+<li><code>apps/cli/reference/README.md#profile-boot</code>：Profile 启动、层顺序、HMR 默认值。</li>
+<li><code>packages/boot/app-boot/README.md</code>：Profile 组合、运行时模块解析、失败矩阵。</li>
+<li><code>packages/boot/plugin-manager/README.md</code>：安装&#x2F;启停、版本兼容、失败恢复。</li>
+<li><code>packages/bundle/base/cordis.patch.yml</code>、<code>packages/bundle/web-app/cordis.patch.yml</code>：真实 bundle 补丁示例。</li>
+<li><code>docs/subsystems/client-modules.md</code>：<code>dsh.client</code> 扫描、启动图、<code>/plugins</code> 路由。</li>
+<li><code>docs/user/develop/basic/publish.md</code>、<code>config.md</code>、<code>tool.md</code>：Bundle 打包、配置、工具入门。</li>
+<li><code>docs/cookbook/adding-a-tool.md</code>：工具定义契约与 UI 卡片。</li>
+<li><code>packages/preset/agent-preset/README.md</code>：Agent Preset 声明与作用域规则。</li>
+</ul>
+<p>MCP 的协议、传输和与工具系统的关系，可以看站内的《<a href="/2026/02/23/mcp-model-context-protocol-deep-dive/">MCP 技术实现深度解析</a>》。</p>
+
+      
+    </div>
+
+    
+
+    
+    
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>感谢你的阅读，如果文章对你有帮助，可以请作者喝杯茶!</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>打赏</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt="Noah Sun 微信支付"/>
+        <p>微信支付</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt="Noah Sun 支付宝"/>
+        <p>支付宝</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        <ul class="post-copyright">
+  <li class="post-copyright-author">
+    <strong>本文作者： </strong>Noah Sun</li>
+  <li class="post-copyright-link">
+    <strong>本文链接：</strong>
+    <a href="https://blog.noahsun.top/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/" title="深入理解 DeepSeek Harness 插件机制">https://blog.noahsun.top/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/</a>
+  </li>
+  <li class="post-copyright-license">
+    <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
+</ul>
+
+      </div>
+    
+
+    <footer class="post-footer">
+      
+        <div class="post-tags">
+          
+            <a href="/tags/DeepSeek/" rel="tag"># DeepSeek</a>
+          
+            <a href="/tags/DeepSeek-Harness/" rel="tag"># DeepSeek Harness</a>
+          
+            <a href="/tags/Cordis/" rel="tag"># Cordis</a>
+          
+            <a href="/tags/%E6%8F%92%E4%BB%B6%E6%9C%BA%E5%88%B6/" rel="tag"># 插件机制</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/2026/12/29/grpo-deep-dive/" rel="next" title="深入理解 GRPO：组内基线、裁剪与训练陷阱">
+                <i class="fa fa-chevron-left"></i> 深入理解 GRPO：组内基线、裁剪与训练陷阱
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+          </div>
+        </div>
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+  </div>
+
+
+          </div>
+          
+
+  
+    <div class="comments" id="comments">
+      <div class="giscus" id="giscus_thread">
+        <noscript>
+          评论由 <a target="_blank" href="https://giscus.app/zh-CN" rel="noopener noopener">giscus</a> 提供，需要启用 JavaScript。
+        </noscript>
+      </div>
+    </div>
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            文章目录
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            站点概览
+          </li>
+        </ul>
+      
+
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/avatar.jpg"
+                alt="Noah Sun" />
+            
+              <p class="site-author-name" itemprop="name">Noah Sun</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
+          </div>
+
+          
+            <nav class="site-state motion-element">
+              
+                <div class="site-state-item site-state-posts">
+                
+                  <a href="/archives/">
+                
+                    <span class="site-state-item-count">37</span>
+                    <span class="site-state-item-name">日志</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-categories">
+                  <a href="/categories/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
+                    <span class="site-state-item-name">分类</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-tags">
+                  <a href="/tags/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">60</span>
+                    <span class="site-state-item-name">标签</span>
+                  </a>
+                </div>
+              
+            </nav>
+          
+
+          
+            <div class="feed-link motion-element">
+              <a href="/atom.xml" rel="alternate">
+                <i class="fa fa-rss"></i>
+                RSS
+              </a>
+            </div>
+          
+
+          
+            <div class="links-of-author motion-element">
+              
+                <span class="links-of-author-item">
+                  <a href="https://github.com/rukesun/" target="_blank" title="GitHub"><i class="fa fa-fw fa-github"></i>GitHub</a>
+                  
+                </span>
+              
+                <span class="links-of-author-item">
+                  <a href="https://www.facebook.com/Noah.D.Sun" target="_blank" title="Facebook"><i class="fa fa-fw fa-facebook"></i>Facebook</a>
+                  
+                </span>
+              
+            </div>
+          
+
+          
+          
+
+          
+          
+
+          
+            
+          
+          
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E5%85%88%E5%88%86%E6%B8%85%E5%9B%9B%E4%B8%AA%E5%90%8D%E8%AF%8D%EF%BC%9APlugin%E3%80%81Bundle%E3%80%81Profile%E3%80%81Preset"><span class="nav-number">1.</span> <span class="nav-text">一、先分清四个名词：Plugin、Bundle、Profile、Preset</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-1-%E4%B8%BA%E4%BB%80%E4%B9%88%E8%AF%B4%E2%80%9C%E6%95%B4%E4%B8%AA-Harness-%E9%83%BD%E6%98%AF%E6%8F%92%E4%BB%B6%E2%80%9D"><span class="nav-number">1.1.</span> <span class="nav-text">1.1 为什么说“整个 Harness 都是插件”</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-2-%E5%9B%9B%E4%B8%AA%E5%90%8D%E8%AF%8D%E7%9A%84%E5%88%86%E5%B7%A5"><span class="nav-number">1.2.</span> <span class="nav-text">1.2 四个名词的分工</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81Cordis%EF%BC%9A%E6%8F%92%E4%BB%B6%E8%BF%90%E8%A1%8C%E7%9A%84%E5%BA%95%E5%BA%A7"><span class="nav-number">2.</span> <span class="nav-text">二、Cordis：插件运行的底座</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-%E6%8F%92%E4%BB%B6%E7%9A%84%E4%B8%89%E7%A7%8D%E5%BD%A2%E6%80%81"><span class="nav-number">2.1.</span> <span class="nav-text">2.1 插件的三种形态</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-Context-%E6%98%AF%E6%9C%8D%E5%8A%A1%E4%BB%93%E5%BA%93"><span class="nav-number">2.2.</span> <span class="nav-text">2.2 Context 是服务仓库</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-%E4%BA%8B%E4%BB%B6%EF%BC%9A%E4%BA%94%E7%A7%8D%E5%88%86%E5%8F%91%E6%A8%A1%E5%BC%8F"><span class="nav-number">2.3.</span> <span class="nav-text">2.3 事件：五种分发模式</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-4-%E6%B3%A8%E5%86%8C%E5%8D%B3%E5%89%AF%E4%BD%9C%E7%94%A8%EF%BC%8C%E5%8D%B8%E8%BD%BD%E8%87%AA%E5%8A%A8%E5%9B%9E%E6%BB%9A"><span class="nav-number">2.4.</span> <span class="nav-text">2.4 注册即副作用，卸载自动回滚</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81Profile-%E4%B8%8E-Bundle%EF%BC%9A%E9%85%8D%E7%BD%AE%E5%A6%82%E4%BD%95%E5%8F%A0%E6%88%90%E4%B8%80%E6%A3%B5%E6%A0%91"><span class="nav-number">3.</span> <span class="nav-text">三、Profile 与 Bundle：配置如何叠成一棵树</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-%E4%BB%8E%E7%A9%BA%E6%A0%B9%E5%BC%80%E5%A7%8B%EF%BC%8C%E9%80%90%E5%B1%82%E5%8F%A0%E5%8A%A0"><span class="nav-number">3.1.</span> <span class="nav-text">3.1 从空根开始，逐层叠加</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-Loader-%E4%B8%8D%E6%8C%89%E8%A1%8C%E5%8F%B7%E5%90%AF%E5%8A%A8"><span class="nav-number">3.2.</span> <span class="nav-text">3.2 Loader 不按行号启动</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-%E6%A8%A1%E5%9D%97%E8%A7%A3%E6%9E%90%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-peerDependencies-%E5%BE%88%E9%87%8D%E8%A6%81"><span class="nav-number">3.3.</span> <span class="nav-text">3.3 模块解析：为什么 peerDependencies 很重要</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-4-%E5%85%88%E7%9C%8B%E7%BB%84%E5%90%88%E7%BB%93%E6%9E%9C%EF%BC%8C%E5%86%8D%E5%90%AF%E5%8A%A8"><span class="nav-number">3.4.</span> <span class="nav-text">3.4 先看组合结果，再启动</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E8%A7%A3%E5%89%96%E4%B8%80%E4%B8%AA-Bundle%EF%BC%9A%E4%BB%8E-package-json-%E5%88%B0-apply"><span class="nav-number">4.</span> <span class="nav-text">四、解剖一个 Bundle：从 package.json 到 apply</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-%E6%9C%80%E5%B0%8F-Host-only-bundle"><span class="nav-number">4.1.</span> <span class="nav-text">4.1 最小 Host-only bundle</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-Config%EF%BC%9A%E7%94%A8-Schemastery-%E5%A3%B0%E6%98%8E%E9%85%8D%E7%BD%AE"><span class="nav-number">4.2.</span> <span class="nav-text">4.2 Config：用 Schemastery 声明配置</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-%E4%B8%80%E4%B8%AA%E5%B7%A5%E5%85%B7%E6%8F%92%E4%BB%B6"><span class="nav-number">4.3.</span> <span class="nav-text">4.3 一个工具插件</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-4-%E5%AE%89%E8%A3%85%E3%80%81%E5%90%AF%E7%94%A8%E4%B8%8E%E5%B1%95%E7%A4%BA"><span class="nav-number">4.4.</span> <span class="nav-text">4.4 安装、启用与展示</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E6%8F%92%E4%BB%B6%E8%83%BD%E5%BE%80%E5%93%AA%E9%87%8C%E6%8C%82%EF%BC%9AHost%E3%80%81Preset-%E4%B8%8E-Client"><span class="nav-number">5.</span> <span class="nav-text">五、插件能往哪里挂：Host、Preset 与 Client</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-Host-%E6%89%A9%E5%B1%95%E7%82%B9%E5%9C%B0%E5%9B%BE"><span class="nav-number">5.1.</span> <span class="nav-text">5.1 Host 扩展点地图</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-Agent-Preset%EF%BC%9A%E4%BC%9A%E8%AF%9D%E7%BA%A7%E7%BB%84%E5%90%88"><span class="nav-number">5.2.</span> <span class="nav-text">5.2 Agent Preset：会话级组合</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-Client-%E6%8F%92%E4%BB%B6%EF%BC%9A%E4%B8%80%E4%B8%AA%E5%8C%85%E7%9A%84%E4%B8%A4%E9%9D%A2"><span class="nav-number">5.3.</span> <span class="nav-text">5.3 Client 插件：一个包的两面</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD%E3%80%81%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F%E3%80%81%E7%83%AD%E6%9B%B4%E6%96%B0%E4%B8%8E%E5%A4%B1%E8%B4%A5%E8%BE%B9%E7%95%8C"><span class="nav-number">6.</span> <span class="nav-text">六、生命周期、热更新与失败边界</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#6-1-%E4%B8%80%E6%AC%A1%E6%BF%80%E6%B4%BB%E5%8F%91%E7%94%9F%E4%BA%86%E4%BB%80%E4%B9%88"><span class="nav-number">6.1.</span> <span class="nav-text">6.1 一次激活发生了什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-2-HMR%EF%BC%9A%E9%85%8D%E7%BD%AE%E7%83%AD%E6%9B%B4%E6%96%B0%E4%B8%8E%E6%BA%90%E7%A0%81%E7%83%AD%E6%9B%B4%E6%96%B0%E6%98%AF%E4%B8%A4%E4%BB%B6%E4%BA%8B"><span class="nav-number">6.2.</span> <span class="nav-text">6.2 HMR：配置热更新与源码热更新是两件事</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-3-Plugin-Manager%EF%BC%9A%E5%AE%89%E8%A3%85%E3%80%81%E5%90%AF%E5%81%9C%E4%B8%8E%E9%87%8D%E5%90%AF%E8%BE%B9%E7%95%8C"><span class="nav-number">6.3.</span> <span class="nav-text">6.3 Plugin Manager：安装、启停与重启边界</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-4-%E7%89%88%E6%9C%AC%E5%85%BC%E5%AE%B9%E4%B8%8E%E5%A4%B1%E8%B4%A5%E6%81%A2%E5%A4%8D"><span class="nav-number">6.4.</span> <span class="nav-text">6.4 版本兼容与失败恢复</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%83%E3%80%81%E8%AE%BE%E8%AE%A1%E5%8F%96%E8%88%8D%E4%B8%8E%E5%B8%B8%E8%A7%81%E9%99%B7%E9%98%B1"><span class="nav-number">7.</span> <span class="nav-text">七、设计取舍与常见陷阱</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#7-1-%E8%BF%99%E5%A5%97%E6%9C%BA%E5%88%B6%E6%8D%A2%E6%9D%A5%E4%BA%86%E4%BB%80%E4%B9%88"><span class="nav-number">7.1.</span> <span class="nav-text">7.1 这套机制换来了什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-2-%E5%B8%B8%E8%A7%81%E9%99%B7%E9%98%B1"><span class="nav-number">7.2.</span> <span class="nav-text">7.2 常见陷阱</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-3-%E7%BB%93%E8%AE%BA"><span class="nav-number">7.3.</span> <span class="nav-text">7.3 结论</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">8.</span> <span class="nav-text">参考资料</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <div class="copyright"> &copy; <span itemprop="copyrightYear">2026</span>
+  <span class="with-love" id="animate">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Noah Sun</span>
+
+  
+
+  
+</div>
+
+
+
+
+  <div class="powered-by">由 <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a> 强力驱动 v6.3.0</div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">主题 – <a class="theme-link" target="_blank" href="https://theme-next.org">NexT.Pisces</a> v6.4.2</div>
+
+
+
+
+        
+<div class="busuanzi-count">
+  
+    <span class="site-uv" title="总访客量">
+      <i class="fa fa-user"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_uv"></span>
+    </span>
+  
+
+  
+    <span class="site-pv" title="总访问量">
+      <i class="fa fa-eye"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_pv"></span>
+    </span>
+  
+</div>
+
+
+<script>
+  (function () {
+    'use strict';
+    var cb = 'BusuanziCB_' + Math.floor(Math.random() * 1e12);
+    function put(id, value) {
+      var el = document.getElementById(id);
+      if (el && value !== undefined) el.textContent = value;
+    }
+    window[cb] = function (d) {
+      put('busuanzi_value_site_uv', d.site_uv);
+      put('busuanzi_value_site_pv', d.site_pv);
+      put('busuanzi_value_page_pv', d.page_pv);
+    };
+    var s = document.createElement('script');
+    s.referrerPolicy = 'no-referrer-when-downgrade';
+    s.src = 'https://busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb;
+    document.head.appendChild(s);
+  })();
+</script>
+
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+	
+    
+
+    
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=3.7.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/velocity-animate@1.2.1/velocity.min.js"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/velocity/1.2.1/velocity.ui.min.js"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=6.4.2"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=6.4.2"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=6.4.2"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=6.4.2"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=6.4.2"></script>
+
+
+
+  
+
+<script>
+  (function () {
+    'use strict';
+    var API = 'https://api.github.com/repos/rukesun/rukesun.github.io/discussions?per_page=100&t=' + Date.now();
+
+    function fill(counts) {
+      var nodes = document.querySelectorAll('.post-comments-count[data-href]');
+      for (var i = 0; i < nodes.length; i++) {
+        var href = nodes[i].getAttribute('data-href') || '';
+        var path = '';
+        try { path = decodeURIComponent(new URL(href, location.href).pathname); } catch (e) { continue; }
+        // 去掉首尾斜杠后再比对，兼容 giscus 生成的标题格式
+        var key = path.replace(/^\/+|\/+$/g, '');
+        if (Object.prototype.hasOwnProperty.call(counts, key)) {
+          nodes[i].textContent = counts[key];
+        }
+      }
+    }
+
+    function load() {
+      fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (list) {
+          var counts = {};
+          for (var i = 0; i < list.length; i++) {
+            var title = (list[i].title || '').replace(/^\/+|\/+$/g, '');
+            counts[title] = list[i].comments;
+          }
+          fill(counts);
+        })
+        .catch(function () { /* API 不可用时保留原值 0 */ });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', load);
+    } else {
+      load();
+    }
+  })();
+</script>
+
+
+
+
+
+  
+    <script src="https://giscus.app/client.js"
+            data-repo="rukesun/rukesun.github.io"
+            data-repo-id="MDEwOlJlcG9zaXRvcnk5NDY4OTkzMg=="
+            data-category="Announcements"
+            data-category-id="DIC_kwDOBaTajM4DNTOu"
+            data-mapping="pathname"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="1"
+            data-input-position="bottom"
+            data-theme="preferred_color_scheme"
+            data-lang="zh-CN"
+            data-loading="lazy"
+            crossorigin="anonymous"
+            async>
+    </script>
+
+    
+    <script>
+      (function () {
+        'use strict';
+        function fillCommentCount(data) {
+          var discussion = data && data.discussion;
+          if (!discussion) return;
+          var count = discussion.totalCommentCount;
+          if (typeof count !== 'number') return;
+          // 主题的评论数 span 会带 fb-/valine-/disqus- 等前缀 class，
+          // 但它们都共有 post-comments-count；只选带计数字段的叶子节点，
+          // 且排除外层 wrapper（wrapper 没有 itemprop=commentCount）。
+          var nodes = document.querySelectorAll('.post-comments-count[itemprop="commentCount"]');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = count;
+          }
+        }
+        window.addEventListener('message', function (event) {
+          if (event.origin !== 'https://giscus.app') return;
+          if (!event.data || typeof event.data !== 'object' || !event.data.giscus) return;
+          fillCommentCount(event.data.giscus);
+        }, false);
+      })();
+    </script>
+  
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+  
+
+  <script type="text/javascript">
+    // Popup Window;
+    var isfetched = false;
+    var isXml = true;
+    // Search DB path;
+    var search_path = "search.xml";
+    if (search_path.length === 0) {
+      search_path = "search.xml";
+    } else if (/json$/i.test(search_path)) {
+      isXml = false;
+    }
+    var path = "/" + search_path;
+    // monitor main search box;
+
+    var onPopupClose = function (e) {
+      $('.popup').hide();
+      $('#local-search-input').val('');
+      $('.search-result-list').remove();
+      $('#no-result').remove();
+      $(".local-search-pop-overlay").remove();
+      $('body').css('overflow', '');
+    }
+
+    function proceedsearch() {
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay"></div>')
+        .css('overflow', 'hidden');
+      $('.search-popup-overlay').click(onPopupClose);
+      $('.popup').toggle();
+      var $localSearchInput = $('#local-search-input');
+      $localSearchInput.attr("autocapitalize", "none");
+      $localSearchInput.attr("autocorrect", "off");
+      $localSearchInput.focus();
+    }
+
+    // search function;
+    var searchFunc = function(path, search_id, content_id) {
+      'use strict';
+
+      // start loading animation
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay">' +
+          '<div id="search-loading-icon">' +
+          '<i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>' +
+          '</div>' +
+          '</div>')
+        .css('overflow', 'hidden');
+      $("#search-loading-icon").css('margin', '20% auto 0 auto').css('text-align', 'center');
+
+      
+
+      $.ajax({
+        url: path,
+        dataType: isXml ? "xml" : "json",
+        async: true,
+        success: function(res) {
+          // get the contents from search data
+          isfetched = true;
+          $('.popup').detach().appendTo('.header-inner');
+          var datas = isXml ? $("entry", res).map(function() {
+            return {
+              title: $("title", this).text(),
+              content: $("content",this).text(),
+              url: $("url" , this).text()
+            };
+          }).get() : res;
+          var input = document.getElementById(search_id);
+          var resultContent = document.getElementById(content_id);
+          var inputEventFunction = function() {
+            var searchText = input.value.trim().toLowerCase();
+            var keywords = searchText.split(/[\s\-]+/);
+            if (keywords.length > 1) {
+              keywords.push(searchText);
+            }
+            var resultItems = [];
+            if (searchText.length > 0) {
+              // perform local searching
+              datas.forEach(function(data) {
+                var isMatch = false;
+                var hitCount = 0;
+                var searchTextCount = 0;
+                var title = data.title.trim();
+                var titleInLowerCase = title.toLowerCase();
+                var content = data.content.trim().replace(/<[^>]+>/g,"");
+                
+                var contentInLowerCase = content.toLowerCase();
+                var articleUrl = decodeURIComponent(data.url);
+                var indexOfTitle = [];
+                var indexOfContent = [];
+                // only match articles with not empty titles
+                if(title != '') {
+                  keywords.forEach(function(keyword) {
+                    function getIndexByWord(word, text, caseSensitive) {
+                      var wordLen = word.length;
+                      if (wordLen === 0) {
+                        return [];
+                      }
+                      var startPosition = 0, position = [], index = [];
+                      if (!caseSensitive) {
+                        text = text.toLowerCase();
+                        word = word.toLowerCase();
+                      }
+                      while ((position = text.indexOf(word, startPosition)) > -1) {
+                        index.push({position: position, word: word});
+                        startPosition = position + wordLen;
+                      }
+                      return index;
+                    }
+
+                    indexOfTitle = indexOfTitle.concat(getIndexByWord(keyword, titleInLowerCase, false));
+                    indexOfContent = indexOfContent.concat(getIndexByWord(keyword, contentInLowerCase, false));
+                  });
+                  if (indexOfTitle.length > 0 || indexOfContent.length > 0) {
+                    isMatch = true;
+                    hitCount = indexOfTitle.length + indexOfContent.length;
+                  }
+                }
+
+                // show search results
+
+                if (isMatch) {
+                  // sort index by position of keyword
+
+                  [indexOfTitle, indexOfContent].forEach(function (index) {
+                    index.sort(function (itemLeft, itemRight) {
+                      if (itemRight.position !== itemLeft.position) {
+                        return itemRight.position - itemLeft.position;
+                      } else {
+                        return itemLeft.word.length - itemRight.word.length;
+                      }
+                    });
+                  });
+
+                  // merge hits into slices
+
+                  function mergeIntoSlice(text, start, end, index) {
+                    var item = index[index.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    var hits = [];
+                    var searchTextCountInSlice = 0;
+                    while (position + word.length <= end && index.length != 0) {
+                      if (word === searchText) {
+                        searchTextCountInSlice++;
+                      }
+                      hits.push({position: position, length: word.length});
+                      var wordEnd = position + word.length;
+
+                      // move to next position of hit
+
+                      index.pop();
+                      while (index.length != 0) {
+                        item = index[index.length - 1];
+                        position = item.position;
+                        word = item.word;
+                        if (wordEnd > position) {
+                          index.pop();
+                        } else {
+                          break;
+                        }
+                      }
+                    }
+                    searchTextCount += searchTextCountInSlice;
+                    return {
+                      hits: hits,
+                      start: start,
+                      end: end,
+                      searchTextCount: searchTextCountInSlice
+                    };
+                  }
+
+                  var slicesOfTitle = [];
+                  if (indexOfTitle.length != 0) {
+                    slicesOfTitle.push(mergeIntoSlice(title, 0, title.length, indexOfTitle));
+                  }
+
+                  var slicesOfContent = [];
+                  while (indexOfContent.length != 0) {
+                    var item = indexOfContent[indexOfContent.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    // cut out 100 characters
+                    var start = position - 20;
+                    var end = position + 80;
+                    if(start < 0){
+                      start = 0;
+                    }
+                    if (end < position + word.length) {
+                      end = position + word.length;
+                    }
+                    if(end > content.length){
+                      end = content.length;
+                    }
+                    slicesOfContent.push(mergeIntoSlice(content, start, end, indexOfContent));
+                  }
+
+                  // sort slices in content by search text's count and hits' count
+
+                  slicesOfContent.sort(function (sliceLeft, sliceRight) {
+                    if (sliceLeft.searchTextCount !== sliceRight.searchTextCount) {
+                      return sliceRight.searchTextCount - sliceLeft.searchTextCount;
+                    } else if (sliceLeft.hits.length !== sliceRight.hits.length) {
+                      return sliceRight.hits.length - sliceLeft.hits.length;
+                    } else {
+                      return sliceLeft.start - sliceRight.start;
+                    }
+                  });
+
+                  // select top N slices in content
+
+                  var upperBound = parseInt('1');
+                  if (upperBound >= 0) {
+                    slicesOfContent = slicesOfContent.slice(0, upperBound);
+                  }
+
+                  // highlight title and content
+
+                  function highlightKeyword(text, slice) {
+                    var result = '';
+                    var prevEnd = slice.start;
+                    slice.hits.forEach(function (hit) {
+                      result += text.substring(prevEnd, hit.position);
+                      var end = hit.position + hit.length;
+                      result += '<b class="search-keyword">' + text.substring(hit.position, end) + '</b>';
+                      prevEnd = end;
+                    });
+                    result += text.substring(prevEnd, slice.end);
+                    return result;
+                  }
+
+                  var resultItem = '';
+
+                  if (slicesOfTitle.length != 0) {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + highlightKeyword(title, slicesOfTitle[0]) + "</a>";
+                  } else {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + title + "</a>";
+                  }
+
+                  slicesOfContent.forEach(function (slice) {
+                    resultItem += "<a href='" + articleUrl + "'>" +
+                      "<p class=\"search-result\">" + highlightKeyword(content, slice) +
+                      "...</p>" + "</a>";
+                  });
+
+                  resultItem += "</li>";
+                  resultItems.push({
+                    item: resultItem,
+                    searchTextCount: searchTextCount,
+                    hitCount: hitCount,
+                    id: resultItems.length
+                  });
+                }
+              })
+            };
+            if (keywords.length === 1 && keywords[0] === "") {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-search fa-5x" /></div>'
+            } else if (resultItems.length === 0) {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-frown-o fa-5x" /></div>'
+            } else {
+              resultItems.sort(function (resultLeft, resultRight) {
+                if (resultLeft.searchTextCount !== resultRight.searchTextCount) {
+                  return resultRight.searchTextCount - resultLeft.searchTextCount;
+                } else if (resultLeft.hitCount !== resultRight.hitCount) {
+                  return resultRight.hitCount - resultLeft.hitCount;
+                } else {
+                  return resultRight.id - resultLeft.id;
+                }
+              });
+              var searchResultList = '<ul class=\"search-result-list\">';
+              resultItems.forEach(function (result) {
+                searchResultList += result.item;
+              })
+              searchResultList += "</ul>";
+              resultContent.innerHTML = searchResultList;
+            }
+          }
+
+          if ('auto' === 'auto') {
+            input.addEventListener('input', inputEventFunction);
+          } else {
+            $('.search-icon').click(inputEventFunction);
+            input.addEventListener('keypress', function (event) {
+              if (event.keyCode === 13) {
+                inputEventFunction();
+              }
+            });
+          }
+
+          // remove loading animation
+          $(".local-search-pop-overlay").remove();
+          $('body').css('overflow', '');
+
+          proceedsearch();
+        }
+      });
+    }
+
+    // handle and trigger popup window;
+    $('.popup-trigger').click(function(e) {
+      e.stopPropagation();
+      if (isfetched === false) {
+        searchFunc(path, 'local-search-input', 'local-search-result');
+      } else {
+        proceedsearch();
+      };
+    });
+
+    $('.popup-btn-close').click(onPopupClose);
+    $('.popup').click(function(e){
+      e.stopPropagation();
+    });
+    $(document).on('keyup', function (event) {
+      var shouldDismissSearchPopup = event.which === 27 &&
+        $('.search-popup').is(':visible');
+      if (shouldDismissSearchPopup) {
+        onPopupClose();
+      }
+    });
+  </script>
+
+
+
+
+
+  
+
+  
+
+  
+
+  
+
+  
+  
+
+  
+  
+
+  
+
+
+  
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>

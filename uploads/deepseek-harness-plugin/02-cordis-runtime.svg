@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.030" numOctaves="3" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.026" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="520" fill="url(#paper)"/>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,508 L16,506 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="48" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">Cordis 运行时：服务、事件、副作用</text>
+    <path d="M255,58 Q450,66 645,57" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="77" text-anchor="middle" font-size="13.5" fill="#6b6455">插件通过 inject 依赖服务，通过事件通信，卸载时回收注册</text>
+  </g>
+
+  <!-- 左：插件 -->
+  <g filter="url(#rough)">
+    <rect x="45" y="130" width="200" height="70" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+    <rect x="45" y="225" width="200" height="70" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+  </g>
+  <g filter="url(#rough2)">
+    <text x="145" y="158" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a1a">Plugin A</text>
+    <text x="145" y="183" text-anchor="middle" font-size="12.5" fill="#2b2b2b">inject: ['tools']</text>
+    <text x="145" y="253" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a1a">Plugin B</text>
+    <text x="145" y="278" text-anchor="middle" font-size="12.5" fill="#2b2b2b">inject: ['llm']</text>
+  </g>
+
+  <!-- 中：ctx -->
+  <g filter="url(#rough)">
+    <rect x="320" y="120" width="250" height="270" rx="6" fill="#fbf6e8" stroke="#2b2b2b" stroke-width="2"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="445" y="151" font-size="18" font-weight="700" fill="#1a1a1a">Context / 服务仓库</text>
+  </g>
+
+  <g filter="url(#rough)">
+    <rect x="340" y="175" width="210" height="38" rx="4" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.6"/>
+    <rect x="340" y="223" width="210" height="38" rx="4" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.6"/>
+    <rect x="340" y="271" width="210" height="38" rx="4" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.6"/>
+    <rect x="340" y="319" width="210" height="38" rx="4" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="1.6"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle" font-size="13" fill="#1a1a1a">
+    <text x="445" y="200">ctx.tools — 工具注册表</text>
+    <text x="445" y="248">ctx.llm — 模型适配</text>
+    <text x="445" y="296">ctx.agents — Agent 注册表</text>
+    <text x="445" y="344">ctx.systemPrompt — 提示词组装</text>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="445" y="378" font-size="12" fill="#6b6455">服务消失 → 依赖插件自动卸载</text>
+  </g>
+
+  <!-- 右：事件 -->
+  <g filter="url(#rough)">
+    <rect x="640" y="130" width="210" height="155" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+    <rect x="640" y="315" width="210" height="70" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="745" y="160" font-size="17" font-weight="700" fill="#1a1a1a">事件总线</text>
+    <text x="745" y="187" font-size="13" fill="#2b2b2b">emit / waterfall</text>
+    <text x="745" y="210" font-size="13" fill="#2b2b2b">parallel / serial / bail</text>
+    <text x="745" y="240" font-size="12.5" fill="#3f7fbf">waterfall 必须 next()</text>
+    <text x="745" y="262" font-size="12" fill="#6b6455">否则短路下游</text>
+
+    <text x="745" y="343" font-size="16" font-weight="700" fill="#1a1a1a">Plugin C</text>
+    <text x="745" y="366" font-size="12.5" fill="#2b2b2b">ctx.on('tools/result')</text>
+  </g>
+
+  <!-- 箭头 -->
+  <g filter="url(#rough2)" fill="none" stroke="#2b2b2b" stroke-width="1.9" stroke-linecap="round">
+    <path d="M247,165 C275,163 292,168 318,165" marker-end="url(#arrowInk)"/>
+    <path d="M247,260 C275,258 292,263 318,260" marker-end="url(#arrowInk)"/>
+    <path d="M745,313 C745,303 745,297 745,287" marker-end="url(#arrowInk)"/>
+  </g>
+  <g filter="url(#rough2)">
+    <text x="755" y="306" font-size="11.5" fill="#6b6455">监听</text>
+  </g>
+
+  <!-- 底部 effect -->
+  <g filter="url(#rough)">
+    <rect x="60" y="415" width="780" height="56" rx="6" fill="#d9efdf" stroke="#1f6b3a" stroke-width="2"/>
+  </g>
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="450" y="439" font-size="14" fill="#1f6b3a">注册即副作用：ctx.effect / ctx.on / ctx.tools.register</text>
+    <text x="450" y="459" font-size="12" fill="#3a352c">插件卸载时自动回收；有顺序要求的清理放进同一个 effect</text>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="498" text-anchor="middle" font-size="11.5" fill="#6b6455" font-style="italic">来源：docs/cordis-primer.md；docs/user/develop/framework/index.md、service.md、events.md</text>
+  </g>
+</svg>
