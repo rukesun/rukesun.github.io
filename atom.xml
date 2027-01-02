@@ -105,10 +105,10 @@
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="模型训练与微调" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%BE%AE%E8%B0%83/"/>
     <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
-    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="预训练" scheme="https://blog.noahsun.top/tags/%E9%A2%84%E8%AE%AD%E7%BB%83/"/>
     <category term="Scaling Laws" scheme="https://blog.noahsun.top/tags/Scaling-Laws/"/>
     <category term="分布式训练" scheme="https://blog.noahsun.top/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83/"/>
+    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <id>https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/</id>
     <link href="https://blog.noahsun.top/2026/12/24/llm-pretraining-deep-dive/"/>
     <published>2026-12-23T16:45:00.000Z</published>
@@ -250,10 +250,10 @@
     <category term="人工智能" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"/>
     <category term="模型训练与微调" scheme="https://blog.noahsun.top/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%BE%AE%E8%B0%83/"/>
     <category term="大模型" scheme="https://blog.noahsun.top/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"/>
+    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <category term="微调" scheme="https://blog.noahsun.top/tags/%E5%BE%AE%E8%B0%83/"/>
     <category term="LoRA" scheme="https://blog.noahsun.top/tags/LoRA/"/>
     <category term="PEFT" scheme="https://blog.noahsun.top/tags/PEFT/"/>
-    <category term="AI 工程化" scheme="https://blog.noahsun.top/tags/AI-%E5%B7%A5%E7%A8%8B%E5%8C%96/"/>
     <id>https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/</id>
     <link href="https://blog.noahsun.top/2026/03/19/llm-fine-tuning-deep-dive/"/>
     <published>2026-03-19T04:30:00.000Z</published>
