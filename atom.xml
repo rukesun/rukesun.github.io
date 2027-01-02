@@ -11,7 +11,7 @@
   <rights>All rights reserved 2027, Noah Sun</rights>
   <subtitle>技术博客 · 大模型与 AI 基础设施</subtitle>
   <title>Noah Sun's Home</title>
-  <updated>2027-01-02T11:12:45.864Z</updated>
+  <updated>2027-01-02T12:10:00.000Z</updated>
   <entry>
     <author>
       <name>Noah Sun</name>
@@ -28,7 +28,7 @@
     <published>2027-01-02T11:30:00.000Z</published>
     <summary>DeepSeek Harness 把会话当作 append-only 事件日志，Agent 循环从日志派生每一次模型请求。本文拆解 turn/step 生命周期、工具执行管线、模型适配器缝与沙箱审批安全模型。</summary>
     <title>DeepSeek Harness 架构解析：会话、循环与工具管线</title>
-    <updated>2027-01-02T11:12:45.864Z</updated>
+    <updated>2027-01-02T12:10:00.000Z</updated>
   </entry>
   <entry>
     <author>

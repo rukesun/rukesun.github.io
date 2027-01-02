@@ -2267,7 +2267,7 @@ $$</p>
 <p>两篇的分工：上一篇是“扩展机制”篇，讲 Plugin&#x2F;Bundle&#x2F;Profile&#x2F;Preset、Host&#x2F;Client 双面插件与热更新；本文是“运行时机制”篇，拆会话、循环、工具管线、模型适配器与安全模型。结论均基于 DeepSeek Harness 0.3.0-rc.3（commit <code>181d6850ad</code>）的源码与随包文档，文中路径相对 DSH 仓库根目录。DSH 仍处于 developer preview，会有兼容性破坏变更，升级前请以对应版本的 README 与 <code>dsh --dump-config</code> 为准。</p>
 <h2 id="一、总体架构：一个-Cordis-上下文，一棵插件树"><a href="#一、总体架构：一个-Cordis-上下文，一棵插件树" class="headerlink" title="一、总体架构：一个 Cordis 上下文，一棵插件树"></a>一、总体架构：一个 Cordis 上下文，一棵插件树</h2><h3 id="1-1-DSH-是什么"><a href="#1-1-DSH-是什么" class="headerlink" title="1.1 DSH 是什么"></a>1.1 DSH 是什么</h3><p>DeepSeek Harness（<code>dsh</code>）是 DeepSeek AI 发布的开源 Agent harness（MIT 协议，见仓库 <code>README.md</code>）。它最重要的一句话是：built on an <strong>everything-is-a-plugin</strong> architecture, powered by <a href="https://github.com/cordiverse/cordis">Cordis</a>——一个设计写在论文 <em>A Programming Paradigm for Spatiotemporal Composability</em>（arXiv:2608.25512）里的运行时。</p>
 <p>翻译成工程语言：<strong>没有需要打补丁的核心</strong>。你扩展 DSH 的方式是在其他插件旁边再挂一个插件；所有注册都是 effect，插件卸载时自动回滚。这带来的直接后果是产品形态由“组合”决定：同一套代码，换个 profile 与 patch 层，就能组装成带 Web 界面的开发 harness、接远程沙箱的 Agent，或无头自动化 runner。</p>
-<h3 id="1-2-核心服务的骨架"><a href="#1-2-核心服务的骨架" class="headerlink" title="1.2 核心服务的骨架"></a>1.2 核心服务的骨架</h3><p><code>docs/architecture.md</code> 的 core packages 表列出了运行时的脊骨服务，每个都对应一个包和一个 <code>ctx</code> 键：</p>
+<h3 id="1-2-核心服务的骨架"><a href="#1-2-核心服务的骨架" class="headerlink" title="1.2 核心服务的骨架"></a>1.2 核心服务的骨架</h3><p><code>docs/architecture.md</code> 的 core packages 表列出了运行时的脊骨服务，每个都对应一个包和一个 <code>ctx</code> 键（<code>core/scope</code> 除外，见下）：</p>
 <table>
 <thead>
 <tr>
@@ -2344,7 +2344,7 @@ $$</p>
 </tr>
 <tr>
 <td><code>assistant/message</code></td>
-<td>模型回复，内嵌产生它的精确 compact 定时流</td>
+<td>模型回复，内嵌产生它的精确紧凑带时间流</td>
 </tr>
 <tr>
 <td><code>assistant/attempt</code></td>
@@ -2359,13 +2359,17 @@ $$</p>
 <td>系统提示节点更新</td>
 </tr>
 <tr>
+<td><code>developer/message</code></td>
+<td>开发者角色消息：承载 tool-addition &#x2F; tool-removal 等工具变更块</td>
+</tr>
+<tr>
 <td><code>request/header</code> &#x2F; <code>request/context</code></td>
 <td>按需记录请求元数据与上下文</td>
 </tr>
 </tbody></table>
 <p>注意 <code>user/message</code> 的 <code>source</code> 字段：人类直接输入、<code>agent.inject()</code> 注入的合成上下文（文件变更通知、子目录 AGENTS.md、skill 内容、cron 通知等）、目标续跑轮，三者都原样投影 <code>content</code>，靠 <code>source</code> 区分来源。</p>
 <h3 id="2-2-Model-visible-means-logged"><a href="#2-2-Model-visible-means-logged" class="headerlink" title="2.2 Model-visible means logged"></a>2.2 Model-visible means logged</h3><p>这是 DSH 会话设计最重要的一条约束：<strong>每一次模型请求都必须能从日志重建；新的模型可见输入必须走会话事件</strong>（<code>docs/architecture.md#session-log</code>）。</p>
-<p>这条约束的后果有三个。第一，<strong>没有“影子上下文”</strong>：插件不能自己维护一份“比日志更真”的状态；想修改已有消息内容，只能注册纯消息投影（<code>ctx.sessionProjections</code>），分离读取方显式提供同一份定义。第二，<strong>fork、resume、transcript、遥测、持久化全部从这些落定记录派生</strong>，不各自存副本。第三，<strong>UI 的实时增量走另一条路</strong>：<code>agent/assistant-stream</code> 发布进程局部的 start&#x2F;chunk&#x2F;end 帧；进程在落定前硬丢失，不留持久尝试流。持久与实时显示是两条路，各司其职。</p>
+<p>这条约束的后果有三个。第一，<strong>没有“影子上下文”</strong>：插件不能自己维护一份“比日志更真”的状态；想修改已有消息内容，只能注册纯消息投影（<code>ctx.sessions.registerMessageProjection()</code>），分离读取方显式提供同一份定义。第二，<strong>fork、resume、transcript、遥测、持久化全部从这些落定记录派生</strong>，不各自存副本。第三，<strong>UI 的实时增量走另一条路</strong>：<code>agent/assistant-stream</code> 发布进程局部的 start&#x2F;chunk&#x2F;end 帧；进程在落定前硬丢失，不留持久尝试流。持久与实时显示是两条路，各司其职。</p>
 <h3 id="2-3-压缩与系统头重建"><a href="#2-3-压缩与系统头重建" class="headerlink" title="2.3 压缩与系统头重建"></a>2.3 压缩与系统头重建</h3><p>压缩之后循环要重建系统提示头部。文档把这条路径写得很精确：每个 attempt 追加组装时的 <code>systemUpdates()</code> 写入；在记录了一次压缩摘要之后的首个 attempt（包括重试）里，清空保留的系统附加内容，并用普通的 <code>system/message</code> 事件把初始系统节点替换为捕获的指令。也就是说，“压缩后的新系统提示”也是一条普通日志事件——重放看到的结果与当时一致。</p>
 <h3 id="2-4-会话文件：版本化，永不覆盖"><a href="#2-4-会话文件：版本化，永不覆盖" class="headerlink" title="2.4 会话文件：版本化，永不覆盖"></a>2.4 会话文件：版本化，永不覆盖</h3><p>持久化（<code>docs/architecture.md#session-log</code>、<code>docs/subsystems/persistence.md</code>）有两条硬规则：</p>
 <ul>
@@ -2383,11 +2387,11 @@ $$</p>
 <h3 id="3-2-走一遍完整流程"><a href="#3-2-走一遍完整流程" class="headerlink" title="3.2 走一遍完整流程"></a>3.2 走一遍完整流程</h3><p>把 <code>docs/architecture.md#turn-flow</code> 的伪代码与 <code>docs/agent-lifecycle.md</code> 的时序图合起来，一条请求的完整路径是：</p>
 <ol>
 <li><strong>认领</strong>：先记 <code>turn/start</code>；循环认领下一步输入加一条排队消息。inbox 投影跨 Agent 生命周期跟踪队列与认领；注入的上下文等待唤醒。</li>
-<li><strong>快照与组装</strong>：捕获 Session 的模型选择与 Agent 的 <code>ToolStep</code>；组装系统提示分节与工具 schema（<code>ctx.systemPrompt</code>）；在 fallback 点投影运行时上下文。</li>
-<li><strong>pre-step 瀑布</strong>：<code>agent/pre-step</code> 监听器可以接受、改写或拒绝已认领的消息；拒绝或首份认领为空，就关闭一个无 step 的持久 turn。</li>
+<li><strong>快照与组装</strong>：捕获 Session 的模型选择与 Agent 的 <code>ToolStep</code>；组装系统提示分节与工具 schema（<code>ctx.systemPrompt</code>）。</li>
+<li><strong>pre-step 瀑布</strong>：<code>agent/pre-step</code> 监听器可以接受、改写或拒绝已认领的消息；若监听器未接管运行时上下文，默认 continuation 在 fallback 点投影运行时上下文；拒绝或首份认领为空，就关闭一个无 step 的持久 turn。</li>
 <li><strong>step&#x2F;start → prepareCall</strong>：记 <code>step/start</code> 后，已弃用的 <code>agent/request</code> 钩子调整控制项，但不改 provider、模型或 effort 选择；<code>prepareCall()</code> 绑定适配器。取消发生在任一异步阶段时，既不提交系统候选也不提交已接受的用户消息。</li>
 <li><strong>提交与记录</strong>：提交 <code>system/message</code> 更新；把进入的消息作为 <code>user/message</code> 追加；调和保留的运行时上下文；按需记 <code>request/header</code> 与 <code>request/context</code>；<strong>从日志派生并冻结模型历史</strong>。</li>
-<li><strong>流式</strong>：绑定的 prepared call 经 <code>llm/stream</code> 瀑布流出 → <code>llm/stream</code> → <code>agent/assistant-stream</code> 的 start&#x2F;chunk*&#x2F;end。循环把完整 compact 流提交为一条消息（<code>assistant/message</code>），或在提交的 end 帧之前作为只进日志的尝试（<code>assistant/attempt</code>）。</li>
+<li><strong>流式</strong>：绑定的 prepared call 经 <code>llm/stream</code> 瀑布流出 → <code>agent/assistant-stream</code> 的 start&#x2F;chunk*&#x2F;end。循环把完整紧凑流提交为一条消息（<code>assistant/message</code>），或在提交的 end 帧之前作为只进日志的尝试（<code>assistant/attempt</code>）。</li>
 <li><strong>工具循环</strong>：<code>tool/call*</code> → <code>tools/pre-execute</code> → <code>tools/execute</code> → <code>tools/post-execute</code> → <code>tool/result*</code>；工具还欠一次请求、或下一步输入到达，就认领 → 进入下一步。</li>
 <li><strong>收尾</strong>：<code>agent/turn-stopping</code>（串行、无 <code>next()</code>）→ <code>turn/end</code>。</li>
 </ol>
@@ -2439,10 +2443,10 @@ $$</p>
 <p>两个细节值得注意：</p>
 <ul>
 <li><code>execute</code> 必须观察或转发 <code>exec.signal</code>，并在自己拥有的工作达到静止后才 settle——执行器保留调用方取消，但无法硬杀同进程代码。</li>
-<li><code>projectToolSchema()</code> 用<strong>显式白名单</strong>构建每个面向模型的 schema：<code>output</code> &#x2F; <code>execute</code> &#x2F; <code>projectContent</code> &#x2F; <code>finalizeContent</code> &#x2F; <code>timeoutMs</code> &#x2F; <code>guidance</code> &#x2F; <code>isConcurrencySafe</code> &#x2F; <code>presentCall</code> &#x2F; <code>presentResult</code> 绝不能泄漏进模型请求。模型只看到它需要的 schema，宿主侧元数据不进提示词。</li>
+<li><code>projectToolSchema()</code> 只保留 <code>name</code> &#x2F; <code>description</code> &#x2F; <code>parameters</code> &#x2F; <code>deferLoading</code>，按显式白名单构建每个面向模型的 schema；<code>output</code> &#x2F; <code>execute</code> &#x2F; <code>projectContent</code> &#x2F; <code>finalizeContent</code> &#x2F; <code>timeoutMs</code> &#x2F; <code>guidance</code> &#x2F; <code>isConcurrencySafe</code> &#x2F; <code>presentCall</code> &#x2F; <code>presentResult</code> 绝不会泄漏进模型请求。模型只看到它需要的 schema，宿主侧元数据不进提示词。</li>
 </ul>
 <p>PTC 模式（保留的 <code>run_code</code> 传输）把传输本身与它的有序子调用都送进同一条管线；子调用携带父 token、记录 <code>tool/ptc-dispatch</code>，并省略 <code>additionalContexts</code> 以保持 call&#x2F;result 相邻。</p>
-<h2 id="五、模型适配器：ctx-llm-缝"><a href="#五、模型适配器：ctx-llm-缝" class="headerlink" title="五、模型适配器：ctx.llm 缝"></a>五、模型适配器：ctx.llm 缝</h2><h3 id="5-1-词汇表：ContentBlock-与-Message"><a href="#5-1-词汇表：ContentBlock-与-Message" class="headerlink" title="5.1 词汇表：ContentBlock 与 Message"></a>5.1 词汇表：ContentBlock 与 Message</h3><p>对话是 <code>Message</code> 的数组；一条消息是类型化<strong>内容块</strong>的数组（<code>docs/subsystems/llm-streaming.md</code>，源码 <code>packages/llm/llm/src/types.ts</code>）。块联合来自可合并扩展的 <code>ContentBlockMap</code>：</p>
+<h2 id="五、模型适配器：ctx-llm-缝"><a href="#五、模型适配器：ctx-llm-缝" class="headerlink" title="五、模型适配器：ctx.llm 缝"></a>五、模型适配器：ctx.llm 缝</h2><h3 id="5-1-词汇表：ContentBlock-与-Message"><a href="#5-1-词汇表：ContentBlock-与-Message" class="headerlink" title="5.1 词汇表：ContentBlock 与 Message"></a>5.1 词汇表：ContentBlock 与 Message</h3><p>对话是 <code>Message</code> 的数组；一条消息是类型化<strong>内容块</strong>的数组（<code>docs/subsystems/llm-streaming.md</code>，源码 <code>packages/llm/llm/src/types.ts</code>、<code>packages/llm/llm/src/message.ts</code>）。块联合来自可合并扩展的 <code>ContentBlockMap</code>：</p>
 <figure class="highlight ts"><table><tr><td class="code"><pre><span class="line"><span class="keyword">interface</span> <span class="title class_">ContentBlockMap</span> &#123;</span><br><span class="line">  <span class="string">&#x27;text&#x27;</span>: <span class="title class_">TextBlock</span></span><br><span class="line">  <span class="string">&#x27;reasoning&#x27;</span>: <span class="title class_">ReasoningBlock</span></span><br><span class="line">  <span class="string">&#x27;image&#x27;</span>: <span class="title class_">ImageBlock</span></span><br><span class="line">  <span class="string">&#x27;file&#x27;</span>: <span class="title class_">FileBlock</span></span><br><span class="line">  <span class="string">&#x27;tool-call&#x27;</span>: <span class="title class_">ToolCallBlock</span></span><br><span class="line">  <span class="string">&#x27;tool-addition&#x27;</span>: <span class="title class_">ToolAdditionBlock</span></span><br><span class="line">  <span class="string">&#x27;tool-removal&#x27;</span>: <span class="title class_">ToolRemovalBlock</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
 <p><code>reasoning</code> 与可见文本分离；<code>image</code> 是持久附件；<code>file</code> 是逐字附件，每条路由都投影为句柄文本；<code>ToolCallBlock</code> 携带 <code>id</code>、<code>name</code> 与 raw-JSON <code>arguments</code>。<strong>工具结果是第一类的 <code>ToolResultMessage</code> 值</strong>（带 <code>toolCallId</code>、结果内容与可选 <code>isError</code>），不是内容块——这与 <code>tool/result</code> 会话事件一一对应。</p>
@@ -2457,7 +2461,7 @@ $$</p>
 <li><code>danger-full-access</code> 绕过约束——消费者直接 spawn 原始 argv，不调用 <code>ctx.sandbox</code>。</li>
 </ul>
 <p>后端可换：<code>dsh-sandbox-local</code> 提供 Linux bwrap&#x2F;Landlock、macOS Seatbelt 与 Windows ACL 受限令牌；<code>dsh-sandbox-ssh</code> 通过远程后端施加同一策略，与 SSH 文件系统、子进程提供方配对。</p>
-<p>两个诚实的细节：<strong>网络与进程可见性不在这套词汇表里</strong>（沙箱只管文件效果）；<strong>执行完整性是上报的事实</strong>——<code>full</code> 表示后端治理模式承诺的每个文件效果，<code>partial</code> 表示只治理一部分（较老的 Landlock ABI、Windows ACL 的硬链接与 AppContainer-ACL 边界等），要求绝对边界的消费者必须拒绝或上报这个区别。</p>
+<p>两个诚实的细节：<strong>网络与进程可见性不在这套词汇表里</strong>（沙箱只管文件效果）；<strong>执行完整性是上报的事实</strong>——<code>full</code> 表示后端治理模式承诺的每个文件效果，<code>partial</code> 表示只治理一部分（较老的 Landlock ABI、Windows ACL 的硬链接、未受限读取与 AppContainer-ACL 边界等），要求绝对边界的消费者必须拒绝或上报这个区别。</p>
 <h3 id="6-2-审批：allowed-once-与-fail-closed"><a href="#6-2-审批：allowed-once-与-fail-closed" class="headerlink" title="6.2 审批：allowed-once 与 fail-closed"></a>6.2 审批：allowed-once 与 fail-closed</h3><p><code>ctx.approval</code> 只回答一个问题：这个具体动作可以继续吗？（<code>docs/subsystems/approval.md</code>，源码 <code>packages/interaction/user-approval/src/index.ts</code>）。</p>
 <ul>
 <li>每个请求拿到全新的 <code>ApprovalRequestId</code>，配对 <code>approval/asked</code> 与 <code>approval/decided</code> 两条审计事件；</li>
@@ -2484,7 +2488,7 @@ $$</p>
 </tr>
 <tr>
 <td>给一个会话不同的能力集</td>
-<td>组合一个 agent preset</td>
+<td>组合一个 agent preset；其中的 service 行需要 <code>isolate</code> realm</td>
 </tr>
 <tr>
 <td>加文件系统访问或策略</td>
@@ -2535,7 +2539,7 @@ $$</p>
 <li><code>docs/subsystems/llm-streaming.md</code>：<code>ContentBlock</code>、<code>Message</code>、<code>StreamChunk</code>、适配器契约。</li>
 <li><code>docs/subsystems/sandbox.md</code>、<code>docs/subsystems/approval.md</code>：沙箱模式与审批策略。</li>
 <li><code>docs/capability-seams.md</code>：能力缝与核心服务图。</li>
-<li><code>packages/core/session/src/types.ts</code>、<code>packages/core/tools/src/index.ts</code>、<code>packages/llm/llm/src/types.ts</code>、<code>packages/sandbox/sandbox/src/index.ts</code>、<code>packages/interaction/user-approval/src/index.ts</code>：对应类型的源码。</li>
+<li><code>packages/core/session/src/types.ts</code>、<code>packages/core/session/src/store.ts</code>、<code>packages/core/tools/src/index.ts</code>、<code>packages/core/tools/src/schema.ts</code>、<code>packages/llm/llm/src/types.ts</code>、<code>packages/llm/llm/src/message.ts</code>、<code>packages/sandbox/sandbox/src/index.ts</code>、<code>packages/interaction/user-approval/src/index.ts</code>：对应类型的源码。</li>
 </ul>
 ]]></content>
       <categories>
