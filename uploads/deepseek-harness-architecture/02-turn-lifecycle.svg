@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="900" height="600" font-family="'Kalam','Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.031" numOctaves="3" seed="29" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.027" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf3"/>
+      <circle cx="1" cy="1" r="0.35" fill="#e8dfc8" opacity="0.5"/>
+    </pattern>
+    <marker id="arrowInk" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0.5 L9,4 L0,7.5" fill="none" stroke="#2b2b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="600" fill="url(#paper)"/>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14,12 L886,15 L884,588 L16,586 Z"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="450" y="48" text-anchor="middle" font-size="27" font-weight="700" fill="#1a1a1a">Turn 与 Step：一次请求的完整路径</text>
+    <path d="M245,58 Q450,67 655,57" fill="none" stroke="#3f7fbf" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="450" y="77" text-anchor="middle" font-size="13.5" fill="#6b6455">绿框 = 持久会话事件 · 蓝框 = 活跃扩展点（瀑布）</text>
+  </g>
+
+  <g filter="url(#rough)">
+    <rect x="40" y="118" width="170" height="64" rx="5" fill="#d9efdf" stroke="#1f6b3a" stroke-width="2"/>
+    <rect x="240" y="118" width="200" height="64" rx="5" fill="#f7f3ea" stroke="#2b2b2b" stroke-width="2"/>
+    <rect x="470" y="118" width="200" height="64" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+    <rect x="700" y="118" width="160" height="64" rx="5" fill="#d9efdf" stroke="#1f6b3a" stroke-width="2"/>
+
+    <rect x="700" y="250" width="160" height="64" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+    <rect x="470" y="250" width="200" height="64" rx="5" fill="#f7f3ea" stroke="#2b2b2b" stroke-width="2"/>
+    <rect x="240" y="250" width="200" height="64" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+    <rect x="40" y="250" width="170" height="64" rx="5" fill="#f7f3ea" stroke="#2b2b2b" stroke-width="2"/>
+
+    <rect x="40" y="390" width="170" height="64" rx="5" fill="#d9efdf" stroke="#1f6b3a" stroke-width="2"/>
+    <rect x="240" y="390" width="200" height="64" rx="5" fill="#dbe9f7" stroke="#3f7fbf" stroke-width="2"/>
+    <rect x="470" y="390" width="170" height="64" rx="5" fill="#d9efdf" stroke="#1f6b3a" stroke-width="2"/>
+  </g>
+
+  <g filter="url(#rough2)" text-anchor="middle">
+    <text x="125" y="142" font-size="15" font-weight="700" fill="#1a1a1a">turn/start</text>
+    <text x="125" y="166" font-size="11.5" fill="#6b6455">落日志：轮开启</text>
+
+    <text x="340" y="142" font-size="15" font-weight="700" fill="#1a1a1a">认领输入</text>
+    <text x="340" y="166" font-size="11.5" fill="#6b6455">快照模型选择 + ToolStep</text>
+
+    <text x="570" y="142" font-size="15" font-weight="700" fill="#1a1a1a">agent/pre-step</text>
+    <text x="570" y="166" font-size="11.5" fill="#6b6455">接受 / 改写 / 拒绝</text>
+
+    <text x="780" y="142" font-size="15" font-weight="700" fill="#1a1a1a">step/start</text>
+    <text x="780" y="166" font-size="11.5" fill="#6b6455">步开启</text>
+
+    <text x="780" y="274" font-size="15" font-weight="700" fill="#1a1a1a">prepareCall</text>
+    <text x="780" y="298" font-size="11.5" fill="#6b6455">绑定适配器</text>
+
+    <text x="570" y="274" font-size="15" font-weight="700" fill="#1a1a1a">提交与记录</text>
+    <text x="570" y="298" font-size="11.5" fill="#6b6455">从日志派生并冻结历史</text>
+
+    <text x="340" y="274" font-size="15" font-weight="700" fill="#1a1a1a">llm/stream</text>
+    <text x="340" y="298" font-size="11.5" fill="#6b6455">→ assistant/message</text>
+
+    <text x="125" y="274" font-size="15" font-weight="700" fill="#1a1a1a">tool/call*</text>
+    <text x="125" y="298" font-size="11.5" fill="#6b6455">执行管线（图 3）</text>
+
+    <text x="125" y="414" font-size="15" font-weight="700" fill="#1a1a1a">step/end</text>
+    <text x="125" y="438" font-size="11.5" fill="#6b6455">步结束</text>
+
+    <text x="340" y="414" font-size="15" font-weight="700" fill="#1a1a1a">agent/turn-stopping</text>
+    <text x="340" y="438" font-size="11.5" fill="#6b6455">串行 · 无 next()</text>
+
+    <text x="555" y="414" font-size="15" font-weight="700" fill="#1a1a1a">turn/end</text>
+    <text x="555" y="438" font-size="11.5" fill="#6b6455">轮结束（带原因）</text>
+  </g>
+
+  <g filter="url(#rough)" fill="none" stroke="#2b2b2b" stroke-width="1.8" stroke-linecap="round">
+    <path d="M212,150 C222,146 228,154 236,150" marker-end="url(#arrowInk)"/>
+    <path d="M442,150 C452,146 458,154 466,150" marker-end="url(#arrowInk)"/>
+    <path d="M672,150 C682,146 688,154 696,150" marker-end="url(#arrowInk)"/>
+    <path d="M780,184 C776,210 784,222 780,246" marker-end="url(#arrowInk)"/>
+
+    <path d="M698,282 C688,278 682,286 674,282" marker-end="url(#arrowInk)"/>
+    <path d="M468,282 C458,278 452,286 444,282" marker-end="url(#arrowInk)"/>
+    <path d="M238,282 C228,278 222,286 214,282" marker-end="url(#arrowInk)"/>
+
+    <path d="M125,316 C121,344 129,360 125,386" marker-end="url(#arrowInk)"/>
+
+    <path d="M212,422 C222,418 228,426 236,422" marker-end="url(#arrowInk)"/>
+    <path d="M442,422 C452,418 458,426 466,422" marker-end="url(#arrowInk)"/>
+
+    <path d="M190,248 C200,230 230,200 258,182" marker-end="url(#arrowInk)" stroke-dasharray="5 6"/>
+  </g>
+
+  <g filter="url(#rough2)">
+    <text x="230" y="232" font-size="11.5" fill="#6b6455" font-style="italic">工具欠请求 → 下一步</text>
+  </g>
+
+  <g filter="url(#rough)">
+    <path d="M40,470 L860,472" stroke="#d8cfb8" stroke-width="1.6" stroke-dasharray="5 6" fill="none"/>
+    <text x="450" y="492" text-anchor="middle" font-size="16.5" font-weight="700" fill="#2b2b2b">要点</text>
+  </g>
+  <g filter="url(#rough2)" font-size="13.5" fill="#3a352c">
+    <text x="120" y="516">① step = 一次模型请求 + 它调用的工具；turn = 零个或多个 step</text>
+    <text x="120" y="540">② pre-step 拒绝或首份认领为空 → 轮零步关闭，事件仍留日志</text>
+    <text x="120" y="564">③ 重试保留组装与 ToolStep；取消不提交系统/用户候选</text>
+  </g>
+  <g filter="url(#rough2)">
+    <text x="450" y="590" text-anchor="middle" font-size="12.5" fill="#6b6455" font-style="italic">来源：docs/architecture.md#turn-flow · docs/agent-lifecycle.md（0.3.0-rc.3）</text>
+  </g>
+</svg>

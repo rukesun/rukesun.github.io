@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<html class="theme-next pisces use-motion" lang="zh-CN,en,default">
+<head>
+  <meta charset="UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2"/>
+<meta name="theme-color" content="#222">
+
+
+
+
+
+
+
+
+
+
+
+
+<meta http-equiv="Cache-Control" content="no-transform" />
+<meta http-equiv="Cache-Control" content="no-siteapp" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+
+<link href="/css/main.css?v=6.4.2" rel="stylesheet" type="text/css" />
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png?v=6.4.2">
+
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png?v=6.4.2">
+
+
+  <link rel="mask-icon" href="/images/logo.svg?v=6.4.2" color="#222">
+
+
+
+
+
+
+
+
+
+<script type="text/javascript" id="hexo.configurations">
+  var NexT = window.NexT || {};
+  var CONFIG = {
+    root: '',
+    scheme: 'Pisces',
+    version: '6.4.2',
+    sidebar: {"position":"left","display":"post","offset":12,"b2t":false,"scrollpercent":false,"onmobile":false},
+    fancybox: false,
+    fastclick: false,
+    lazyload: false,
+    tabs: true,
+    motion: {"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},
+    algolia: {
+      applicationID: '',
+      apiKey: '',
+      indexName: '',
+      hits: {"per_page":10},
+      labels: {"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}
+    }
+  };
+</script>
+
+
+  
+
+
+
+
+  <meta name="description" content="DeepSeek Harness 把会话当作 append-only 事件日志，Agent 循环从日志派生每一次模型请求。本文拆解 turn&#x2F;step 生命周期、工具执行管线、模型适配器缝与沙箱审批安全模型。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="DeepSeek Harness 架构解析：会话、循环与工具管线">
+<meta property="og:url" content="https://blog.noahsun.top/2027/01/02/deepseek-harness-architecture-analysis/">
+<meta property="og:site_name" content="Noah Sun&#39;s Home">
+<meta property="og:description" content="DeepSeek Harness 把会话当作 append-only 事件日志，Agent 循环从日志派生每一次模型请求。本文拆解 turn&#x2F;step 生命周期、工具执行管线、模型适配器缝与沙箱审批安全模型。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-harness-architecture/01-session-log.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-harness-architecture/02-turn-lifecycle.svg">
+<meta property="og:image" content="https://blog.noahsun.top/uploads/deepseek-harness-architecture/03-tool-pipeline.svg">
+<meta property="article:published_time" content="2027-01-02T11:30:00.000Z">
+<meta property="article:modified_time" content="2027-01-02T11:12:45.864Z">
+<meta property="article:author" content="Noah Sun">
+<meta property="article:tag" content="DeepSeek">
+<meta property="article:tag" content="DeepSeek Harness">
+<meta property="article:tag" content="Agent Loop">
+<meta property="article:tag" content="工具执行管线">
+<meta property="article:tag" content="事件溯源">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.noahsun.top/uploads/deepseek-harness-architecture/01-session-log.svg">
+
+
+
+  <link rel="alternate" href="/atom.xml" title="Noah Sun's Home" type="application/atom+xml" />
+
+
+
+
+  <link rel="canonical" href="https://blog.noahsun.top/2027/01/02/deepseek-harness-architecture-analysis/"/>
+
+
+
+<script type="text/javascript" id="page.configurations">
+  CONFIG.page = {
+    sidebar: "",
+  };
+</script>
+
+  
+
+  
+  
+    <meta name="keywords" content="DeepSeek Harness,Agent Loop,Session,工具执行管线,事件溯源,Sandbox" />
+  
+
+
+  
+
+
+  
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://blog.noahsun.top/2027/01/02/deepseek-harness-architecture-analysis/"},"headline":"DeepSeek Harness 架构解析：会话、循环与工具管线","description":"DeepSeek Harness 把会话当作 append-only 事件日志，Agent 循环从日志派生每一次模型请求。本文拆解 turn/step 生命周期、工具执行管线、模型适配器缝与沙箱审批安全模型。","datePublished":"2027-01-02T11:30:00.000Z","dateModified":"2027-01-02T11:12:45.864Z","author":{"@type":"Person","name":"Noah Sun","url":"https://blog.noahsun.top/"},"publisher":{"@type":"Organization","name":"Noah Sun's Home","url":"https://blog.noahsun.top"},"url":"https://blog.noahsun.top/2027/01/02/deepseek-harness-architecture-analysis/","inLanguage":"zh-CN","keywords":["DeepSeek Harness","Agent Loop","Session","工具执行管线","事件溯源","Sandbox"],"articleSection":"人工智能, AI Agent"}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Noah Sun's Home","item":"https://blog.noahsun.top/"},{"@type":"ListItem","position":2,"name":"人工智能","item":"https://blog.noahsun.top/categories/人工智能/"},{"@type":"ListItem","position":3,"name":"DeepSeek Harness 架构解析：会话、循环与工具管线","item":"https://blog.noahsun.top/2027/01/02/deepseek-harness-architecture-analysis/"}]}
+  </script>
+
+
+  <title>DeepSeek Harness 架构解析：会话、循环与工具管线 | Noah Sun's Home</title>
+  
+
+
+
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Q2L711MP3V"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-Q2L711MP3V');
+</script>
+
+
+
+  <script type="text/javascript">
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?07c7e0461feabfd55d89458a5c4ae94b";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+
+
+
+
+  <noscript>
+  <style type="text/css">
+    .use-motion .motion-element,
+    .use-motion .brand,
+    .use-motion .menu-item,
+    .sidebar-inner,
+    .use-motion .post-block,
+    .use-motion .pagination,
+    .use-motion .comments,
+    .use-motion .post-header,
+    .use-motion .post-body,
+    .use-motion .collection-title { opacity: initial; }
+
+    .use-motion .logo,
+    .use-motion .site-title,
+    .use-motion .site-subtitle {
+      opacity: initial;
+      top: initial;
+    }
+
+    .use-motion {
+      .logo-line-before i { left: initial; }
+      .logo-line-after i { right: initial; }
+    }
+  </style>
+</noscript>
+
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" lang="zh-CN">
+
+  
+  
+    
+  
+
+  <div class="container sidebar-position-left page-post-detail">
+    <div class="headband"></div>
+
+    <header id="header" class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-wrapper">
+  <div class="site-meta ">
+    
+
+    <div class="custom-logo-site-title">
+      <a href="/" class="brand" rel="start">
+        <span class="logo-line-before"><i></i></span>
+        <span class="site-title">Noah Sun's Home</span>
+        <span class="logo-line-after"><i></i></span>
+      </a>
+    </div>
+    
+      
+        <p class="site-subtitle">技术博客 · 大模型与 AI 基础设施</p>
+      
+    
+  </div>
+
+  <div class="site-nav-toggle">
+    <button aria-label="切换导航栏">
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+      <span class="btn-bar"></span>
+    </button>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  
+    <ul id="menu" class="menu">
+      
+        
+        
+        
+          
+          <li class="menu-item menu-item-home">
+    <a href="/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-home"></i> <br />首页</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-archives">
+    <a href="/archives/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-archive"></i> <br />归档</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-categories">
+    <a href="/categories/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-th"></i> <br />分类</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-tags">
+    <a href="/tags/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-tags"></i> <br />标签</a>
+  </li>
+        
+        
+        
+          
+          <li class="menu-item menu-item-about">
+    <a href="/about/" rel="section">
+      <i class="menu-item-icon fa fa-fw fa-user"></i> <br />关于</a>
+  </li>
+
+      
+      
+        <li class="menu-item menu-item-search">
+          
+            <a href="javascript:;" class="popup-trigger">
+          
+            
+              <i class="menu-item-icon fa fa-search fa-fw"></i> <br />搜索</a>
+        </li>
+      
+    </ul>
+  
+
+  
+
+  
+    <div class="site-search">
+      
+  <div class="popup search-popup local-search-popup">
+  <div class="local-search-header clearfix">
+    <span class="search-icon">
+      <i class="fa fa-search"></i>
+    </span>
+    <span class="popup-btn-close">
+      <i class="fa fa-times-circle"></i>
+    </span>
+    <div class="local-search-input-wrapper">
+      <input autocomplete="off"
+             placeholder="搜索..." spellcheck="false"
+             type="text" id="local-search-input">
+    </div>
+  </div>
+  <div id="local-search-result"></div>
+</div>
+
+
+
+    </div>
+  
+</nav>
+
+
+
+  
+
+
+
+</div>
+    </header>
+
+    
+
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+            
+
+          
+          <div id="content" class="content">
+            
+
+  <div id="posts" class="posts-expand">
+    
+
+  
+
+  
+  
+  
+
+  
+
+  <article class="post post-type-normal" itemscope itemtype="http://schema.org/Article">
+  
+  
+  
+  <div class="post-block">
+    <link itemprop="mainEntityOfPage" href="https://blog.noahsun.top/2027/01/02/deepseek-harness-architecture-analysis/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="name" content="Noah Sun">
+      <meta itemprop="description" content="Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。">
+      <meta itemprop="image" content="/images/avatar.jpg">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Noah Sun's Home">
+    </span>
+
+    
+      <header class="post-header">
+
+        
+        
+          <h1 class="post-title" itemprop="name headline">DeepSeek Harness 架构解析：会话、循环与工具管线
+              
+            
+          </h1>
+        
+
+        <div class="post-meta">
+          <span class="post-time">
+
+            
+            
+            
+
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">发表于</span>
+              
+
+              
+                
+              
+
+              <time title="创建时间：2027-01-02 19:30:00 / 修改时间：19:12:45" itemprop="dateCreated datePublished" datetime="2027-01-02T19:30:00+08:00">2027-01-02</time>
+            
+
+            
+              
+
+              
+            
+          </span>
+
+          
+            <span class="post-category" >
+            
+              <span class="post-meta-divider">|</span>
+            
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              
+                <span class="post-meta-item-text">分类于</span>
+              
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/" itemprop="url" rel="index"><span itemprop="name">人工智能</span></a></span>
+
+                
+                
+                  ，
+                
+              
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing"><a href="/categories/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/AI-Agent/" itemprop="url" rel="index"><span itemprop="name">AI Agent</span></a></span>
+
+                
+                
+              
+            </span>
+          
+
+          
+            
+              <span class="post-comments-count">
+                <span class="post-meta-divider">|</span>
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-comment-o"></i>
+                </span>
+                <a href="/2027/01/02/deepseek-harness-architecture-analysis/#comments" itemprop="discussionUrl">
+                  <span class="post-meta-item-text">评论数：</span> <span class="post-comments-count fb-comments-count" data-href="https://blog.noahsun.top/2027/01/02/deepseek-harness-architecture-analysis/" itemprop="commentCount">0</span>
+                </a>
+              </span>
+            
+          
+
+          
+          
+
+          
+            <span class="post-meta-divider">|</span>
+            <span class="post-meta-item-icon"
+            >
+            <i class="fa fa-eye"></i>
+             阅读次数： 
+            <span class="busuanzi-value" id="busuanzi_value_page_pv" ></span>
+            </span>
+          
+
+          
+
+          
+              <div class="post-description">DeepSeek Harness 把会话当作 append-only 事件日志，Agent 循环从日志派生每一次模型请求。本文拆解 turn/step 生命周期、工具执行管线、模型适配器缝与沙箱审批安全模型。</div>
+          
+
+        </div>
+      </header>
+    
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+      
+
+      
+        <p>如果你读过上一篇《深入理解 DeepSeek Harness 插件机制》，你会知道 DSH 没有需要打补丁的特权核心：模型适配器、工具注册表、会话日志、Agent 循环本身，都是挂在同一个 Cordis 上下文里的插件。插件机制回答的是“怎么扩展 DSH”。本文回答另一半问题：<strong>一条消息进来之后，DSH 是怎么把它跑完的</strong>——它如何变成事件日志里的一条记录，Agent 循环如何从日志派生模型请求，工具调用如何穿过守卫与审批管线，以及这一切为什么随时可重放、可恢复。</p>
+<p>两篇的分工：上一篇是“扩展机制”篇，讲 Plugin&#x2F;Bundle&#x2F;Profile&#x2F;Preset、Host&#x2F;Client 双面插件与热更新；本文是“运行时机制”篇，拆会话、循环、工具管线、模型适配器与安全模型。结论均基于 DeepSeek Harness 0.3.0-rc.3（commit <code>181d6850ad</code>）的源码与随包文档，文中路径相对 DSH 仓库根目录。DSH 仍处于 developer preview，会有兼容性破坏变更，升级前请以对应版本的 README 与 <code>dsh --dump-config</code> 为准。</p>
+<h2 id="一、总体架构：一个-Cordis-上下文，一棵插件树"><a href="#一、总体架构：一个-Cordis-上下文，一棵插件树" class="headerlink" title="一、总体架构：一个 Cordis 上下文，一棵插件树"></a>一、总体架构：一个 Cordis 上下文，一棵插件树</h2><h3 id="1-1-DSH-是什么"><a href="#1-1-DSH-是什么" class="headerlink" title="1.1 DSH 是什么"></a>1.1 DSH 是什么</h3><p>DeepSeek Harness（<code>dsh</code>）是 DeepSeek AI 发布的开源 Agent harness（MIT 协议，见仓库 <code>README.md</code>）。它最重要的一句话是：built on an <strong>everything-is-a-plugin</strong> architecture, powered by <a target="_blank" rel="noopener" href="https://github.com/cordiverse/cordis">Cordis</a>——一个设计写在论文 <em>A Programming Paradigm for Spatiotemporal Composability</em>（arXiv:2608.25512）里的运行时。</p>
+<p>翻译成工程语言：<strong>没有需要打补丁的核心</strong>。你扩展 DSH 的方式是在其他插件旁边再挂一个插件；所有注册都是 effect，插件卸载时自动回滚。这带来的直接后果是产品形态由“组合”决定：同一套代码，换个 profile 与 patch 层，就能组装成带 Web 界面的开发 harness、接远程沙箱的 Agent，或无头自动化 runner。</p>
+<h3 id="1-2-核心服务的骨架"><a href="#1-2-核心服务的骨架" class="headerlink" title="1.2 核心服务的骨架"></a>1.2 核心服务的骨架</h3><p><code>docs/architecture.md</code> 的 core packages 表列出了运行时的脊骨服务，每个都对应一个包和一个 <code>ctx</code> 键：</p>
+<table>
+<thead>
+<tr>
+<th>包</th>
+<th>负责什么</th>
+<th><code>ctx</code> 键</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>core/session</code>（+ session-store、session-data）</td>
+<td><code>SessionEvent</code> 定义；append-only 日志与内存存储</td>
+<td><code>ctx.sessions</code>、<code>ctx.sessionData</code></td>
+</tr>
+<tr>
+<td><code>core/system-prompt</code></td>
+<td>提示词分节与工具 schema 组装</td>
+<td><code>ctx.systemPrompt</code></td>
+</tr>
+<tr>
+<td><code>core/tools</code></td>
+<td>作用域工具注册表与守卫执行管线</td>
+<td><code>ctx.tools</code></td>
+</tr>
+<tr>
+<td><code>core/agent</code></td>
+<td><code>Agent</code> 接口、活跃注册表、<code>agent/*</code> 事件</td>
+<td><code>ctx.agents</code></td>
+</tr>
+<tr>
+<td><code>core/agent-loop</code></td>
+<td>实现该接口的默认驱动器</td>
+<td><code>ctx.agentLoop</code></td>
+</tr>
+<tr>
+<td><code>core/scope</code></td>
+<td>每 Agent 作用域注册原语</td>
+<td>library，无键</td>
+</tr>
+<tr>
+<td><code>llm/llm</code></td>
+<td>消息与流式词汇表，加适配器缝</td>
+<td><code>ctx.llm</code></td>
+</tr>
+</tbody></table>
+<p>两处值得注意。其一，<code>core/agent</code> 与 <code>core/agent-loop</code> 分离：前者定义 <code>Agent</code> 接口与注册表，后者是默认实现——“Agent 循环”本身也是可替换的。其二，<code>core/scope</code> 没有 <code>ctx</code> 键，它是库级原语，提供“把注册限定在单个 Agent 内”的能力；扩展点地图里对应的说法是“scope a registration to one agent → use that agent’s <code>agent.ctx</code>”。</p>
+<p>启动时 <code>dsh</code> 从有序层组合出这棵插件树：大多数 shipped profile 把一个 app-mode bundle 叠在 <code>dsh-base</code> 之上（后者提供模型适配器、工具、持久化、沙箱与审批策略、设置、凭据、遥测与 Plugin Manager），standalone profile 则不带 <code>dsh-base</code>、自己拥有完整显式树。想看这台机器实际启动的树：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">dsh --profile web --dump-config</span><br></pre></td></tr></table></figure>
+
+<p>它打印的每一行都可以被你自己的 patch 替换。Profile&#x2F;Bundle 的分层细节见上一篇；本文假设你已经知道“整棵树都是插件”，直接深入运行时。</p>
+<h3 id="1-3-能力缝：三个角色，整体可换"><a href="#1-3-能力缝：三个角色，整体可换" class="headerlink" title="1.3 能力缝：三个角色，整体可换"></a>1.3 能力缝：三个角色，整体可换</h3><p>一个 <strong>seam（能力缝）</strong> 是可替换的能力，有三个角色：Service Definition 声明接口、Service Provider 实现它、Consumer 使用它（通常是面向模型的工具）。三个角色的意义在于“换一个提供方，整个产品跟着换”：文件系统与子进程提供方共享同一个执行世界，把它们指向远程沙箱，Bash、PTY、LSP 会一起跟着换，不需要为每个消费者各写一份适配（<code>docs/architecture.md#capability-seams</code>）。</p>
+<p>子 Agent 提供方同样如此：同一个接口背后，从“一个全新的子 Agent”到“把一轮委派给另一个产品”都合法。Agent Teams 在根会话启用时追加任务策略与共享任务板。</p>
+<p>本文按数据流展开：会话（日志在哪）→ 循环（日志如何驱动请求）→ 工具管线（调用如何执行）→ 模型适配器（请求如何发出）→ 安全模型（护栏在哪里）。</p>
+<h2 id="二、会话：append-only-事件日志"><a href="#二、会话：append-only-事件日志" class="headerlink" title="二、会话：append-only 事件日志"></a>二、会话：append-only 事件日志</h2><h3 id="2-1-SessionEventMap：事件的词汇表"><a href="#2-1-SessionEventMap：事件的词汇表" class="headerlink" title="2.1 SessionEventMap：事件的词汇表"></a>2.1 SessionEventMap：事件的词汇表</h3><p>一个 <code>Session</code> 是类型化 <code>SessionEvent</code> 的 <strong>append-only 日志</strong>，是 Agent 全部交互历史的唯一真相来源（<code>docs/subsystems/session.md</code>，源码 <code>packages/core/session/src/types.ts</code>）。LLM 消息历史是<strong>从日志派生</strong>出来的，从不单独存储；重放（replay）就是对这些事件的重新派生。</p>
+<p>事件词汇表 <code>SessionEventMap</code> 可以通过 TypeScript 声明合并扩展：插件往里加自己的事件类型。压缩（compaction）缝加了 <code>compaction/start</code> &#x2F; <code>compaction/summary</code> &#x2F; <code>compaction/end</code>，hook 协议包加了只进日志的 <code>hook/invoked</code> &#x2F; <code>hook/result</code>。这种“词汇表可生长”的设计意味着：新功能可以先把自己的事件写进日志，再基于日志做 UI 与重放。</p>
+<p>核心事件骨架（节自同一文档）：</p>
+<table>
+<thead>
+<tr>
+<th>事件</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>turn/start</code> &#x2F; <code>turn/end</code></td>
+<td>开启&#x2F;关闭一轮，结束时带 <code>TurnEndReason</code></td>
+</tr>
+<tr>
+<td><code>step/start</code> &#x2F; <code>step/end</code></td>
+<td>开启&#x2F;关闭一步（一次模型调用 + 它请求的工具执行）</td>
+</tr>
+<tr>
+<td><code>user/message</code></td>
+<td>模型可见的用户输入：人类提示词、<code>agent.inject()</code> 合成上下文、或目标续跑轮</td>
+</tr>
+<tr>
+<td><code>assistant/message</code></td>
+<td>模型回复，内嵌产生它的精确 compact 定时流</td>
+</tr>
+<tr>
+<td><code>assistant/attempt</code></td>
+<td>保留已落定的失败、重试、取消、流错误尝试，不加入模型历史</td>
+</tr>
+<tr>
+<td><code>tool/call</code> &#x2F; <code>tool/result</code></td>
+<td>工具调用与它唯一的面向模型结果</td>
+</tr>
+<tr>
+<td><code>system/message</code></td>
+<td>系统提示节点更新</td>
+</tr>
+<tr>
+<td><code>request/header</code> &#x2F; <code>request/context</code></td>
+<td>按需记录请求元数据与上下文</td>
+</tr>
+</tbody></table>
+<p>注意 <code>user/message</code> 的 <code>source</code> 字段：人类直接输入、<code>agent.inject()</code> 注入的合成上下文（文件变更通知、子目录 AGENTS.md、skill 内容、cron 通知等）、目标续跑轮，三者都原样投影 <code>content</code>，靠 <code>source</code> 区分来源。</p>
+<h3 id="2-2-Model-visible-means-logged"><a href="#2-2-Model-visible-means-logged" class="headerlink" title="2.2 Model-visible means logged"></a>2.2 Model-visible means logged</h3><p>这是 DSH 会话设计最重要的一条约束：<strong>每一次模型请求都必须能从日志重建；新的模型可见输入必须走会话事件</strong>（<code>docs/architecture.md#session-log</code>）。</p>
+<p>这条约束的后果有三个。第一，<strong>没有“影子上下文”</strong>：插件不能自己维护一份“比日志更真”的状态；想修改已有消息内容，只能注册纯消息投影（<code>ctx.sessionProjections</code>），分离读取方显式提供同一份定义。第二，<strong>fork、resume、transcript、遥测、持久化全部从这些落定记录派生</strong>，不各自存副本。第三，<strong>UI 的实时增量走另一条路</strong>：<code>agent/assistant-stream</code> 发布进程局部的 start&#x2F;chunk&#x2F;end 帧；进程在落定前硬丢失，不留持久尝试流。持久与实时显示是两条路，各司其职。</p>
+<h3 id="2-3-压缩与系统头重建"><a href="#2-3-压缩与系统头重建" class="headerlink" title="2.3 压缩与系统头重建"></a>2.3 压缩与系统头重建</h3><p>压缩之后循环要重建系统提示头部。文档把这条路径写得很精确：每个 attempt 追加组装时的 <code>systemUpdates()</code> 写入；在记录了一次压缩摘要之后的首个 attempt（包括重试）里，清空保留的系统附加内容，并用普通的 <code>system/message</code> 事件把初始系统节点替换为捕获的指令。也就是说，“压缩后的新系统提示”也是一条普通日志事件——重放看到的结果与当时一致。</p>
+<h3 id="2-4-会话文件：版本化，永不覆盖"><a href="#2-4-会话文件：版本化，永不覆盖" class="headerlink" title="2.4 会话文件：版本化，永不覆盖"></a>2.4 会话文件：版本化，永不覆盖</h3><p>持久化（<code>docs/architecture.md#session-log</code>、<code>docs/subsystems/persistence.md</code>）有两条硬规则：</p>
+<ul>
+<li><strong>格式版本化</strong>：JSONL v0 用 <code>session.jsonl[.zstd]</code>，v1 及以后用小写 <code>session.vN.jsonl[.zstd]</code>；<strong>已提交的代际路径永不改名、替换或删除</strong>。</li>
+<li><strong>迁移是链式的</strong>：打开存储会话时，按编号选出最高 canonical 代际、拒绝未来版本，或解码并只一次合成静态的相邻迁移链，再返回校验过的当前逻辑事件；每个相邻迁移包恰好负责一个 <code>vN -&gt; vN+1</code> 步骤。写打开则先编码、校验，再在不变的源文件旁边<strong>独占发布</strong>最终版本命名的后继文件。</li>
+</ul>
+<p><img src="/uploads/deepseek-harness-architecture/01-session-log.svg" alt="图 1 · 会话事件溯源：生产方追加事件进日志，模型历史与 fork、遥测、持久化都从同一日志派生"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 1 · 会话事件溯源：日志是唯一真相来源，一切从它派生</p>
+
+<h2 id="三、Turn-与-Step：一次请求的完整生命周期"><a href="#三、Turn-与-Step：一次请求的完整生命周期" class="headerlink" title="三、Turn 与 Step：一次请求的完整生命周期"></a>三、Turn 与 Step：一次请求的完整生命周期</h2><h3 id="3-1-定义"><a href="#3-1-定义" class="headerlink" title="3.1 定义"></a>3.1 定义</h3><ul>
+<li><strong>step</strong>：一次模型请求，加上它调用的工具。</li>
+<li><strong>turn</strong>：零个或多个 step；在它的第一份输入被认领之前开启，在“无所欠”之后关闭。</li>
+</ul>
+<p>一轮可以是“零步”的：如果 <code>agent/pre-step</code> 拒绝，或首份认领被改写为空，已开启的 turn 会不带任何 step 直接关闭——但 <code>turn/start</code> &#x2F; <code>turn/end</code> 事件仍然在，这轮“发生过”的事实依然留在日志里。</p>
+<h3 id="3-2-走一遍完整流程"><a href="#3-2-走一遍完整流程" class="headerlink" title="3.2 走一遍完整流程"></a>3.2 走一遍完整流程</h3><p>把 <code>docs/architecture.md#turn-flow</code> 的伪代码与 <code>docs/agent-lifecycle.md</code> 的时序图合起来，一条请求的完整路径是：</p>
+<ol>
+<li><strong>认领</strong>：先记 <code>turn/start</code>；循环认领下一步输入加一条排队消息。inbox 投影跨 Agent 生命周期跟踪队列与认领；注入的上下文等待唤醒。</li>
+<li><strong>快照与组装</strong>：捕获 Session 的模型选择与 Agent 的 <code>ToolStep</code>；组装系统提示分节与工具 schema（<code>ctx.systemPrompt</code>）；在 fallback 点投影运行时上下文。</li>
+<li><strong>pre-step 瀑布</strong>：<code>agent/pre-step</code> 监听器可以接受、改写或拒绝已认领的消息；拒绝或首份认领为空，就关闭一个无 step 的持久 turn。</li>
+<li><strong>step&#x2F;start → prepareCall</strong>：记 <code>step/start</code> 后，已弃用的 <code>agent/request</code> 钩子调整控制项，但不改 provider、模型或 effort 选择；<code>prepareCall()</code> 绑定适配器。取消发生在任一异步阶段时，既不提交系统候选也不提交已接受的用户消息。</li>
+<li><strong>提交与记录</strong>：提交 <code>system/message</code> 更新；把进入的消息作为 <code>user/message</code> 追加；调和保留的运行时上下文；按需记 <code>request/header</code> 与 <code>request/context</code>；<strong>从日志派生并冻结模型历史</strong>。</li>
+<li><strong>流式</strong>：绑定的 prepared call 经 <code>llm/stream</code> 瀑布流出 → <code>llm/stream</code> → <code>agent/assistant-stream</code> 的 start&#x2F;chunk*&#x2F;end。循环把完整 compact 流提交为一条消息（<code>assistant/message</code>），或在提交的 end 帧之前作为只进日志的尝试（<code>assistant/attempt</code>）。</li>
+<li><strong>工具循环</strong>：<code>tool/call*</code> → <code>tools/pre-execute</code> → <code>tools/execute</code> → <code>tools/post-execute</code> → <code>tool/result*</code>；工具还欠一次请求、或下一步输入到达，就认领 → 进入下一步。</li>
+<li><strong>收尾</strong>：<code>agent/turn-stopping</code>（串行、无 <code>next()</code>）→ <code>turn/end</code>。</li>
+</ol>
+<p><img src="/uploads/deepseek-harness-architecture/02-turn-lifecycle.svg" alt="图 2 · Turn&#x2F;Step 生命周期：绿框是持久会话事件，蓝框是活跃扩展点；工具欠请求时回到认领进入下一步"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 2 · Turn/Step 生命周期：持久事件与活跃扩展点的双轨</p>
+
+<h3 id="3-3-三个事件域与瀑布"><a href="#3-3-三个事件域与瀑布" class="headerlink" title="3.3 三个事件域与瀑布"></a>3.3 三个事件域与瀑布</h3><p>事件系统分三个域（<code>docs/architecture.md#events</code>）：</p>
+<ul>
+<li><strong>会话事件</strong>是追加进日志、经 <code>session/event</code> 广播的持久事实。事实必须在重载后存活时用它们。</li>
+<li><strong>Agent 事件</strong>（<code>agent/*</code>）携带一个活跃 <code>Agent</code>：inbox、step、status、request、validation、continuation。用来观察或拦截在途工作。</li>
+<li><strong>能力事件</strong>把策略与适配器挂在缝上（<code>fs/*</code>、<code>tools/*</code>、<code>telemetry/*</code>），不 import 循环。</li>
+</ul>
+<p>其中 <code>agent/pre-step</code>、<code>agent/request</code>、<code>llm/stream</code> 与三个 <code>tools/*</code> 事件是<strong>瀑布（waterfall）</strong>：监听器必须调用 <code>next()</code> 委派，可以改写或短路；<code>agent/turn-stopping</code> 是串行、没有 <code>next()</code>。这个区分很重要：瀑布里忘记 <code>next()</code> 不是“优化”，是行为改变——上一篇的常见陷阱一节也强调了这一点。</p>
+<p>Web 的 Session-follow 适配器是活跃事件的<strong>唯一远程消费者</strong>：浏览器里的实时流，最终也回到会话事件体系里对账。</p>
+<h3 id="3-4-重试、请求系列与失败边界"><a href="#3-4-重试、请求系列与失败边界" class="headerlink" title="3.4 重试、请求系列与失败边界"></a>3.4 重试、请求系列与失败边界</h3><ul>
+<li><strong>重试保留组装与 <code>ToolStep</code></strong>：后续源变更等到下一次组装才生效。表面替换与图像卸载决策会开启新的请求系列；未变更的 resume 延续原系列。enter 决策可以设 <code>startsRequestSeries</code>：循环记一条新的 <code>request/header</code>（reason <code>series</code>，信封也变了时是 <code>change</code> 且 <code>startsSeries: true</code>）。</li>
+<li><strong>失败的 step 会记录缺失的工具结果</strong>：即使 step 失败，日志仍然完整——缺失的 tool result 被显式记录，重放不会卡在悬空调用上。</li>
+<li><strong>取消边界</strong>：prepareCall&#x2F;提交阶段的取消不提交任何候选；循环发送不可变请求，带活跃取消；冻结证据用于冻结身份。</li>
+<li>AgentLoop 回滚失败的初始化，在排队工作之前等待串行的 <code>agent/created</code>；关闭时取消并等待活跃工作（即使队列清理失败），再释放资源。</li>
+</ul>
+<h2 id="四、工具执行管线：从模型调用到结果"><a href="#四、工具执行管线：从模型调用到结果" class="headerlink" title="四、工具执行管线：从模型调用到结果"></a>四、工具执行管线：从模型调用到结果</h2><h3 id="4-1-管线全貌"><a href="#4-1-管线全貌" class="headerlink" title="4.1 管线全貌"></a>4.1 管线全貌</h3><p><code>ctx.tools.execute()</code> 拥有原始批次解析、调度、取消与会话 call&#x2F;result 记录；被选中的根注册表只供给“一次调用可以跑什么”的条目（<code>docs/tool-execution-pipeline.md</code>）。完整管线：</p>
+<ol>
+<li><strong><code>tool/call</code> 先落日志</strong>——调用先入日志，再执行；</li>
+<li>UI 展示 pending 卡片（<code>presentCall(args)</code>）；</li>
+<li><strong><code>tools/pre-execute</code> 瀑布</strong>：hook、权限、沙箱；</li>
+<li><strong>已注册的单调守卫</strong>：只能 deny 或弃权，身份受保护；</li>
+<li><strong><code>ctx.approval</code> 一次性询问</strong>：无人应答或无法应答 → deny；</li>
+<li><strong><code>tools/execute</code> 瀑布</strong>（around dispatch）：超时、重试、指标；</li>
+<li><strong>工具体 <code>execute()</code></strong> 运行；<code>tool-fs</code> 家族之下还有 <code>fs/write-intent</code> &#x2F; <code>fs/edit-intent</code> 闸门；</li>
+<li>工具自有的会话事件（<code>todo/write</code>、<code>fs/observed</code>、<code>hook/invoked</code>、<code>hook/result</code>、<code>tool/ptc-dispatch</code>）；</li>
+<li><strong><code>projectContent</code></strong> 在 post-execute 之前安装执行准备好的内容；</li>
+<li><strong><code>tools/post-execute</code> 瀑布</strong>：接受、阻止、替换、追加上下文；</li>
+<li><strong>归一化</strong>：管线快照抛错变成 <code>isError</code>，不吞；</li>
+<li><strong><code>finalizeContent</code></strong>：最后一个只管内容的不变量；</li>
+<li><strong><code>tools/result</code> 同步通知</strong>：冻结的权威结果；</li>
+<li><strong><code>tool/result</code> 会话事件</strong>：唯一的面向模型结果；UI 完成卡片。</li>
+</ol>
+<p>另外，活跃批次的 <code>additionalContexts</code> 按 FIFO 在已记录的 tool result 之后注入为 <code>user/message</code>——这是“工具产生的附加上下文”进入模型视野的正式通道。</p>
+<p><img src="/uploads/deepseek-harness-architecture/03-tool-pipeline.svg" alt="图 3 · 工具执行管线：策略挂在管线旁边，审批 fail-closed；调用与结果都落日志"></p>
+<p style="text-align:center;color:#888;font-size:13px;margin-top:-6px;">图 3 · 工具执行管线：守卫、审批与归一化的完整顺序</p>
+
+<h3 id="4-2-Fail-closed-贯穿始终"><a href="#4-2-Fail-closed-贯穿始终" class="headerlink" title="4.2 Fail-closed 贯穿始终"></a>4.2 Fail-closed 贯穿始终</h3><p>管线的默认立场是“有疑问就拒绝”：</p>
+<ul>
+<li>审批结果集是封闭的 <code>allowed-once | rejected | cancelled | unavailable</code>；<code>dsh-tools</code>、<code>dsh-tool-bash</code> 等调用方<strong>除非拿到 <code>allowed-once</code>，一律 fail closed</strong>（<code>docs/subsystems/approval.md</code>）。缺失的、非属主的、抛错的、不合形的应答者变成 <code>unavailable</code>，而不是打开闸门。</li>
+<li>守卫只能 deny 或弃权，不能“放行更多”。</li>
+<li>管线快照失败被归一化为 <code>isError</code>，而不是静默吞掉。</li>
+</ul>
+<h3 id="4-3-ToolDefinition-的契约"><a href="#4-3-ToolDefinition-的契约" class="headerlink" title="4.3 ToolDefinition 的契约"></a>4.3 ToolDefinition 的契约</h3><p>一个注册的工具是 <code>ToolDefinition</code>（<code>docs/subsystems/tools.md</code>，源码 <code>packages/core/tools/src/index.ts</code>）：面向模型的 <code>ToolSchema</code> + <strong>强制的规范输出声明</strong>（<code>output.schema</code> 加纯投影 <code>render</code>）+ 只返回规范 lossless-JSON 值的 <code>execute(args, exec)</code> + 可选的 <code>projectContent</code> &#x2F; <code>finalizeContent</code> + 可选的 UI 呈现器。</p>
+<p>两个细节值得注意：</p>
+<ul>
+<li><code>execute</code> 必须观察或转发 <code>exec.signal</code>，并在自己拥有的工作达到静止后才 settle——执行器保留调用方取消，但无法硬杀同进程代码。</li>
+<li><code>projectToolSchema()</code> 用<strong>显式白名单</strong>构建每个面向模型的 schema：<code>output</code> &#x2F; <code>execute</code> &#x2F; <code>projectContent</code> &#x2F; <code>finalizeContent</code> &#x2F; <code>timeoutMs</code> &#x2F; <code>guidance</code> &#x2F; <code>isConcurrencySafe</code> &#x2F; <code>presentCall</code> &#x2F; <code>presentResult</code> 绝不能泄漏进模型请求。模型只看到它需要的 schema，宿主侧元数据不进提示词。</li>
+</ul>
+<p>PTC 模式（保留的 <code>run_code</code> 传输）把传输本身与它的有序子调用都送进同一条管线；子调用携带父 token、记录 <code>tool/ptc-dispatch</code>，并省略 <code>additionalContexts</code> 以保持 call&#x2F;result 相邻。</p>
+<h2 id="五、模型适配器：ctx-llm-缝"><a href="#五、模型适配器：ctx-llm-缝" class="headerlink" title="五、模型适配器：ctx.llm 缝"></a>五、模型适配器：ctx.llm 缝</h2><h3 id="5-1-词汇表：ContentBlock-与-Message"><a href="#5-1-词汇表：ContentBlock-与-Message" class="headerlink" title="5.1 词汇表：ContentBlock 与 Message"></a>5.1 词汇表：ContentBlock 与 Message</h3><p>对话是 <code>Message</code> 的数组；一条消息是类型化<strong>内容块</strong>的数组（<code>docs/subsystems/llm-streaming.md</code>，源码 <code>packages/llm/llm/src/types.ts</code>）。块联合来自可合并扩展的 <code>ContentBlockMap</code>：</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">interface</span> <span class="title class_">ContentBlockMap</span> &#123;</span><br><span class="line">  <span class="string">&#x27;text&#x27;</span>: <span class="title class_">TextBlock</span></span><br><span class="line">  <span class="string">&#x27;reasoning&#x27;</span>: <span class="title class_">ReasoningBlock</span></span><br><span class="line">  <span class="string">&#x27;image&#x27;</span>: <span class="title class_">ImageBlock</span></span><br><span class="line">  <span class="string">&#x27;file&#x27;</span>: <span class="title class_">FileBlock</span></span><br><span class="line">  <span class="string">&#x27;tool-call&#x27;</span>: <span class="title class_">ToolCallBlock</span></span><br><span class="line">  <span class="string">&#x27;tool-addition&#x27;</span>: <span class="title class_">ToolAdditionBlock</span></span><br><span class="line">  <span class="string">&#x27;tool-removal&#x27;</span>: <span class="title class_">ToolRemovalBlock</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>reasoning</code> 与可见文本分离；<code>image</code> 是持久附件；<code>file</code> 是逐字附件，每条路由都投影为句柄文本；<code>ToolCallBlock</code> 携带 <code>id</code>、<code>name</code> 与 raw-JSON <code>arguments</code>。<strong>工具结果是第一类的 <code>ToolResultMessage</code> 值</strong>（带 <code>toolCallId</code>、结果内容与可选 <code>isError</code>），不是内容块——这与 <code>tool/result</code> 会话事件一一对应。</p>
+<p>文档给新模态设了硬门槛：一个块类型只有当它的适配器、UI、压缩与持久重放路径都认可它时，才属于这个 map。</p>
+<h3 id="5-2-适配器契约"><a href="#5-2-适配器契约" class="headerlink" title="5.2 适配器契约"></a>5.2 适配器契约</h3><p><code>ctx.llm</code> 是适配器缝。循环用 <code>prepareCall(config, signal)</code> 绑定具体适配器；请求经 <code>llm/stream</code> 瀑布流出；原始 <code>StreamChunk</code> 协议与共享 assembler 都在同一个包里。加一个模型提供方 &#x3D; 在 <code>ctx.llm</code> 上注册它的适配器（<code>docs/architecture.md</code> 的 “Where new behavior goes” 表），循环与工具一行不改。DSH 还为 DeepSeek API 的 wire 扩展写了专门文档（<code>docs/deepseek-llm-api-wire-extensions.md</code>）——提供方特有的怪癖也被放在适配器层，而不是核心里。</p>
+<h2 id="六、安全模型：沙箱与审批"><a href="#六、安全模型：沙箱与审批" class="headerlink" title="六、安全模型：沙箱与审批"></a>六、安全模型：沙箱与审批</h2><h3 id="6-1-进程沙箱的三档"><a href="#6-1-进程沙箱的三档" class="headerlink" title="6.1 进程沙箱的三档"></a>6.1 进程沙箱的三档</h3><p><code>ctx.sandbox</code> 把同世界的子进程 argv 包进文件效果策略，不让消费者耦合到平台 runner（<code>docs/subsystems/sandbox.md</code>，源码 <code>packages/sandbox/sandbox/src/index.ts</code>）。三种模式：</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">type</span> <span class="title class_">SandboxMode</span> = <span class="string">&#x27;read-only&#x27;</span> | <span class="string">&#x27;workspace-write&#x27;</span> | <span class="string">&#x27;danger-full-access&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>read-only</code> 拒绝写入（POSIX runner 额外授予 shell 需要的 <code>/dev/null</code> 汇聚点）；</li>
+<li><code>workspace-write</code> 允许写工作区根、显式追加的目录、后端承诺的临时区；</li>
+<li><code>danger-full-access</code> 绕过约束——消费者直接 spawn 原始 argv，不调用 <code>ctx.sandbox</code>。</li>
+</ul>
+<p>后端可换：<code>dsh-sandbox-local</code> 提供 Linux bwrap&#x2F;Landlock、macOS Seatbelt 与 Windows ACL 受限令牌；<code>dsh-sandbox-ssh</code> 通过远程后端施加同一策略，与 SSH 文件系统、子进程提供方配对。</p>
+<p>两个诚实的细节：<strong>网络与进程可见性不在这套词汇表里</strong>（沙箱只管文件效果）；<strong>执行完整性是上报的事实</strong>——<code>full</code> 表示后端治理模式承诺的每个文件效果，<code>partial</code> 表示只治理一部分（较老的 Landlock ABI、Windows ACL 的硬链接与 AppContainer-ACL 边界等），要求绝对边界的消费者必须拒绝或上报这个区别。</p>
+<h3 id="6-2-审批：allowed-once-与-fail-closed"><a href="#6-2-审批：allowed-once-与-fail-closed" class="headerlink" title="6.2 审批：allowed-once 与 fail-closed"></a>6.2 审批：allowed-once 与 fail-closed</h3><p><code>ctx.approval</code> 只回答一个问题：这个具体动作可以继续吗？（<code>docs/subsystems/approval.md</code>，源码 <code>packages/interaction/user-approval/src/index.ts</code>）。</p>
+<ul>
+<li>每个请求拿到全新的 <code>ApprovalRequestId</code>，配对 <code>approval/asked</code> 与 <code>approval/decided</code> 两条审计事件；</li>
+<li>结果集封闭且 fail-closed：<code>allowed-once</code> 只授予被询问的那个动作；<code>rejected</code>、<code>cancelled</code>、<code>unavailable</code> 一律拒绝；</li>
+<li>每会话 <code>ApprovalPolicy</code>：<code>ask</code>（默认，委派给应答者链；无人应答 &#x3D; <code>unavailable</code>）或 <code>never</code>（确定性 <code>rejected</code>，不分发任何应答者——无头&#x2F;CI 立场）；</li>
+<li>生效值是会话日志里最后一条 <code>approval/policy</code> 事件，回落到服务配置——<strong>策略覆盖也进了日志</strong>，重放可以重建它。</li>
+</ul>
+<p>沙箱与审批是两条独立缝：前者决定“进程能碰什么”，后者决定“这个动作该不该放行”。两者都挂在工具管线旁边的策略服务上，不 import 循环。</p>
+<h2 id="七、新行为往哪里挂"><a href="#七、新行为往哪里挂" class="headerlink" title="七、新行为往哪里挂"></a>七、新行为往哪里挂</h2><p><code>docs/architecture.md</code> 的 “Where new behavior goes” 表是官方扩展点地图，节选最常用的几条：</p>
+<table>
+<thead>
+<tr>
+<th>目标</th>
+<th>机制</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>加一个模型提供方</td>
+<td>在 <code>ctx.llm</code> 上注册它的适配器</td>
+</tr>
+<tr>
+<td>加一个面向模型的能力</td>
+<td>注册到 <code>ctx.tools</code>；它的 schema 加入提示词组装</td>
+</tr>
+<tr>
+<td>给一个会话不同的能力集</td>
+<td>组合一个 agent preset</td>
+</tr>
+<tr>
+<td>加文件系统访问或策略</td>
+<td>注册 <code>ctx.fs</code> 提供方，或监听 <code>fs/*</code> 事件</td>
+</tr>
+<tr>
+<td>约束 spawn 的进程</td>
+<td>用 <code>ctx.sandbox</code> 后端；消费者在 spawn 前包装 argv</td>
+</tr>
+<tr>
+<td>拦截请求、工具或轮</td>
+<td>用对应的 <code>agent/*</code> 或 <code>tools/*</code> 事件；<code>agent/turn-stopping</code> 停一轮</td>
+</tr>
+<tr>
+<td>加面向模型的上下文</td>
+<td>调 <code>agent.inject()</code>；它落在下一次被接受的请求里</td>
+</tr>
+<tr>
+<td>加持久会话状态</td>
+<td>扩展 <code>SessionEventMap</code>；从日志渲染与重放</td>
+</tr>
+<tr>
+<td>管理同会话目标</td>
+<td>用 <code>ctx.goals</code>；经 <code>agent/*</code> 续跑</td>
+</tr>
+<tr>
+<td>在轮边界 fork</td>
+<td><code>ctx.agents.create(&#123; ..., inheritedEventCount, meta: &#123; isSeeded: true &#125; &#125;)</code></td>
+</tr>
+<tr>
+<td>把注册限定到单个 Agent</td>
+<td>用该 Agent 的 <code>agent.ctx</code></td>
+</tr>
+</tbody></table>
+<p>两个观察。其一，“加持久状态”与“渲染&#x2F;重放”是同一机制的两半——扩展事件词汇表，重放与 UI 自动获得，这是事件溯源的直接红利。其二，这张地图本身就是可检验面：文档说“Changing the loop itself updates this map”，仓库里还有 <code>scripts/verify-application-entrypoints.ts</code> 守卫应用入口，拒绝绕过 <code>dsh</code> 的 Node 应用路径。</p>
+<p>Host&#x2F;Client 双面插件、Agent Preset、HMR 与 Plugin Manager 的细节，见上一篇<a href="/2026-12-30/deepseek-harness-plugin-mechanism-deep-dive/">《深入理解 DeepSeek Harness 插件机制》</a>。</p>
+<h2 id="八、设计取舍与小结"><a href="#八、设计取舍与小结" class="headerlink" title="八、设计取舍与小结"></a>八、设计取舍与小结</h2><p><strong>事件溯源换来了什么？</strong> 重放、fork、resume、审计、崩溃恢复、遥测都从一份日志派生，没有第二份副本要维护；代价是“每个模型可见的变更都必须走事件”，插件作者要放弃维护私有状态。DSH 选择了前者，并把约束写进了文档。</p>
+<p><strong>管线换来了什么？</strong> 策略（hook、权限、沙箱、审批、超时、重试）横跨工具家族，却不把工具耦合到某个策略服务；代价是每次调用都要走完整条路，调试需要理解瀑布的顺序。fail-closed 的默认立场是这套复杂度的安全网：哪一层出问题，默认都是拒绝，不是放行。</p>
+<p><strong>everything-is-a-plugin 换来了什么？</strong> 产品形态由组合决定，能力整体可换；代价是间接层与快速演进的 API——DSH 自己声明 developer preview、会有破坏性变更。</p>
+<p>如果说上一篇插件机制篇回答的是“DSH 为什么可以被这样替换、组合、热更新”，本文回答的是“DSH 怎么跑起来”：<strong>日志是唯一真相，循环从日志派生一切，管线守卫每一次调用，缝让每一层整体可换</strong>。四句话合起来，就是 DSH 的架构。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><p>以下路径均相对 DSH 仓库根目录，版本 0.3.0-rc.3，commit <code>181d6850ad</code>：</p>
+<ul>
+<li><code>docs/architecture.md</code>：整体架构、核心包、事件域、turn flow、能力缝、扩展点地图。</li>
+<li><code>docs/agent-lifecycle.md</code>：turn&#x2F;step 时序图。</li>
+<li><code>docs/tool-execution-pipeline.md</code>：工具执行管线图。</li>
+<li><code>docs/subsystems/session.md</code>：<code>SessionEventMap</code>、事件溯源、消息投影。</li>
+<li><code>docs/subsystems/tools.md</code>：<code>ToolDefinition</code>、schema DSL、守卫执行。</li>
+<li><code>docs/subsystems/llm-streaming.md</code>：<code>ContentBlock</code>、<code>Message</code>、<code>StreamChunk</code>、适配器契约。</li>
+<li><code>docs/subsystems/sandbox.md</code>、<code>docs/subsystems/approval.md</code>：沙箱模式与审批策略。</li>
+<li><code>docs/capability-seams.md</code>：能力缝与核心服务图。</li>
+<li><code>packages/core/session/src/types.ts</code>、<code>packages/core/tools/src/index.ts</code>、<code>packages/llm/llm/src/types.ts</code>、<code>packages/sandbox/sandbox/src/index.ts</code>、<code>packages/interaction/user-approval/src/index.ts</code>：对应类型的源码。</li>
+</ul>
+
+      
+    </div>
+
+    
+
+    
+    
+    
+
+    
+
+    
+      <div>
+        <div style="padding: 10px 0; margin: 20px auto; width: 90%; text-align: center;">
+  <div>感谢你的阅读，如果文章对你有帮助，可以请作者喝杯茶!</div>
+  <button id="rewardButton" disable="enable" onclick="var qr = document.getElementById('QR'); if (qr.style.display === 'none') {qr.style.display='block';} else {qr.style.display='none'}">
+    <span>打赏</span>
+  </button>
+  <div id="QR" style="display: none;">
+
+    
+      <div id="wechat" style="display: inline-block">
+        <img id="wechat_qr" src="/images/wechatpay.jpg" alt="Noah Sun 微信支付"/>
+        <p>微信支付</p>
+      </div>
+    
+
+    
+      <div id="alipay" style="display: inline-block">
+        <img id="alipay_qr" src="/images/alipay.jpg" alt="Noah Sun 支付宝"/>
+        <p>支付宝</p>
+      </div>
+    
+
+    
+
+  </div>
+</div>
+
+      </div>
+    
+
+    
+      <div>
+        <ul class="post-copyright">
+  <li class="post-copyright-author">
+    <strong>本文作者： </strong>Noah Sun</li>
+  <li class="post-copyright-link">
+    <strong>本文链接：</strong>
+    <a href="https://blog.noahsun.top/2027/01/02/deepseek-harness-architecture-analysis/" title="DeepSeek Harness 架构解析：会话、循环与工具管线">https://blog.noahsun.top/2027/01/02/deepseek-harness-architecture-analysis/</a>
+  </li>
+  <li class="post-copyright-license">
+    <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="external nofollow" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明出处！</li>
+</ul>
+
+      </div>
+    
+
+    <footer class="post-footer">
+      
+        <div class="post-tags">
+          
+            <a href="/tags/DeepSeek/" rel="tag"># DeepSeek</a>
+          
+            <a href="/tags/DeepSeek-Harness/" rel="tag"># DeepSeek Harness</a>
+          
+            <a href="/tags/Agent-Loop/" rel="tag"># Agent Loop</a>
+          
+            <a href="/tags/%E5%B7%A5%E5%85%B7%E6%89%A7%E8%A1%8C%E7%AE%A1%E7%BA%BF/" rel="tag"># 工具执行管线</a>
+          
+            <a href="/tags/%E4%BA%8B%E4%BB%B6%E6%BA%AF%E6%BA%90/" rel="tag"># 事件溯源</a>
+          
+        </div>
+      
+
+      
+      
+      
+
+      
+        <div class="post-nav">
+          <div class="post-nav-next post-nav-item">
+            
+              <a href="/2026/12/30/deepseek-harness-plugin-mechanism-deep-dive/" rel="next" title="深入理解 DeepSeek Harness 插件机制">
+                <i class="fa fa-chevron-left"></i> 深入理解 DeepSeek Harness 插件机制
+              </a>
+            
+          </div>
+
+          <span class="post-nav-divider"></span>
+
+          <div class="post-nav-prev post-nav-item">
+            
+          </div>
+        </div>
+      
+
+      
+      
+    </footer>
+  </div>
+  
+  
+  
+  </article>
+
+
+  </div>
+
+
+          </div>
+          
+
+  
+    <div class="comments" id="comments">
+      <div class="giscus" id="giscus_thread">
+        <noscript>
+          评论由 <a target="_blank" href="https://giscus.app/zh-CN" rel="noopener noopener">giscus</a> 提供，需要启用 JavaScript。
+        </noscript>
+      </div>
+    </div>
+
+  
+
+
+
+        </div>
+        
+          
+  
+  <div class="sidebar-toggle">
+    <div class="sidebar-toggle-line-wrap">
+      <span class="sidebar-toggle-line sidebar-toggle-line-first"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-middle"></span>
+      <span class="sidebar-toggle-line sidebar-toggle-line-last"></span>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    
+    <div class="sidebar-inner">
+
+      
+
+      
+        <ul class="sidebar-nav motion-element">
+          <li class="sidebar-nav-toc sidebar-nav-active" data-target="post-toc-wrap">
+            文章目录
+          </li>
+          <li class="sidebar-nav-overview" data-target="site-overview-wrap">
+            站点概览
+          </li>
+        </ul>
+      
+
+      <section class="site-overview-wrap sidebar-panel">
+        <div class="site-overview">
+          <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+            
+              <img class="site-author-image" itemprop="image"
+                src="/images/avatar.jpg"
+                alt="Noah Sun" />
+            
+              <p class="site-author-name" itemprop="name">Noah Sun</p>
+              <p class="site-description motion-element" itemprop="description">Noah Sun 的技术博客，记录大模型推理（vLLM、PagedAttention）、RAG、AI Agent、向量数据库、多媒体与工程实践。</p>
+          </div>
+
+          
+            <nav class="site-state motion-element">
+              
+                <div class="site-state-item site-state-posts">
+                
+                  <a href="/archives/">
+                
+                    <span class="site-state-item-count">38</span>
+                    <span class="site-state-item-name">日志</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-categories">
+                  <a href="/categories/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">19</span>
+                    <span class="site-state-item-name">分类</span>
+                  </a>
+                </div>
+              
+
+              
+                
+                
+                <div class="site-state-item site-state-tags">
+                  <a href="/tags/">
+                    
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                      
+                    
+                    <span class="site-state-item-count">63</span>
+                    <span class="site-state-item-name">标签</span>
+                  </a>
+                </div>
+              
+            </nav>
+          
+
+          
+            <div class="feed-link motion-element">
+              <a href="/atom.xml" rel="alternate">
+                <i class="fa fa-rss"></i>
+                RSS
+              </a>
+            </div>
+          
+
+          
+            <div class="links-of-author motion-element">
+              
+                <span class="links-of-author-item">
+                  <a href="https://github.com/rukesun/" target="_blank" title="GitHub"><i class="fa fa-fw fa-github"></i>GitHub</a>
+                  
+                </span>
+              
+                <span class="links-of-author-item">
+                  <a href="https://www.facebook.com/Noah.D.Sun" target="_blank" title="Facebook"><i class="fa fa-fw fa-facebook"></i>Facebook</a>
+                  
+                </span>
+              
+            </div>
+          
+
+          
+          
+
+          
+          
+
+          
+            
+          
+          
+
+        </div>
+      </section>
+
+      
+      <!--noindex-->
+        <section class="post-toc-wrap motion-element sidebar-panel sidebar-panel-active">
+          <div class="post-toc">
+
+            
+              
+            
+
+            
+              <div class="post-toc-content"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E6%80%BB%E4%BD%93%E6%9E%B6%E6%9E%84%EF%BC%9A%E4%B8%80%E4%B8%AA-Cordis-%E4%B8%8A%E4%B8%8B%E6%96%87%EF%BC%8C%E4%B8%80%E6%A3%B5%E6%8F%92%E4%BB%B6%E6%A0%91"><span class="nav-number">1.</span> <span class="nav-text">一、总体架构：一个 Cordis 上下文，一棵插件树</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-1-DSH-%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-number">1.1.</span> <span class="nav-text">1.1 DSH 是什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-2-%E6%A0%B8%E5%BF%83%E6%9C%8D%E5%8A%A1%E7%9A%84%E9%AA%A8%E6%9E%B6"><span class="nav-number">1.2.</span> <span class="nav-text">1.2 核心服务的骨架</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-3-%E8%83%BD%E5%8A%9B%E7%BC%9D%EF%BC%9A%E4%B8%89%E4%B8%AA%E8%A7%92%E8%89%B2%EF%BC%8C%E6%95%B4%E4%BD%93%E5%8F%AF%E6%8D%A2"><span class="nav-number">1.3.</span> <span class="nav-text">1.3 能力缝：三个角色，整体可换</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81%E4%BC%9A%E8%AF%9D%EF%BC%9Aappend-only-%E4%BA%8B%E4%BB%B6%E6%97%A5%E5%BF%97"><span class="nav-number">2.</span> <span class="nav-text">二、会话：append-only 事件日志</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-SessionEventMap%EF%BC%9A%E4%BA%8B%E4%BB%B6%E7%9A%84%E8%AF%8D%E6%B1%87%E8%A1%A8"><span class="nav-number">2.1.</span> <span class="nav-text">2.1 SessionEventMap：事件的词汇表</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-Model-visible-means-logged"><span class="nav-number">2.2.</span> <span class="nav-text">2.2 Model-visible means logged</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-%E5%8E%8B%E7%BC%A9%E4%B8%8E%E7%B3%BB%E7%BB%9F%E5%A4%B4%E9%87%8D%E5%BB%BA"><span class="nav-number">2.3.</span> <span class="nav-text">2.3 压缩与系统头重建</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-4-%E4%BC%9A%E8%AF%9D%E6%96%87%E4%BB%B6%EF%BC%9A%E7%89%88%E6%9C%AC%E5%8C%96%EF%BC%8C%E6%B0%B8%E4%B8%8D%E8%A6%86%E7%9B%96"><span class="nav-number">2.4.</span> <span class="nav-text">2.4 会话文件：版本化，永不覆盖</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81Turn-%E4%B8%8E-Step%EF%BC%9A%E4%B8%80%E6%AC%A1%E8%AF%B7%E6%B1%82%E7%9A%84%E5%AE%8C%E6%95%B4%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F"><span class="nav-number">3.</span> <span class="nav-text">三、Turn 与 Step：一次请求的完整生命周期</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-%E5%AE%9A%E4%B9%89"><span class="nav-number">3.1.</span> <span class="nav-text">3.1 定义</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-%E8%B5%B0%E4%B8%80%E9%81%8D%E5%AE%8C%E6%95%B4%E6%B5%81%E7%A8%8B"><span class="nav-number">3.2.</span> <span class="nav-text">3.2 走一遍完整流程</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-%E4%B8%89%E4%B8%AA%E4%BA%8B%E4%BB%B6%E5%9F%9F%E4%B8%8E%E7%80%91%E5%B8%83"><span class="nav-number">3.3.</span> <span class="nav-text">3.3 三个事件域与瀑布</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-4-%E9%87%8D%E8%AF%95%E3%80%81%E8%AF%B7%E6%B1%82%E7%B3%BB%E5%88%97%E4%B8%8E%E5%A4%B1%E8%B4%A5%E8%BE%B9%E7%95%8C"><span class="nav-number">3.4.</span> <span class="nav-text">3.4 重试、请求系列与失败边界</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E5%B7%A5%E5%85%B7%E6%89%A7%E8%A1%8C%E7%AE%A1%E7%BA%BF%EF%BC%9A%E4%BB%8E%E6%A8%A1%E5%9E%8B%E8%B0%83%E7%94%A8%E5%88%B0%E7%BB%93%E6%9E%9C"><span class="nav-number">4.</span> <span class="nav-text">四、工具执行管线：从模型调用到结果</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-%E7%AE%A1%E7%BA%BF%E5%85%A8%E8%B2%8C"><span class="nav-number">4.1.</span> <span class="nav-text">4.1 管线全貌</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-Fail-closed-%E8%B4%AF%E7%A9%BF%E5%A7%8B%E7%BB%88"><span class="nav-number">4.2.</span> <span class="nav-text">4.2 Fail-closed 贯穿始终</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-ToolDefinition-%E7%9A%84%E5%A5%91%E7%BA%A6"><span class="nav-number">4.3.</span> <span class="nav-text">4.3 ToolDefinition 的契约</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E6%A8%A1%E5%9E%8B%E9%80%82%E9%85%8D%E5%99%A8%EF%BC%9Actx-llm-%E7%BC%9D"><span class="nav-number">5.</span> <span class="nav-text">五、模型适配器：ctx.llm 缝</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-%E8%AF%8D%E6%B1%87%E8%A1%A8%EF%BC%9AContentBlock-%E4%B8%8E-Message"><span class="nav-number">5.1.</span> <span class="nav-text">5.1 词汇表：ContentBlock 与 Message</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-%E9%80%82%E9%85%8D%E5%99%A8%E5%A5%91%E7%BA%A6"><span class="nav-number">5.2.</span> <span class="nav-text">5.2 适配器契约</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD%E3%80%81%E5%AE%89%E5%85%A8%E6%A8%A1%E5%9E%8B%EF%BC%9A%E6%B2%99%E7%AE%B1%E4%B8%8E%E5%AE%A1%E6%89%B9"><span class="nav-number">6.</span> <span class="nav-text">六、安全模型：沙箱与审批</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#6-1-%E8%BF%9B%E7%A8%8B%E6%B2%99%E7%AE%B1%E7%9A%84%E4%B8%89%E6%A1%A3"><span class="nav-number">6.1.</span> <span class="nav-text">6.1 进程沙箱的三档</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-2-%E5%AE%A1%E6%89%B9%EF%BC%9Aallowed-once-%E4%B8%8E-fail-closed"><span class="nav-number">6.2.</span> <span class="nav-text">6.2 审批：allowed-once 与 fail-closed</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%83%E3%80%81%E6%96%B0%E8%A1%8C%E4%B8%BA%E5%BE%80%E5%93%AA%E9%87%8C%E6%8C%82"><span class="nav-number">7.</span> <span class="nav-text">七、新行为往哪里挂</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AB%E3%80%81%E8%AE%BE%E8%AE%A1%E5%8F%96%E8%88%8D%E4%B8%8E%E5%B0%8F%E7%BB%93"><span class="nav-number">8.</span> <span class="nav-text">八、设计取舍与小结</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">9.</span> <span class="nav-text">参考资料</span></a></li></ol></div>
+            
+
+          </div>
+        </section>
+      <!--/noindex-->
+      
+
+      
+
+    </div>
+  </aside>
+
+
+        
+      </div>
+    </main>
+
+    <footer id="footer" class="footer">
+      <div class="footer-inner">
+        <div class="copyright"> &copy; <span itemprop="copyrightYear">2027</span>
+  <span class="with-love" id="animate">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Noah Sun</span>
+
+  
+
+  
+</div>
+
+
+
+
+  <div class="powered-by">由 <a class="theme-link" target="_blank" href="https://hexo.io">Hexo</a> 强力驱动 v6.3.0</div>
+
+
+
+  <span class="post-meta-divider">|</span>
+
+
+
+  <div class="theme-info">主题 – <a class="theme-link" target="_blank" href="https://theme-next.org">NexT.Pisces</a> v6.4.2</div>
+
+
+
+
+        
+<div class="busuanzi-count">
+  
+    <span class="site-uv" title="总访客量">
+      <i class="fa fa-user"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_uv"></span>
+    </span>
+  
+
+  
+    <span class="site-pv" title="总访问量">
+      <i class="fa fa-eye"></i>
+      <span class="busuanzi-value" id="busuanzi_value_site_pv"></span>
+    </span>
+  
+</div>
+
+
+<script>
+  (function () {
+    'use strict';
+    var cb = 'BusuanziCB_' + Math.floor(Math.random() * 1e12);
+    function put(id, value) {
+      var el = document.getElementById(id);
+      if (el && value !== undefined) el.textContent = value;
+    }
+    window[cb] = function (d) {
+      put('busuanzi_value_site_uv', d.site_uv);
+      put('busuanzi_value_site_pv', d.site_pv);
+      put('busuanzi_value_page_pv', d.page_pv);
+    };
+    var s = document.createElement('script');
+    s.referrerPolicy = 'no-referrer-when-downgrade';
+    s.src = 'https://busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb;
+    document.head.appendChild(s);
+  })();
+</script>
+
+
+
+
+
+
+
+
+        
+      </div>
+    </footer>
+
+    
+      <div class="back-to-top">
+        <i class="fa fa-arrow-up"></i>
+        
+      </div>
+    
+
+    
+	
+    
+
+    
+  </div>
+
+  
+
+<script type="text/javascript">
+  if (Object.prototype.toString.call(window.Promise) !== '[object Function]') {
+    window.Promise = null;
+  }
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+    <script type="text/javascript" src="/lib/jquery/index.js?v=3.7.1"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/velocity-animate@1.2.1/velocity.min.js"></script>
+  
+
+  
+  
+    <script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/velocity/1.2.1/velocity.ui.min.js"></script>
+  
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/utils.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/motion.js?v=6.4.2"></script>
+
+
+
+  
+  
+
+
+  <script type="text/javascript" src="/js/src/affix.js?v=6.4.2"></script>
+
+  <script type="text/javascript" src="/js/src/schemes/pisces.js?v=6.4.2"></script>
+
+
+
+  
+  <script type="text/javascript" src="/js/src/scrollspy.js?v=6.4.2"></script>
+<script type="text/javascript" src="/js/src/post-details.js?v=6.4.2"></script>
+
+
+
+  
+
+
+  <script type="text/javascript" src="/js/src/bootstrap.js?v=6.4.2"></script>
+
+
+
+  
+
+<script>
+  (function () {
+    'use strict';
+    var API = 'https://api.github.com/repos/rukesun/rukesun.github.io/discussions?per_page=100&t=' + Date.now();
+
+    function fill(counts) {
+      var nodes = document.querySelectorAll('.post-comments-count[data-href]');
+      for (var i = 0; i < nodes.length; i++) {
+        var href = nodes[i].getAttribute('data-href') || '';
+        var path = '';
+        try { path = decodeURIComponent(new URL(href, location.href).pathname); } catch (e) { continue; }
+        // 去掉首尾斜杠后再比对，兼容 giscus 生成的标题格式
+        var key = path.replace(/^\/+|\/+$/g, '');
+        if (Object.prototype.hasOwnProperty.call(counts, key)) {
+          nodes[i].textContent = counts[key];
+        }
+      }
+    }
+
+    function load() {
+      fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (list) {
+          var counts = {};
+          for (var i = 0; i < list.length; i++) {
+            var title = (list[i].title || '').replace(/^\/+|\/+$/g, '');
+            counts[title] = list[i].comments;
+          }
+          fill(counts);
+        })
+        .catch(function () { /* API 不可用时保留原值 0 */ });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', load);
+    } else {
+      load();
+    }
+  })();
+</script>
+
+
+
+
+
+  
+    <script src="https://giscus.app/client.js"
+            data-repo="rukesun/rukesun.github.io"
+            data-repo-id="MDEwOlJlcG9zaXRvcnk5NDY4OTkzMg=="
+            data-category="Announcements"
+            data-category-id="DIC_kwDOBaTajM4DNTOu"
+            data-mapping="pathname"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="1"
+            data-input-position="bottom"
+            data-theme="preferred_color_scheme"
+            data-lang="zh-CN"
+            data-loading="lazy"
+            crossorigin="anonymous"
+            async>
+    </script>
+
+    
+    <script>
+      (function () {
+        'use strict';
+        function fillCommentCount(data) {
+          var discussion = data && data.discussion;
+          if (!discussion) return;
+          var count = discussion.totalCommentCount;
+          if (typeof count !== 'number') return;
+          // 主题的评论数 span 会带 fb-/valine-/disqus- 等前缀 class，
+          // 但它们都共有 post-comments-count；只选带计数字段的叶子节点，
+          // 且排除外层 wrapper（wrapper 没有 itemprop=commentCount）。
+          var nodes = document.querySelectorAll('.post-comments-count[itemprop="commentCount"]');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = count;
+          }
+        }
+        window.addEventListener('message', function (event) {
+          if (event.origin !== 'https://giscus.app') return;
+          if (!event.data || typeof event.data !== 'object' || !event.data.giscus) return;
+          fillCommentCount(event.data.giscus);
+        }, false);
+      })();
+    </script>
+  
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+  
+
+  <script type="text/javascript">
+    // Popup Window;
+    var isfetched = false;
+    var isXml = true;
+    // Search DB path;
+    var search_path = "search.xml";
+    if (search_path.length === 0) {
+      search_path = "search.xml";
+    } else if (/json$/i.test(search_path)) {
+      isXml = false;
+    }
+    var path = "/" + search_path;
+    // monitor main search box;
+
+    var onPopupClose = function (e) {
+      $('.popup').hide();
+      $('#local-search-input').val('');
+      $('.search-result-list').remove();
+      $('#no-result').remove();
+      $(".local-search-pop-overlay").remove();
+      $('body').css('overflow', '');
+    }
+
+    function proceedsearch() {
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay"></div>')
+        .css('overflow', 'hidden');
+      $('.search-popup-overlay').click(onPopupClose);
+      $('.popup').toggle();
+      var $localSearchInput = $('#local-search-input');
+      $localSearchInput.attr("autocapitalize", "none");
+      $localSearchInput.attr("autocorrect", "off");
+      $localSearchInput.focus();
+    }
+
+    // search function;
+    var searchFunc = function(path, search_id, content_id) {
+      'use strict';
+
+      // start loading animation
+      $("body")
+        .append('<div class="search-popup-overlay local-search-pop-overlay">' +
+          '<div id="search-loading-icon">' +
+          '<i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>' +
+          '</div>' +
+          '</div>')
+        .css('overflow', 'hidden');
+      $("#search-loading-icon").css('margin', '20% auto 0 auto').css('text-align', 'center');
+
+      
+
+      $.ajax({
+        url: path,
+        dataType: isXml ? "xml" : "json",
+        async: true,
+        success: function(res) {
+          // get the contents from search data
+          isfetched = true;
+          $('.popup').detach().appendTo('.header-inner');
+          var datas = isXml ? $("entry", res).map(function() {
+            return {
+              title: $("title", this).text(),
+              content: $("content",this).text(),
+              url: $("url" , this).text()
+            };
+          }).get() : res;
+          var input = document.getElementById(search_id);
+          var resultContent = document.getElementById(content_id);
+          var inputEventFunction = function() {
+            var searchText = input.value.trim().toLowerCase();
+            var keywords = searchText.split(/[\s\-]+/);
+            if (keywords.length > 1) {
+              keywords.push(searchText);
+            }
+            var resultItems = [];
+            if (searchText.length > 0) {
+              // perform local searching
+              datas.forEach(function(data) {
+                var isMatch = false;
+                var hitCount = 0;
+                var searchTextCount = 0;
+                var title = data.title.trim();
+                var titleInLowerCase = title.toLowerCase();
+                var content = data.content.trim().replace(/<[^>]+>/g,"");
+                
+                var contentInLowerCase = content.toLowerCase();
+                var articleUrl = decodeURIComponent(data.url);
+                var indexOfTitle = [];
+                var indexOfContent = [];
+                // only match articles with not empty titles
+                if(title != '') {
+                  keywords.forEach(function(keyword) {
+                    function getIndexByWord(word, text, caseSensitive) {
+                      var wordLen = word.length;
+                      if (wordLen === 0) {
+                        return [];
+                      }
+                      var startPosition = 0, position = [], index = [];
+                      if (!caseSensitive) {
+                        text = text.toLowerCase();
+                        word = word.toLowerCase();
+                      }
+                      while ((position = text.indexOf(word, startPosition)) > -1) {
+                        index.push({position: position, word: word});
+                        startPosition = position + wordLen;
+                      }
+                      return index;
+                    }
+
+                    indexOfTitle = indexOfTitle.concat(getIndexByWord(keyword, titleInLowerCase, false));
+                    indexOfContent = indexOfContent.concat(getIndexByWord(keyword, contentInLowerCase, false));
+                  });
+                  if (indexOfTitle.length > 0 || indexOfContent.length > 0) {
+                    isMatch = true;
+                    hitCount = indexOfTitle.length + indexOfContent.length;
+                  }
+                }
+
+                // show search results
+
+                if (isMatch) {
+                  // sort index by position of keyword
+
+                  [indexOfTitle, indexOfContent].forEach(function (index) {
+                    index.sort(function (itemLeft, itemRight) {
+                      if (itemRight.position !== itemLeft.position) {
+                        return itemRight.position - itemLeft.position;
+                      } else {
+                        return itemLeft.word.length - itemRight.word.length;
+                      }
+                    });
+                  });
+
+                  // merge hits into slices
+
+                  function mergeIntoSlice(text, start, end, index) {
+                    var item = index[index.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    var hits = [];
+                    var searchTextCountInSlice = 0;
+                    while (position + word.length <= end && index.length != 0) {
+                      if (word === searchText) {
+                        searchTextCountInSlice++;
+                      }
+                      hits.push({position: position, length: word.length});
+                      var wordEnd = position + word.length;
+
+                      // move to next position of hit
+
+                      index.pop();
+                      while (index.length != 0) {
+                        item = index[index.length - 1];
+                        position = item.position;
+                        word = item.word;
+                        if (wordEnd > position) {
+                          index.pop();
+                        } else {
+                          break;
+                        }
+                      }
+                    }
+                    searchTextCount += searchTextCountInSlice;
+                    return {
+                      hits: hits,
+                      start: start,
+                      end: end,
+                      searchTextCount: searchTextCountInSlice
+                    };
+                  }
+
+                  var slicesOfTitle = [];
+                  if (indexOfTitle.length != 0) {
+                    slicesOfTitle.push(mergeIntoSlice(title, 0, title.length, indexOfTitle));
+                  }
+
+                  var slicesOfContent = [];
+                  while (indexOfContent.length != 0) {
+                    var item = indexOfContent[indexOfContent.length - 1];
+                    var position = item.position;
+                    var word = item.word;
+                    // cut out 100 characters
+                    var start = position - 20;
+                    var end = position + 80;
+                    if(start < 0){
+                      start = 0;
+                    }
+                    if (end < position + word.length) {
+                      end = position + word.length;
+                    }
+                    if(end > content.length){
+                      end = content.length;
+                    }
+                    slicesOfContent.push(mergeIntoSlice(content, start, end, indexOfContent));
+                  }
+
+                  // sort slices in content by search text's count and hits' count
+
+                  slicesOfContent.sort(function (sliceLeft, sliceRight) {
+                    if (sliceLeft.searchTextCount !== sliceRight.searchTextCount) {
+                      return sliceRight.searchTextCount - sliceLeft.searchTextCount;
+                    } else if (sliceLeft.hits.length !== sliceRight.hits.length) {
+                      return sliceRight.hits.length - sliceLeft.hits.length;
+                    } else {
+                      return sliceLeft.start - sliceRight.start;
+                    }
+                  });
+
+                  // select top N slices in content
+
+                  var upperBound = parseInt('1');
+                  if (upperBound >= 0) {
+                    slicesOfContent = slicesOfContent.slice(0, upperBound);
+                  }
+
+                  // highlight title and content
+
+                  function highlightKeyword(text, slice) {
+                    var result = '';
+                    var prevEnd = slice.start;
+                    slice.hits.forEach(function (hit) {
+                      result += text.substring(prevEnd, hit.position);
+                      var end = hit.position + hit.length;
+                      result += '<b class="search-keyword">' + text.substring(hit.position, end) + '</b>';
+                      prevEnd = end;
+                    });
+                    result += text.substring(prevEnd, slice.end);
+                    return result;
+                  }
+
+                  var resultItem = '';
+
+                  if (slicesOfTitle.length != 0) {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + highlightKeyword(title, slicesOfTitle[0]) + "</a>";
+                  } else {
+                    resultItem += "<li><a href='" + articleUrl + "' class='search-result-title'>" + title + "</a>";
+                  }
+
+                  slicesOfContent.forEach(function (slice) {
+                    resultItem += "<a href='" + articleUrl + "'>" +
+                      "<p class=\"search-result\">" + highlightKeyword(content, slice) +
+                      "...</p>" + "</a>";
+                  });
+
+                  resultItem += "</li>";
+                  resultItems.push({
+                    item: resultItem,
+                    searchTextCount: searchTextCount,
+                    hitCount: hitCount,
+                    id: resultItems.length
+                  });
+                }
+              })
+            };
+            if (keywords.length === 1 && keywords[0] === "") {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-search fa-5x" /></div>'
+            } else if (resultItems.length === 0) {
+              resultContent.innerHTML = '<div id="no-result"><i class="fa fa-frown-o fa-5x" /></div>'
+            } else {
+              resultItems.sort(function (resultLeft, resultRight) {
+                if (resultLeft.searchTextCount !== resultRight.searchTextCount) {
+                  return resultRight.searchTextCount - resultLeft.searchTextCount;
+                } else if (resultLeft.hitCount !== resultRight.hitCount) {
+                  return resultRight.hitCount - resultLeft.hitCount;
+                } else {
+                  return resultRight.id - resultLeft.id;
+                }
+              });
+              var searchResultList = '<ul class=\"search-result-list\">';
+              resultItems.forEach(function (result) {
+                searchResultList += result.item;
+              })
+              searchResultList += "</ul>";
+              resultContent.innerHTML = searchResultList;
+            }
+          }
+
+          if ('auto' === 'auto') {
+            input.addEventListener('input', inputEventFunction);
+          } else {
+            $('.search-icon').click(inputEventFunction);
+            input.addEventListener('keypress', function (event) {
+              if (event.keyCode === 13) {
+                inputEventFunction();
+              }
+            });
+          }
+
+          // remove loading animation
+          $(".local-search-pop-overlay").remove();
+          $('body').css('overflow', '');
+
+          proceedsearch();
+        }
+      });
+    }
+
+    // handle and trigger popup window;
+    $('.popup-trigger').click(function(e) {
+      e.stopPropagation();
+      if (isfetched === false) {
+        searchFunc(path, 'local-search-input', 'local-search-result');
+      } else {
+        proceedsearch();
+      };
+    });
+
+    $('.popup-btn-close').click(onPopupClose);
+    $('.popup').click(function(e){
+      e.stopPropagation();
+    });
+    $(document).on('keyup', function (event) {
+      var shouldDismissSearchPopup = event.which === 27 &&
+        $('.search-popup').is(':visible');
+      if (shouldDismissSearchPopup) {
+        onPopupClose();
+      }
+    });
+  </script>
+
+
+
+
+
+  
+
+  
+
+  
+
+  
+
+  
+  
+
+  
+  
+
+  
+
+
+  
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+</body>
+</html>
